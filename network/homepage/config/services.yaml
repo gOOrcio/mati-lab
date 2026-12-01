@@ -17,16 +17,15 @@
         siteMonitor: https://nas.mati-lab.online
         description: NAS web admin (192.168.1.65)
         icon: truenas.png
-    - Homebridge UI:
-        href: https://homebridge.mati-lab.online
-        siteMonitor: https://homebridge.mati-lab.online
-        description: HomeKit bridge (192.168.1.155)
-        icon: homebridge.png
+    - Home Assistant:
+        href: https://ha.mati-lab.online
+        siteMonitor: http://192.168.1.155/manifest.json
+        description: Home Assistant OS on the Pi 4 (192.168.1.155)
+        icon: home-assistant.png
         widget:
-          type: homebridge
-          url: http://192.168.1.155:8581
-          username: '{{HOMEPAGE_VAR_HOMEBRIDGE_USERNAME}}'
-          password: '{{HOMEPAGE_VAR_HOMEBRIDGE_PASSWORD}}'
+          type: homeassistant
+          url: http://192.168.1.155
+          key: '{{HOMEPAGE_VAR_HA_TOKEN}}'
 
 # Proxmox host + its guests. proxmoxNode/proxmoxVMID/proxmoxType render live
 # status + CPU/RAM straight from the PVE API — see config/proxmox.yaml.
