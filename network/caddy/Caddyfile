@@ -485,6 +485,24 @@
 		}
 	}
 
+	@frigate host frigate.mati-lab.online
+	handle @frigate {
+		# Frigate NVR, `frigate` catalogue app on NAS at host port 30193
+		# (container 8971, authenticated port, TLS off in Frigate's config).
+		# Authelia 2FA in front, then Frigate's own login. Home Assistant talks
+		# to 192.168.1.65:30193 directly with its own Frigate user, not via here.
+		# LAN/VPN-only: no Cloudflared route.
+		forward_auth http://authelia:9091 {
+			uri /api/authz/forward-auth
+			copy_headers Remote-User Remote-Groups Remote-Name Remote-Email
+		}
+		reverse_proxy http://192.168.1.65:30193 {
+			header_up Host {host}
+			header_up X-Forwarded-Proto https
+			header_up X-Forwarded-Ssl on
+		}
+	}
+
 	@paperless host paperless.mati-lab.online
 	handle @paperless {
 		# Paperless-ngx, `paperless-ngx` catalogue app on NAS at host port 30125.

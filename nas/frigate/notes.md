@@ -1,0 +1,108 @@
+# Frigate NVR (NAS)
+
+TrueNAS **catalogue app** `frigate` (train `community`, app 0.18.3), the NVR and object
+detector for the UniFi **G5 Flex**. It replaces UniFi Protect on the UDR: the goal
+(followup HA.15, net.5) is to take Protect and its camera off the 2 GB UDR, which ran
+at around 87 % memory. Home Assistant is the client (Frigate integration + MQTT).
+
+UI: `https://frigate.mati-lab.online` (Authelia 2FA, then Frigate's own login). LAN/VPN only.
+
+## Layout
+
+| What | Where |
+|---|---|
+| Web/API (authenticated, plain HTTP, TLS off in config) | host `30193` → container `8971` |
+| Unauthenticated port 5000, RTSP restream, WebRTC, go2rtc API | **not published** (`bind_mode: ""`) |
+| Config + DB + model cache | `/mnt/fast/databases/frigate` → `/config` (root-owned; Frigate runs as root) |
+| Recordings, clips, snapshots | `/mnt/bulk/frigate` → `/media/frigate` |
+| Cache | tmpfs 1 GB; `/dev/shm` 256 MB |
+| iGPU (VAAPI decode) | `/dev/dri/renderD128`, `LIBVA_DRIVER_NAME=radeonsi` |
+| Secrets | `/home/truenas_admin/.deploy/frigate-secrets/values.conf`, see `../secrets-inventory.md` → Frigate |
+
+Logs: no Docker socket for `truenas_admin`, so read them from Loki:
+`{host="nas",container="ix-frigate-frigate-1"}`.
+
+## Detection
+
+- **OpenVINO on the CPU** (Ryzen 7 5825U). OpenVINO's GPU device is Intel-only, so the
+  Radeon iGPU only does video decode.
+- Model: **YOLOv9-s at 320×320** (`/config/model_cache/yolov9-s-320.onnx`, labelmap
+  `coco-80`). Built on the dev PC with `model-export/Dockerfile`:
+  `docker build nas/frigate/model-export --build-arg MODEL_SIZE=s --build-arg IMG_SIZE=320 --output <dir>`,
+  then shipped with `MODEL=<dir>/yolov9-s-320.onnx nas/frigate/deploy.sh config`.
+- Untried: the `-rocm` image on the iGPU (gfx90c has no documented HSA override; YOLO-NAS
+  runs poorly on iGPUs per the docs).
+
+## Deploy / update
+
+`app-config.json` is the full app values (secrets as `__FROM_PM__<label>`),
+`config.yml` is Frigate's config. `deploy.sh` stages both and runs `apply.sh` as root
+through the temp-cron channel (same as Vaultwarden):
+
+```bash
+nas/frigate/deploy.sh create    # first time
+nas/frigate/deploy.sh update    # app-config.json changed (app.update, full values)
+nas/frigate/deploy.sh config    # config.yml (and/or MODEL=...) changed → install + app.redeploy
+```
+
+Frigate's UI config editor writes the same `config.yml`; copy UI edits back into the repo.
+Secrets in `config.yml` are only `{FRIGATE_*}` env references.
+
+## Camera source: UniFi Protect as a relay
+
+**The G5 Flex cannot stream without Protect.** Tested 2026-12-01 on firmware
+`UVC.v5.5.51`: after removing it from Protect (factory reset, `ubnt`/`ubnt` works)
+the camera reports `features.rtsp: 0`, has no `nvr` block in `/api/1.1/settings`, and
+silently ignores `PUT {"nvr":{"standaloneEnabled":1}}` (200, no change). The standalone
+screen in its web UI is legacy code that only shows up on G3-generation cameras. Don't try again.
+
+So Protect stays installed on the UDR **only as a relay**:
+
+- Camera adopted in Protect, on Cameras VLAN 40 `192.168.40.243`.
+- RTSPS streams created through the Protect integration API
+  (`POST /proxy/protect/integration/v1/cameras/<id>/rtsps-stream`
+  `{"qualities":["high","medium"]}`). Their aliases are bearer tokens, so they live in
+  `values.conf` → `FRIGATE_PROTECT_ALIAS_HIGH/_MEDIUM`.
+- go2rtc pulls `rtspx://192.168.1.1:7441/<alias>` (RTSPS, no cert verification):
+  high (2688×1512) → record + audio; medium (1280×720) → detect at 5 fps.
+- Protect OSD overlays (logo/name/date) off via `PATCH …/cameras/<id>` `osdSettings` (2026-12-01).
+- **Protect recording: Never, smart detections off, Protect notifications off** (UI only: the
+  integration API has no recording setting). Protect doesn't record or detect; it only relays.
+- Fully freeing the UDR means a non-UniFi ONVIF/RTSP camera (followup HA.17).
+
+Measured 2026-12-01: OpenVINO YOLOv9-s inference about 25 ms/frame on the CPU; VAAPI decode
+on the Radeon at about 1 % GPU.
+
+## Detection scope (indoor camera)
+
+- Objects: `person` only. The Dreame robot isn't a COCO class, so it never becomes an object;
+  it only makes *motion*, which HA filters out (below).
+- Audio (camera mic): `glass`, `shatter`, `smash`, `breaking` (glass break), `smoke_detector`,
+  `fire_alarm`, and `yell` (detection only). Review **alerts** = person + glass-break + smoke/fire.
+
+## Home Assistant side
+
+- Mosquitto app: login `frigate` added to the app options (`logins[]`).
+- Frigate integration (HACS) → URL `http://192.168.1.65:30193`, user `homeassistant`,
+  verify SSL off.
+- **Away** = `zone.home` is `0` (both iPhones' person trackers away).
+- `frigate_alert_notify` ("Kamera – alarm krytyczny"): MQTT `frigate/reviews`, `type: new`,
+  `severity: alert`. When away: person / glass break → **critical** push (sounds through
+  silent mode / Focus) to both iPhones. Person alerts include the snapshot; audio alerts
+  include the live camera. Smoke/fire alarm sounds → critical push **always**, even when home.
+  Tap opens the clip. One-minute cooldown.
+- `frigate_motion_away` ("Kamera – ruch pod nieobecność"): `binary_sensor.g5_flex_motion` on while
+  away → critical push with the live camera, **unless** `vacuum.x40_ultra` is out of the dock or
+  changed state within the last 5 min. 10-minute cooldown.
+- Critical alerts need iOS permission: HA Companion → Settings → Notifications → allow
+  **Critical Alerts** (iOS asks on the first critical push).
+- **Privacy** `frigate_privacy_home`: anyone home (`zone.home` > 0) → `switch.g5_flex_recordings`
+  and `switch.g5_flex_detect` OFF; nobody home → ON. Audio stays on (smoke/fire). Frigate
+  switches are runtime-only, so the automation also re-applies on `frigate/available: online`
+  and HA start. Config defaults are ON, so between a Frigate restart and HA re-applying the
+  state (about 10 s) it records.
+- **Camera offline** `frigate_camera_offline_away`: `sensor.g5_flex_camera_fps_frigate` (an MQTT
+  sensor on `frigate/stats` in `configuration.yaml`, `expire_after: 180`) below 1 fps for 2 min, or
+  unavailable for 3 min, while away → time-sensitive push to **Mateusz only**.
+
+Retention: motion 14 d, alerts 60 d, detections 14 d, snapshots 30 d (quality 85). Birdseye off.

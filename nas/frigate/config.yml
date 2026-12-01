@@ -1,0 +1,136 @@
+# Frigate config — deployed to /mnt/fast/databases/frigate/config.yml on the NAS
+# (the app's /config mount). Source of truth is this file: Frigate's UI config
+# editor writes to the same path, so pull changes back here after UI edits.
+#
+# Secrets come from FRIGATE_* env vars set in app-config.json (substituted from
+# the PM on the NAS by apply.sh). Never inline a credential here.
+
+mqtt:
+  enabled: true
+  host: 192.168.1.155          # Mosquitto app on Home Assistant
+  port: 1883
+  user: frigate
+  password: "{FRIGATE_MQTT_PASSWORD}"
+  topic_prefix: frigate
+  client_id: frigate
+
+# Caddy terminates TLS for frigate.mati-lab.online; the app port speaks plain HTTP.
+tls:
+  enabled: false
+
+auth:
+  enabled: true
+  failed_login_rate_limit: "1/second;5/minute;20/hour"
+  trusted_proxies:
+    - 192.168.1.252/32         # Caddy on the network Pi, for real client IPs
+
+ffmpeg:
+  hwaccel_args: preset-vaapi   # Radeon (Barcelo) iGPU, LIBVA_DRIVER_NAME=radeonsi
+
+# OpenVINO on the Ryzen CPU (OpenVINO GPU is Intel-only) running YOLOv9-s 320,
+# exported with nas/frigate/model-export/Dockerfile.
+detectors:
+  ov:
+    type: openvino
+    device: CPU
+
+model:
+  model_type: yolo-generic
+  width: 320
+  height: 320
+  input_tensor: nchw
+  input_dtype: float
+  path: /config/model_cache/yolov9-s-320.onnx
+  labelmap_path: /labelmap/coco-80.txt
+
+# The G5 Flex has no standalone RTSP (firmware 5.x reports features.rtsp=0), so
+# UniFi Protect on the UDR stays as a pure relay (recording off there). rtspx =
+# RTSPS without cert verification (Protect's cert is self-signed). The stream
+# aliases act as bearer tokens, hence env vars.
+go2rtc:
+  streams:
+    g5_flex:
+      - "rtspx://192.168.1.1:7441/{FRIGATE_PROTECT_ALIAS_HIGH}"
+    g5_flex_sub:
+      - "rtspx://192.168.1.1:7441/{FRIGATE_PROTECT_ALIAS_MEDIUM}"
+
+cameras:
+  g5_flex:
+    ffmpeg:
+      inputs:
+        - path: rtsp://127.0.0.1:8554/g5_flex
+          input_args: preset-rtsp-restream
+          roles: [record, audio]
+        - path: rtsp://127.0.0.1:8554/g5_flex_sub
+          input_args: preset-rtsp-restream
+          roles: [detect]
+    detect:
+      enabled: true
+      fps: 5
+    # Indoor camera: people only (the Dreame robot is not a COCO class).
+    objects:
+      track: [person]
+    audio:
+      enabled: true
+    live:
+      streams:
+        Main: g5_flex
+        Sub: g5_flex_sub
+
+# Audio (YAMNet labels, see audio-labelmap.txt in the Frigate repo).
+audio:
+  enabled: false               # per-camera opt-in
+  listen: [glass, shatter, smash, breaking, smoke_detector, fire_alarm, yell]
+  filters:
+    glass:
+      threshold: 0.7
+    shatter:
+      threshold: 0.6
+    smash:
+      threshold: 0.6
+    breaking:
+      threshold: 0.6
+
+objects:
+  filters:
+    person:
+      min_score: 0.5
+      threshold: 0.7
+
+# Recording + detection are toggled off by HA while anyone is home (privacy,
+# automation frigate_privacy_home); these defaults apply after a restart until HA
+# re-applies the state.
+record:
+  enabled: true
+  continuous:
+    days: 0
+  motion:
+    days: 14
+  alerts:
+    retain:
+      days: 60
+      mode: motion
+  detections:
+    retain:
+      days: 14
+      mode: motion
+
+snapshots:
+  enabled: true
+  bounding_box: true
+  quality: 85
+  retain:
+    default: 30
+
+review:
+  alerts:
+    labels: [person, glass, shatter, smash, breaking, smoke_detector, fire_alarm]
+  detections:
+    labels: [yell]
+
+# One camera: the multi-camera Birdseye view only costs CPU.
+birdseye:
+  enabled: false
+
+timestamp_style:
+  format: "%Y-%m-%d %H:%M:%S"

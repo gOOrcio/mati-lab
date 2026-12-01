@@ -14,3 +14,16 @@ recorder:
 homeassistant:
   external_url: https://ha.mati-lab.online
   internal_url: http://192.168.1.155
+# Frigate health from its MQTT stats (published every 60 s). The integration's own
+# fps sensors are disabled by default; this one also goes unavailable if Frigate
+# stops publishing (expire_after) or goes offline (availability).
+mqtt:
+  sensor:
+    - name: G5 Flex camera fps (Frigate)
+      unique_id: frigate_mqtt_g5_flex_camera_fps
+      state_topic: frigate/stats
+      value_template: "{{ value_json.cameras.g5_flex.camera_fps | default(0) }}"
+      unit_of_measurement: fps
+      state_class: measurement
+      expire_after: 180
+      availability_topic: frigate/available
