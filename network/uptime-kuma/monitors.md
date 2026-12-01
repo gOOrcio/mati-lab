@@ -42,7 +42,7 @@ mark a monitor green). They live in the password manager under
 | gitea | Keyword | `https://gitea.mati-lab.online/api/v1/version` | `version` — LAN `:30009` is SSH, HTTP only via Caddy |
 | grafana | Keyword | `http://grafana:3000/api/health` | `ok` |
 | hermes | Keyword | `http://192.168.1.65:30264/health` | `"status":"ok"` — body is `{"status": "ok", "platform": "hermes-agent", ...}`. **Do not probe `:30262`** (OIDC, answers 302). Added 2026-09-11 |
-| homebridge-http | HTTP | `https://homebridge.mati-lab.online/health` | ignores TLS errors; ping twin in **servers** |
+| homeassistant-http | HTTP | `https://ha.mati-lab.online` | Monitor id 9, was `homebridge-http` until 2026-12-01 (Pi 4 now runs HAOS); ping twin `ha-ping` in **servers** |
 | litellm | Keyword | `http://192.168.1.65:4000/health/liveliness` | `alive` — body is `"I'm alive!"`. Fixed 2026-09-11 (was HTTP-only with a stray `qBittorrent` keyword) |
 | loki | Keyword | `http://loki:3100/ready` | `ready` |
 | ntfy | HTTP | `https://ntfy.mati-lab.online` | |
@@ -109,7 +109,7 @@ and in `/root/.backup-env` on the NAS as `KUMA_URL_*`.
 | backup-budget | 90000 | `KUMA_URL_BUDGET_BACKUP`, from `budget-backup.sh` (NAS cron 181, 04:30). Added 2026-11-10 |
 | budget-export | 3600 | `KUMA_PUSH_URL` in `/mnt/fast/databases/budget/secrets/kuma.env`; pushed by budget-worker after every export (every 30 min). Added 2026-11-10 |
 | backup-gitea-pgdump | 90000 | |
-| backup-homebridge-dump | 604800 | `KUMA_URL_HOMEBRIDGE` |
+| backup-homebridge-dump | 604800 | `KUMA_URL_HOMEBRIDGE` — **paused 2026-12-01** with NAS cron 21 (Homebridge gone); delete in HA Phase 9 |
 | backup-litellm-pgdump | 90000 | |
 | backup-paperless-dump | 90000 | `KUMA_URL_PAPERLESS_DUMP`, from `paperless-pgdump.sh` (NAS cron 79, 04:00 UTC). Added 2026-11-02 |
 | backup-recyclarr-sync | 604800 | `KUMA_URL_RECYCLARR_SYNC` |
@@ -119,7 +119,7 @@ and in `/root/.backup-env` on the NAS as `KUMA_URL_*`.
 | Name | Type | Target |
 |---|---|---|
 | compute | Ping | `192.168.1.184` |
-| homebridge-ping | Ping | `192.168.1.155` (HTTP twin in **apps**) |
+| ha-ping | Ping | `192.168.1.155` (HTTP twin `homeassistant-http` in **apps**; was `homebridge-ping`) |
 | nas | Ping | `192.168.1.65` |
 | network | Ping | `192.168.1.252` |
 
