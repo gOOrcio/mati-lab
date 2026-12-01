@@ -36,6 +36,32 @@ Replaces Homebridge on the same Pi 4. Migration plan: `docs/home-assistant/migra
 - The `bulk/backups` snapshot tasks are non-recursive, so this child dataset has no ZFS snapshots. HA's own
   14-backup retention is the history.
 
+## Integrations (Phase 5, 2026-12-01)
+
+| Device / service | Integration | Notes |
+|---|---|---|
+| MQTT broker | Mosquitto app (`core_mosquitto`), watchdog on | Was installed but **stopped** after first boot; started and set to watchdog. Clients use the supervisor MQTT service (no app-level logins) |
+| Govee ×3 lights | govee2mqtt app (`b9845f46_govee2mqtt`, repo `wez/govee2mqtt`) | **API key only.** Govee account login fails with status 454 (govee2mqtt issue #76), and with email/password set the app refuses to start, so they are left out |
+| Hue | core `hue` | Bridge `192.168.30.221`, Zigbee channel **25** |
+| Apple TV (Living Room) | core `apple_tv` | |
+| Daikin ×3 | Marketplace `jwillemsen/daikin_onecta` | Application credentials **reused from the Homebridge Daikin developer app**; its redirect URI now points at `https://my.home-assistant.io/redirect/oauth`, so Homebridge rollback would need it changed back |
+| Klarta Humea | `make-all/tuya-local` (added by link; GitHub connected to Marketplace) | Bedroom |
+| Dreame X40 Ultra | Marketplace `Tasshack/dreame-vacuum` | |
+| Dyson HP04 | Marketplace `libdyson-wg/ha-dyson` (domain `dyson_local`) | `192.168.30.104` |
+
+## Zigbee2MQTT
+
+- App `45df7312_zigbee2mqtt` (repo `zigbee2mqtt/hassio-zigbee2mqtt`), watchdog on, sidebar panel.
+- **`data_path: /share/zigbee2mqtt`**, not the app's private config dir, so it is reachable over SSH and
+  goes into backups (`share` is in the backup `include_folders`; without it the network key and device
+  DB would be missing from every backup).
+- Dongle: `/dev/serial/by-id/usb-Itead_Sonoff_Zigbee_3.0_USB_Dongle_Plus_V2_…-if00-port0`, `adapter: ember`
+  (EmberZNet 7.4.4), 115200, no RTS/CTS.
+- **Channel 15**: Wi-Fi uses 1/6/11 (covering Zigbee 11–14, 16–19, 21–24), Hue is on 25.
+- Network key / PAN IDs generated on first start; `coordinator_backup.json` sits next to the config.
+- ZHA had grabbed the dongle from discovery (no devices). Its entry was deleted and `zigbee.db` renamed to
+  `zigbee.db.zha-removed-2026-12-01`.
+
 ## Claude Code access
 
 `home-assistant` MCP server (HTTP, `https://ha.mati-lab.online/api/mcp`, long-lived token header). Only
