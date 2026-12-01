@@ -245,6 +245,21 @@ Matt's Office. The Hue integration had created Polish duplicates (Salon, Sypialn
 | mini-graph-card, battery-state-card, Bubble Card, gauge-card-pro | dashboard cards | mini-graph (24 h temp/humidity per room) and battery-state-card are on the Home dashboard |
 | pyscript | integration | **removed** (unused; deprecated-constant warning) |
 
+**Second batch (2026-12-01):** Scheduler (+ card, for editable heating/Klarta/Dyson schedules), Thermal
+Comfort (Living Room / Bedroom / Bathroom: dew point, absolute humidity, frost/mould risk), Meteo IMGW-PIB
+(station Warszawa 12375), Burze.dzis.net (user's free API key), ZTM Warsaw (one config entry per line —
+"Add service" = new line reusing the token; lines 18 and 20 at Śliwice 03, pole 1010/03), Powercalc
+(global config done by the user in the UI; its API flow rejected scripted submission), cards: Xiaomi
+Vacuum Map (Dreame `camera.x40_ultra_map`), TrashCard, Advanced Camera Card (for Frigate later).
+Adaptive Lighting installed then **removed** (would fight Hue scenes).
+
+**Assist / Ollama:** core `ollama` integration → `http://192.168.1.48:11434`, conversation agent
+`conversation.ollama_qwen3_5_9b` (qwen3.5:9b, Assist API "Device control", num_ctx 8192, keep_alive -1,
+think off). Default pipeline uses it with **prefer local intents** (HA handles plain commands itself; the
+LLM only gets the rest). Same model LiteLLM uses on the 3070, so no extra VRAM. Quality: fine for simple
+control/questions (~1.5–8 s), weak at judgement (called 28 % RH "humid") — don't build anything critical
+on it. The 3070's IntelliJ FIM models (`qwen2.5-coder:7b-base`, `3b-base`) were deleted (FIM no longer used).
+
 **Mosquitto reinstalled 2026-12-01** (HA.3): new service credentials (`addons` password hash changed). The new
 broker starts with no retained messages, so HA showed Zigbee/Govee entities unknown/unavailable until the
 **MQTT config entry was reloaded** (HA birth message → Z2M and govee2mqtt republish).
