@@ -32,6 +32,7 @@ is a human inventory — keep roughly in sync after UI/API changes.
 | 28 | `fast/databases/budget` **(recursive)** | daily 02:30 | 90 days | `auto-daily-%Y-%m-%d_%H-%M` | Budget / Actual (2026-11-10) |
 | 25 | `bulk/paperless` **(recursive)** | hourly (min 0) | 2 weeks | `auto-%Y-%m-%d_%H-%M` | Paperless (2026-11-02) |
 | 26 | `bulk/paperless` **(recursive)** | daily 02:30 | 90 days | `auto-daily-%Y-%m-%d_%H-%M` | Paperless (2026-11-02) |
+| 29 | `fast/databases/frigate` **(recursive)** | daily 02:40 | 90 days | `auto-daily-%Y-%m-%d_%H-%M` | Frigate config + DB (2026-12-01). Recordings on `bulk/frigate` are deliberately not snapshotted (churn). |
 
 **Pattern:** every protected dataset gets the same hourly+daily pair
 (2w / 90d). Different services occupy different id-blocks because of

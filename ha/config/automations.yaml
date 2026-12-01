@@ -708,11 +708,11 @@
       message: '{{ trigger.calendar_event.summary }} – wystaw dziś wieczorem.'
   mode: queued
 - id: frigate_alert_notify
-  alias: Kamera – powiadomienie o alercie Frigate (both phones)
-  description: Frigate (NAS) raises a review item with severity alert (person/car on
-    the G5 Flex) -> push with snapshot to both iPhones; tap opens the clip. Triggers
-    on MQTT frigate/reviews so it does not depend on Frigate integration entities.
-    Replaces the UniFi Protect app notifications.
+  alias: Kamera – alarm krytyczny (osoba / tłuczone szkło / dym)
+  description: Frigate (NAS) review item with severity alert on the G5 Flex. Person and
+    glass-break labels push a CRITICAL alert to both iPhones only when nobody is home
+    (zone.home = 0). Smoke/fire alarm sounds always push critical. Triggers on MQTT
+    frigate/reviews so it does not depend on integration entities.
   triggers:
   - trigger: mqtt
     topic: frigate/reviews
@@ -720,31 +720,145 @@
     payload: new
   conditions:
   - condition: template
-    value_template: '{{ trigger.payload_json.after.severity == ''alert'' }}'
+    value_template: "{{ trigger.payload_json.after.severity == 'alert' }}"
+  - condition: template
+    value_template: >-
+      {{ is_state('zone.home', '0')
+         or (trigger.payload_json.after.data.audio | default([])
+             | select('in', ['smoke_detector', 'fire_alarm']) | list | count > 0) }}
   actions:
   - variables:
       review: '{{ trigger.payload_json.after }}'
       det: '{{ review.data.detections[0] }}'
-      what: "{{ review.data.objects | map('replace','person','osoba') | map('replace','car','samochód')
-        | unique | join(', ') }}"
-      msg: '{{ what }} – {{ review.camera | replace(''_'','' '') }} o {{ now().strftime(''%H:%M'')
-        }}'
-      payload:
-        image: /api/frigate/notifications/{{ det }}/snapshot.jpg
-        url: /api/frigate/notifications/{{ det }}/{{ review.camera }}/clip.mp4
-        group: frigate-{{ review.camera }}
-        push:
-          interruption-level: time-sensitive
+      labels: '{{ (review.data.objects | default([])) + (review.data.audio | default([])) }}'
+      what: >-
+        {% set names = {'person': 'osoba', 'glass': 'szkło', 'shatter': 'tłuczone szkło',
+           'smash': 'tłuczenie', 'breaking': 'tłuczenie', 'smoke_detector': 'czujnik dymu',
+           'fire_alarm': 'alarm pożarowy'} %}
+        {% set ns = namespace(o=[]) %}
+        {% for l in labels %}{% set ns.o = ns.o + [names.get(l, l)] %}{% endfor %}
+        {{ ns.o | unique | join(', ') }}
+      payload: >-
+        {% set p = {'url': '/api/frigate/notifications/' ~ det ~ '/' ~ review.camera ~ '/clip.mp4',
+                    'group': 'frigate-' ~ review.camera,
+                    'push': {'sound': {'name': 'default', 'critical': 1, 'volume': 1.0}}} %}
+        {% if 'person' in labels %}
+          {{ dict(p, image='/api/frigate/notifications/' ~ det ~ '/snapshot.jpg') }}
+        {% else %}
+          {{ dict(p, entity_id='camera.g5_flex') }}
+        {% endif %}
   - action: notify.mobile_app_iphone_mateusz
     data:
-      title: "\U0001F4F7 Kamera"
-      message: '{{ msg }}'
+      title: "🚨 Kamera – {{ what }}"
+      message: "{{ review.camera | replace('_', ' ') }} o {{ now().strftime('%H:%M') }}"
       data: '{{ payload }}'
   - action: notify.mobile_app_iphone_kinga
     data:
-      title: "\U0001F4F7 Kamera"
-      message: '{{ msg }}'
+      title: "🚨 Kamera – {{ what }}"
+      message: "{{ review.camera | replace('_', ' ') }} o {{ now().strftime('%H:%M') }}"
       data: '{{ payload }}'
   - delay: 00:01:00
   mode: single
   max_exceeded: silent
+- id: frigate_motion_away
+  alias: Kamera – ruch pod nieobecność (bez robota Dreame)
+  description: Frigate motion on the G5 Flex while nobody is home -> CRITICAL push with
+    the live camera to both iPhones. Suppressed while the Dreame X40 is out of its dock
+    and for 5 min after it last changed state. 10 min cooldown.
+  triggers:
+  - trigger: state
+    entity_id: binary_sensor.g5_flex_motion
+    to: 'on'
+  conditions:
+  - condition: state
+    entity_id: zone.home
+    state: '0'
+  - condition: template
+    value_template: >-
+      {{ states('vacuum.x40_ultra') in ['docked', 'idle', 'unavailable', 'unknown']
+         and (now() - states.vacuum.x40_ultra.last_changed).total_seconds() > 300 }}
+  actions:
+  - variables:
+      payload:
+        entity_id: camera.g5_flex
+        group: frigate-g5_flex
+        push:
+          sound:
+            name: default
+            critical: 1
+            volume: 1.0
+  - action: notify.mobile_app_iphone_mateusz
+    data:
+      title: "🚨 Kamera – ruch w domu"
+      message: "Nikogo nie ma w domu – ruch o {{ now().strftime('%H:%M') }}"
+      data: '{{ payload }}'
+  - action: notify.mobile_app_iphone_kinga
+    data:
+      title: "🚨 Kamera – ruch w domu"
+      message: "Nikogo nie ma w domu – ruch o {{ now().strftime('%H:%M') }}"
+      data: '{{ payload }}'
+  - delay: 00:10:00
+  mode: single
+  max_exceeded: silent
+- id: frigate_privacy_home
+  alias: Kamera – prywatność gdy ktoś w domu (nagrywanie + detekcja off)
+  description: Indoor G5 Flex. Recordings and object detection ON only when
+    zone.home is exactly 0 (nobody home); any other state, including unknown/unavailable,
+    -> OFF (fail closed for privacy). Audio detection (smoke/fire) stays on.
+    Frigate switch changes are runtime-only, so this also re-applies after Frigate or
+    HA restarts (config default is ON).
+  triggers:
+  - trigger: state
+    entity_id: zone.home
+  - trigger: mqtt
+    topic: frigate/available
+    payload: online
+  - trigger: homeassistant
+    event: start
+  actions:
+  - delay: 00:00:10
+  - if:
+    - condition: state
+      entity_id: zone.home
+      state: '0'
+    then:
+    - action: switch.turn_on
+      target:
+        entity_id:
+        - switch.g5_flex_detect
+        - switch.g5_flex_recordings
+    else:
+    - action: switch.turn_off
+      target:
+        entity_id:
+        - switch.g5_flex_recordings
+        - switch.g5_flex_detect
+  mode: restart
+- id: frigate_camera_offline_away
+  alias: Kamera – brak obrazu pod nieobecność (Mateusz)
+  description: Frigate gets no frames from the G5 Flex (fps < 1 for 2 min, or the
+    MQTT stats sensor unavailable for 3 min = Frigate/MQTT down) while nobody is home
+    -> time-sensitive push to Mateusz only. Covers an unplugged camera, Protect relay
+    or NAS failure.
+  triggers:
+  - trigger: numeric_state
+    entity_id: sensor.g5_flex_camera_fps_frigate
+    below: 1
+    for: 00:02:00
+  - trigger: state
+    entity_id: sensor.g5_flex_camera_fps_frigate
+    to: unavailable
+    for: 00:03:00
+  conditions:
+  - condition: state
+    entity_id: zone.home
+    state: '0'
+  actions:
+  - action: notify.mobile_app_iphone_mateusz
+    data:
+      title: "⚠️ Kamera – brak obrazu"
+      message: "Frigate nie dostaje obrazu z G5 Flex ({{ states('sensor.g5_flex_camera_fps_frigate') }}) od {{ now().strftime('%H:%M') }}. Nikogo nie ma w domu."
+      data:
+        push:
+          interruption-level: time-sensitive
+  mode: single

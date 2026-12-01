@@ -242,6 +242,19 @@ future rebuild.
 
 ---
 
+## Frigate (NVR, nas/frigate)
+
+All generated on the NAS with `openssl rand -hex 20` (never printed) into `/home/truenas_admin/.deploy/frigate-secrets/values.conf`. `nas/frigate/apply.sh` substitutes the `__FROM_PM__` placeholders in `app-config.json` into `FRIGATE_*` env vars at deploy time. Copy each into Vaultwarden once, from **your own** terminal: `ssh truenas_admin@192.168.1.65 'cat /home/truenas_admin/.deploy/frigate-secrets/values.conf'`. The initial Frigate admin password printed to the container log (so also in Loki) was rotated within minutes of the first start on 2026-12-01 and no longer works.
+
+| Role | File on disk | PM label | Dependents | Procedure | Last rotated |
+|---|---|---|---|---|---|
+| **Frigate `admin` UI user** | NAS `/home/truenas_admin/.deploy/frigate-secrets/values.conf` (truenas_admin 600) | `homelab/frigate/admin-password` | Browser logins at `frigate.mati-lab.online` (behind Authelia). | Frigate UI → Settings → Users → admin → change password; update `values.conf` + PM. | 2026-12-01 |
+| **Frigate `homeassistant` user** | NAS `/home/truenas_admin/.deploy/frigate-secrets/values.conf` (truenas_admin 600) | `homelab/frigate/ha-password` | HA Frigate integration (`http://192.168.1.65:30193`). | Frigate UI → Users → change; HA → Frigate integration → Reconfigure; `values.conf` + PM. | 2026-12-01 |
+| **MQTT `frigate` login** | NAS `/home/truenas_admin/.deploy/frigate-secrets/values.conf` (truenas_admin 600) → env `FRIGATE_MQTT_PASSWORD`; HA Mosquitto app option `logins[]` | `homelab/frigate/mqtt-password` | Frigate → HA Mosquitto (events, `frigate/reviews` → notification automation). | Generate; set in Mosquitto app options (`logins`), restart Mosquitto; update `values.conf`; `nas/frigate/deploy.sh update`. | 2026-12-01 |
+| **Protect RTSPS stream aliases (high, medium)** | NAS `/home/truenas_admin/.deploy/frigate-secrets/values.conf` (truenas_admin 600) → env `FRIGATE_PROTECT_ALIAS_HIGH` / `_MEDIUM` | `homelab/frigate/protect-alias-high`, `homelab/frigate/protect-alias-medium` | Frigate go2rtc → `rtspx://192.168.1.1:7441/<alias>`. Bearer tokens: anyone with the alias can watch the stream from the LAN. | Protect integration API: `DELETE` then `POST /proxy/protect/integration/v1/cameras/<id>/rtsps-stream` `{"qualities":["high","medium"]}`; update `values.conf`; `nas/frigate/deploy.sh update`. | 2026-12-01 |
+
+---
+
 ## Budget (Actual Budget, nas/budget)
 
 All of these are generated on the NAS by `nas/budget/init-secrets.sh` (hex values, never printed) into `/mnt/fast/databases/budget/secrets/` (owner truenas_admin, dir 0700, files 0600). Compose `env_file` entries wire them into the containers. Copy each one into Vaultwarden once: in **your own** terminal (not through Claude), run `ssh truenas_admin@192.168.1.65 'cat /mnt/fast/databases/budget/secrets/actual.env'`, and the same for `db.env` and `llm.env`. The dir is included in the `fast/databases/budget` snapshots (tasks 27/28).

@@ -1,0 +1,134 @@
+{
+  "app_name": "frigate",
+  "catalog_app": "frigate",
+  "train": "community",
+  "version": "1.3.20",
+  "values": {
+    "TZ": "Europe/Warsaw",
+    "frigate": {
+      "image_selector": "image",
+      "shm_size_mb": 256,
+      "mount_usb_bus": false,
+      "devices": [
+        {
+          "host_device": "/dev/dri/renderD128",
+          "container_device": "/dev/dri/renderD128"
+        }
+      ],
+      "additional_envs": [
+        {
+          "name": "LIBVA_DRIVER_NAME",
+          "value": "radeonsi"
+        },
+        {
+          "name": "FRIGATE_MQTT_PASSWORD",
+          "value": "__FROM_PM__homelab/frigate/mqtt-password"
+        },
+        {
+          "name": "FRIGATE_PROTECT_ALIAS_HIGH",
+          "value": "__FROM_PM__homelab/frigate/protect-alias-high"
+        },
+        {
+          "name": "FRIGATE_PROTECT_ALIAS_MEDIUM",
+          "value": "__FROM_PM__homelab/frigate/protect-alias-medium"
+        }
+      ]
+    },
+    "network": {
+      "networks": [],
+      "host_network": false,
+      "web_port": {
+        "bind_mode": "published",
+        "port_number": 30193,
+        "host_ips": []
+      },
+      "no_auth_port": {
+        "bind_mode": "",
+        "port_number": 30194,
+        "host_ips": []
+      },
+      "rtsp_port": {
+        "bind_mode": "",
+        "port_number": 30195,
+        "host_ips": []
+      },
+      "webrtc_port": {
+        "bind_mode": "",
+        "port_number": 30196,
+        "host_ips": []
+      },
+      "go2rtc_port": {
+        "bind_mode": "",
+        "port_number": 30197,
+        "host_ips": []
+      },
+      "certificate_id": null
+    },
+    "storage": {
+      "config": {
+        "type": "host_path",
+        "host_path_config": {
+          "acl_enable": false,
+          "path": "/mnt/fast/databases/frigate"
+        }
+      },
+      "media": {
+        "type": "host_path",
+        "host_path_config": {
+          "acl_enable": false,
+          "path": "/mnt/bulk/frigate"
+        }
+      },
+      "cache": {
+        "type": "tmpfs",
+        "tmpfs_config": {
+          "size": 1024
+        }
+      },
+      "additional_storage": []
+    },
+    "labels": [
+      {
+        "key": "homepage.group",
+        "value": "NAS",
+        "containers": [
+          "frigate"
+        ]
+      },
+      {
+        "key": "homepage.name",
+        "value": "Frigate",
+        "containers": [
+          "frigate"
+        ]
+      },
+      {
+        "key": "homepage.icon",
+        "value": "frigate.png",
+        "containers": [
+          "frigate"
+        ]
+      },
+      {
+        "key": "homepage.href",
+        "value": "https://frigate.mati-lab.online",
+        "containers": [
+          "frigate"
+        ]
+      },
+      {
+        "key": "homepage.description",
+        "value": "NVR + object detection (G5 Flex)",
+        "containers": [
+          "frigate"
+        ]
+      }
+    ],
+    "resources": {
+      "limits": {
+        "cpus": 8,
+        "memory": 8192
+      }
+    }
+  }
+}
