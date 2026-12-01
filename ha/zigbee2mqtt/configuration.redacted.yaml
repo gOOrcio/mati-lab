@@ -1,0 +1,54 @@
+version: 5
+homeassistant:
+  enabled: true
+frontend:
+  enabled: true
+  port: 8099
+permit_join: false
+serial:
+  port: /dev/serial/by-id/usb-Itead_Sonoff_Zigbee_3.0_USB_Dongle_Plus_V2_688d2a0b00a1f011bb352f81bb936ffa-if00-port0
+  adapter: ember
+  baudrate: 115200
+  rtscts: false
+advanced:
+  channel: 15
+  transmit_power: 20
+  network_key: <in HA backups: /share/zigbee2mqtt/configuration.yaml>
+  pan_id: <redacted>
+  ext_pan_id: <redacted>
+    - 213
+    - 56
+    - 254
+    - 80
+    - 5
+    - 59
+    - 111
+    - 101
+  log_level: info
+mqtt:
+  server: mqtt://core-mosquitto:1883
+  user: addons
+  password: <redacted>
+devices:
+  '0x54ef44100173c8ce':
+    friendly_name: bathroom_sensor
+  '0x54ef441001739d5c':
+    friendly_name: bedroom_sensor
+  '0x54ef441001739f99':
+    friendly_name: living_room_sensor
+  '0x54ef441001860381':
+    friendly_name: bathroom_thermostat
+  '0x54ef44100185ffdd':
+    friendly_name: bedroom_thermostat
+  '0x54ef44100182553c':
+    friendly_name: living_room_thermostat_right
+  '0x54ef44100185ed4c':
+    friendly_name: living_room_thermostat_left
+  '0x54ef441000c9bd8f':
+    friendly_name: bedroom_blind_left
+  '0x54ef441000c9b10d':
+    friendly_name: bedroom_blind_right
+  '0x54ef441000cd56fb':
+    friendly_name: living_room_blind_center
+  '0x54ef441000cf9a3b':
+    friendly_name: living_room_blind_right

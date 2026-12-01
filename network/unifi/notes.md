@@ -1493,7 +1493,7 @@ problem. Sensitivity is adjustable in the Hue app; the cooldown is not.
 ## Home Assistant migration devices (2026-11-25)
 
 Devices joined to `konewka_iot` for the Home Assistant migration
-(`docs/home-assistant/migration-plan.html`). HA will run on the Pi 4 at
+(`ha/migration-plan.html`). HA will run on the Pi 4 at
 `192.168.1.155` (VLAN 1), and Infra → IoT is allowed, so no firewall change.
 
 | Device | IP (reserved on **IoT**) | Port HA uses | Checked |
