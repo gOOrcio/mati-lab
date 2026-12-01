@@ -127,6 +127,33 @@ closet and compare; below ~80 expect missed commands on the W600s.
 Re-measure: `ssh root@192.168.1.155 'jq -r "to_entries[]|[.key,.value.linkquality]|@tsv" /share/zigbee2mqtt/state.json'`
 (last reading per IEEE; repeat a few times or average from the Z2M log).
 
+### Zigbee mesh plan (2026-12-01) — routers before the Pi lives in the closet
+
+**Why:** with the Pi back in the corridor closet and the dongle plugged straight into it, every
+command to all four W600s timed out (12/12 over 3 min, 13:56–13:59) and blinds dropped to LQI
+132–176. Sensors only transmit, so they may keep working, but heating control is lost. All 11
+devices are battery end devices and the coordinator is the only router, so nothing relays.
+
+**Target layout:**
+
+| Where | What | Role |
+|---|---|---|
+| Corridor closet | Sonoff Dongle Plus V2 (EFR32MG21) on the Pi, on a **0.5–1 m USB 2 extension** away from the SSD/USB 3 ports | Coordinator (unchanged, `transmit_power: 20`) |
+| Study (centre of the flat) | 2nd Sonoff dongle (ordered 2026-12-01), **flashed with router firmware** (EFR32 → router build, not NCP/coordinator; Dongle-P/CC2652 would need a different image), on any USB power supply | Router |
+| Living room | Aqara Smart Plug EU **SP-EUC01** | Router + plug |
+| Bedroom | Aqara Smart Plug EU **SP-EUC01** | Router + plug |
+
+- Aqara routers on purpose: Aqara end devices are known to drop off some third-party routers.
+  T1/W600/E1 are Zigbee 3.0 and should be fine on the Sonoff router too.
+- **Hue bulbs don't help:** they are on the Hue bridge's own Zigbee network (channel 25), not this mesh.
+- **Order:** join the study router first, then the plugs (nearest to farthest). SP-EUC01 pairing:
+  `permit_join`, plug in, hold the button ~5 s until the LED blinks blue.
+- End devices only re-parent when they lose their parent or rejoin. The W600s can't reach the
+  coordinator from the closet, so they should move by themselves; tap each to wake it, re-pair any
+  that don't.
+- **Done when:** the setpoint re-send test passes for all four W600s with the Pi in the closet, the Z2M
+  network map shows the end devices under the routers, and LQI is compared to the baseline above.
+
 ## HomeKit Bridge (Phase 6, 2026-12-01)
 
 - One bridge, **"HASS Bridge"** (port 21064, bridge mode, include list). Setup code in Vaultwarden
