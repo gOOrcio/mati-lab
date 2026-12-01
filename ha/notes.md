@@ -220,7 +220,9 @@ Matt's Office. The Hue integration had created Polish duplicates (Salon, Sypialn
   card patterns only. TrashCard needs explicit Polish `pattern`s; the English defaults match nothing.
 - **Areas fixed:** Govee bars → Matt's Office; TV backlight, LG TV, JBL → Living Room.
 - **Consumables at audit time:** Dyson HEPA + carbon 25 % (order), Klarta filter reads 0 (unclear if
-  supported), Dreame filter 51 % / side brush 63 %, hallway Hue motion sensor battery **5 %**.
+  supported). **Klarta water level** (tuya-local DP 101, unmapped): `1` = water present, `0` = empty
+  (seen 2026-12-01 on refilling). Turbo spray 4 falls back to 2 on an empty tank, so the 20:00
+  automation re-sends 4 after 15 s, but only with water present, Dreame filter 51 % / side brush 63 %, hallway Hue motion sensor battery **5 %**.
 - **New automations:** movie mode (TV on after dark → Lampa + kitchen to 20 %, restore on TV off),
   02:00 safety off (Govee bars/backlight + Gabinet and Salon AC), daily 18:00 maintenance digest
   (batteries < 25 % or offline, Dyson filters ≤ 10 %, Dreame brushes/filter ≤ 10 %, sensors ≤ 5 %).

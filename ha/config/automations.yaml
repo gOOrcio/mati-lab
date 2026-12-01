@@ -262,6 +262,15 @@
       entity_id: number.bedroom_klarta_humea_spray_level
     data:
       value: 4
+  - delay: 00:00:15
+  - condition: state
+    entity_id: sensor.bedroom_klarta_humea_water_level
+    state: '1'
+  - action: number.set_value
+    target:
+      entity_id: number.bedroom_klarta_humea_spray_level
+    data:
+      value: 4
   mode: single
 - id: klarta_night_mode
   alias: Klarta – 21:00 on + night mode, target 75 % (if someone is home)
@@ -287,22 +296,24 @@
   mode: single
 - id: klarta_water_low
   alias: Klarta – notify when the water tank needs refilling
-  description: 'PROVISIONAL: the tuya-local water_level DP has only ever read ''0'';
-    alert on any other value. Verify on first empty tank.'
+  description: 'tuya-local DP 101 (water_level) is unmapped. Observed 2026-12-01:
+    ''0'' with an empty tank, ''1'' after refilling, so 1 = water present, 0 = empty.
+    Alert on 1 -> 0 while the humidifier is on. Confirm on the next empty tank.'
   triggers:
   - trigger: state
     entity_id: sensor.bedroom_klarta_humea_water_level
-    for: 00:01:00
+    from: '1'
+    to: '0'
+    for: 00:02:00
   conditions:
-  - condition: template
-    value_template: '{{ trigger.to_state.state not in [''0'', ''unknown'', ''unavailable'']
-      }}'
+  - condition: state
+    entity_id: humidifier.bedroom_klarta_humea
+    state: 'on'
   actions:
   - action: notify.mobile_app_iphone_mateusz
     data:
       title: Klarta
-      message: 'Water tank needs refilling (water level: {{ trigger.to_state.state
-        }}).'
+      message: Water tank is empty – refill it.
   mode: single
 - id: dyson_day_air_quality
   alias: 'Dyson – day: Auto when PM2.5 > 25 (09:00–21:00, someone home)'
