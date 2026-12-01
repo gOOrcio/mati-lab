@@ -58,7 +58,7 @@ areas, integrations and the HomeKit bridge live in HA's `.storage/` and are only
 | Device / service | Integration | Notes |
 |---|---|---|
 | MQTT broker | Mosquitto app (`core_mosquitto`), watchdog on | Was installed but **stopped** after first boot; started and set to watchdog. Clients use the supervisor MQTT service (no app-level logins) |
-| Govee ×3 lights | govee2mqtt app (`b9845f46_govee2mqtt`, repo `wez/govee2mqtt`) | **API key only.** Govee account login fails with status 454 (govee2mqtt issue #76), and with email/password set the app refuses to start, so they are left out |
+| Govee ×3 lights | govee2mqtt app (`b9845f46_govee2mqtt`, repo `wez/govee2mqtt`) | **API key + LAN API** (`scan: 192.168.30.76,192.168.30.145,192.168.30.244`). Office bars (H6047 .244, H6056 .145) are controlled locally (instant); TV Backlight (H605C, no LAN API) stays on the cloud Platform API. Account login fails with status 454 (Govee 2FA, govee2mqtt issue #682), so no AWS-IoT push — see "Govee latency" below |
 | Hue | core `hue` | Bridge `192.168.30.221`, Zigbee channel **25** |
 | Apple TV (Living Room) | core `apple_tv` | |
 | Daikin ×3 | Marketplace `jwillemsen/daikin_onecta` | Application credentials **reused from the Homebridge Daikin developer app**; its redirect URI now points at `https://my.home-assistant.io/redirect/oauth`, so Homebridge rollback would need it changed back |
@@ -219,6 +219,20 @@ Matt's Office. The Hue integration had created Polish duplicates (Salon, Sypialn
   02:00 safety off (Govee bars/backlight + Gabinet and Salon AC), daily 18:00 maintenance digest
   (batteries < 25 % or offline, Dyson filters ≤ 10 %, Dreame brushes/filter ≤ 10 %, sensors ≤ 5 %).
 - Ideas parked in `docs/followups.md` HA.9–HA.12.
+
+## Govee latency (2026-12-01)
+
+- **Commands** (HA, Apple Home, office Hue button, automations): LAN API, practically instant.
+- **The bars' own physical button:** seen only at govee2mqtt's next LAN status poll, **hard-coded
+  every 30 s** (`periodic_state_poll` → `sleep(30s)` in `src/commands/serve.rs`, no option), so
+  0–30 s delay. Unsolicited devStatus replies to UDP 4002 are discarded unless a query is in flight, so
+  HA can't poll faster from outside. HA's core `govee_light_local` also polls every 30 s, has no
+  manual-IP option (multicast-only discovery, doesn't cross VLANs) and would fight over UDP 4002.
+- Homebridge felt ~1 s because it used the account login → Govee's AWS-IoT push. That needs Govee 2FA,
+  unsupported upstream (issue #682, open PRs #652/#656/#689). The community fork
+  `fleshinachair/govee2mqtt-revived` supports it but was **rejected** (pre-release, mostly AI-maintained,
+  182 commits / 91 files off upstream, unreviewable diff, would hold the Govee account) — followup HA.13.
+- **Use the office Hue button** (instant) rather than the bars' own button.
 
 ## Claude Code access
 

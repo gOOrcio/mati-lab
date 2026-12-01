@@ -1503,3 +1503,25 @@ Devices joined to `konewka_iot` for the Home Assistant migration
 The reservation was made in the UI: the local API key returned 401 on
 2026-11-25 (revoked after the VLAN work, as intended). A new key, if ever
 needed, goes in `~/.config/unifi/local-api.key` (mode 600), never in chat.
+
+## Govee LAN API → Home Assistant (2026-12-01)
+
+govee2mqtt on HA (`192.168.1.155`, host network) talks to the Govee light bars over the LAN API:
+HA → device UDP 4001/4003 (covered by `Infra-to-IoT-allow`), device → HA **UDP 4002**, which is a
+NEW flow from IoT and needed its own allow.
+
+| Index | Policy | Action | Scope |
+|---|---|---|---|
+| 10000 | `IoT-to-DNS-allow` | ALLOW | IoT → .65/.252 TCP/UDP 53, 123 |
+| 10002 | `IoT-Govee-LAN-to-HA-allow` | ALLOW | src 192.168.30.76, .145, .244 → 192.168.1.155 **UDP 4002** |
+| 10003 | `IoT-to-Infra-deny` | BLOCK (NEW, log on) | IoT → 192.168.1.0/24 |
+
+Created via the integration API; the allow landed at 10002 (after the deny at 10001), so the deny was
+deleted and re-created from a JSON backup (`del(.id,.index,.metadata)`) and landed at 10003 — the
+creation-order rule from the 2026-09-11 correction above. Re-created deny verified identical apart
+from id/index.
+
+Govee devices (OUI `d0:c9:07`, fixed IPs): `.244` = RGBIC Gaming Light Bars (H6047), `.145` = RGBIC TV
+Light Bars (H6056). `.76` (MAC `60:74:f4:…`, OUI "Private", not reserved) also talks to Govee's AWS IoT
+endpoint and is in the allow, but is not one of those two; the TV Backlight (H605C) has no LAN API.
+Found via Pi-hole: clients resolving `aqm3wd1qlc3dy-ats.iot.us-east-1.amazonaws.com` (Govee's IoT broker).
