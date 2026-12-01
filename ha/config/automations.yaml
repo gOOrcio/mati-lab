@@ -707,3 +707,44 @@
       title: "\U0001F5D1️ Jutro wywóz"
       message: '{{ trigger.calendar_event.summary }} – wystaw dziś wieczorem.'
   mode: queued
+- id: frigate_alert_notify
+  alias: Kamera – powiadomienie o alercie Frigate (both phones)
+  description: Frigate (NAS) raises a review item with severity alert (person/car on
+    the G5 Flex) -> push with snapshot to both iPhones; tap opens the clip. Triggers
+    on MQTT frigate/reviews so it does not depend on Frigate integration entities.
+    Replaces the UniFi Protect app notifications.
+  triggers:
+  - trigger: mqtt
+    topic: frigate/reviews
+    value_template: '{{ value_json.type }}'
+    payload: new
+  conditions:
+  - condition: template
+    value_template: '{{ trigger.payload_json.after.severity == ''alert'' }}'
+  actions:
+  - variables:
+      review: '{{ trigger.payload_json.after }}'
+      det: '{{ review.data.detections[0] }}'
+      what: "{{ review.data.objects | map('replace','person','osoba') | map('replace','car','samochód')
+        | unique | join(', ') }}"
+      msg: '{{ what }} – {{ review.camera | replace(''_'','' '') }} o {{ now().strftime(''%H:%M'')
+        }}'
+      payload:
+        image: /api/frigate/notifications/{{ det }}/snapshot.jpg
+        url: /api/frigate/notifications/{{ det }}/{{ review.camera }}/clip.mp4
+        group: frigate-{{ review.camera }}
+        push:
+          interruption-level: time-sensitive
+  - action: notify.mobile_app_iphone_mateusz
+    data:
+      title: "\U0001F4F7 Kamera"
+      message: '{{ msg }}'
+      data: '{{ payload }}'
+  - action: notify.mobile_app_iphone_kinga
+    data:
+      title: "\U0001F4F7 Kamera"
+      message: '{{ msg }}'
+      data: '{{ payload }}'
+  - delay: 00:01:00
+  mode: single
+  max_exceeded: silent
