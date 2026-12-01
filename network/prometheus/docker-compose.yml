@@ -19,7 +19,7 @@ services:
       - "com.docker.compose.service=prometheus"
       - "homepage.group=Observability"
       - "homepage.name=Prometheus"
-      - "homepage.icon=prometheus.png"
+      - "homepage.icon=sh-prometheus.png"
       - "homepage.href=https://prometheus.mati-lab.online"
       - "homepage.description=Time-series DB + scrape jobs"
       - "homepage.widget.type=prometheus"
