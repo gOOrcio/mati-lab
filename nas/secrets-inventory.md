@@ -184,6 +184,17 @@ See [`litellm/notes.md`](litellm/notes.md) for `/key/generate`, `/key/regenerate
 | **`HOMEBRIDGE_USERNAME` / `HOMEBRIDGE_PASSWORD` env** | NAS `/root/.backup-env` (root:root 0600) | (cleartext copies of the same `homelab/homebridge/admin` PM row) | `homebridge-backup.sh`. | Co-rotate with the UI password row above. | 2026-05-04 |
 | **Homepage dashboard user** | `network/.env` on Pi (`HOMEBRIDGE_USERNAME=` / `HOMEBRIDGE_PASSWORD=`); referenced by `widgets.yaml` homebridge block via `HOMEPAGE_VAR_HOMEBRIDGE_*` | `homelab/homebridge/homepage` | Homepage Homebridge widget (accessory state). Separate from the admin/backup user above to keep blast radius minimal. Read-only role if Homebridge supports it; standard user otherwise. | (1) Homebridge UI → Manage Users → Add `homepage` user. (2) Edit `network/.env` on Pi. (3) `make deploy-homepage`. (4) PM. | pending mint (afternoon 2026-05-06) |
 
+## Home Assistant
+
+HAOS on the Pi 4 (`192.168.1.155`), live since 2026-12-01 (Phase 4 of `docs/home-assistant/migration-plan.html`).
+
+| Role | File on disk | PM label | Dependents | Procedure | Last rotated |
+|---|---|---|---|---|---|
+| **Owner account (password + TOTP)** | HA `.storage/auth*` on the Pi SSD (inside every HA backup) | `homelab/home-assistant/owner` | HA UI at `ha.mati-lab.online` (no Authelia in front, so this login + TOTP is the only gate) | Profile → Security → Change password. TOTP: disable + re-enable MFA module, re-scan. PM. | 2026-12-01 (issued at install) |
+| **Backup encryption key** | HA backup config (`.storage/backup`); shown in Settings → System → Backups → emergency kit | `homelab/home-assistant/backup-encryption-key` | **Only way to restore any HA backup** on the NAS (`bulk/backups/homeassistant`). Loss = unrecoverable backups. Keep a printed copy offline. | Backups → Configure → Change encryption key → download the new emergency kit → PM. Old backups stay readable only with the old key, so keep the old PM entry until they age out (14 days). | pending (set with automatic backups) |
+| **Mosquitto users `z2m`, `govee2mqtt`, `homeassistant`** | Mosquitto app config on the Pi (in HA backups) | `homelab/home-assistant/mqtt-<user>` | Zigbee2MQTT (`z2m`), govee2mqtt (`govee2mqtt`), HA MQTT integration (`homeassistant`) | Change the password in the Mosquitto app config → restart it → update the matching client app/integration → PM. | 2026-12-01 (issued at install) |
+| **Long-lived token for Claude Code MCP** | Dev PC `~/.claude.json` (`home-assistant` MCP server header) | `homelab/home-assistant/claude-code-mcp-token` (optional) | `home-assistant` MCP server in Claude Code (`/api/mcp`) | Profile → Security → Long-lived access tokens: create new, `claude mcp remove home-assistant` + `claude mcp add --transport http home-assistant https://ha.mati-lab.online/api/mcp --header "Authorization: Bearer <token>"`, delete the old token. | 2026-12-01 |
+
 ## Dev PC
 
 | Role | File on disk | PM label | Dependents | Procedure | Last rotated |

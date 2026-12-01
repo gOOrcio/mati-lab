@@ -121,6 +121,7 @@ footer{margin-top:60px;color:var(--muted);font-size:13px;border-top:1px solid va
 <tr><td>2026-11-25</td><td>1a: fresh Homebridge backup, copy outside retention, decrypt check</td><td><span class="pill ok">done</span> <code>homebridge-20261125T102655Z.tar.gz.gpg</code> → also in <code>pre-ha-migration/</code> (sha256 identical); decrypts and lists 33 entries; Daikin token set included</td></tr>
 <tr><td>2026-11-25</td><td>2a: Homebridge inventory (names only)</td><td><span class="pill ok">done</span> see table below</td></tr>
 <tr><td>2026-11-25</td><td>D7 revisited</td><td><span class="pill ok">changed</span> Homebridge holds only 6 accessories that matter, so the <strong>bridge-lift is dropped</strong>. The default path is now a direct swap with the SD card as rollback (Phase 3 is optional).</td></tr>
+<tr><td>2026-12-01</td><td>Phase 4: HAOS live on the Pi 4 (USB SSD), Caddy <code>ha.mati-lab.online</code> (#220, #221), SSH, Mosquitto, NAS backup mount</td><td><span class="pill ok">done</span> HA 2026.11.3 / OS 18.5. Corrections folded into Phase 4: Core listens on <strong>port 80</strong>, <code>http:</code> YAML is deprecated (UI only), add-ons are called <strong>Apps</strong>, <strong>HACS is replaced by the built-in Marketplace</strong>. Ops notes: <code>compute/homeassistant_pi/notes.md</code></td></tr>
 <tr><td>2026-11-25</td><td>5c prep: Dyson HP04 onboarded to <code>konewka_iot</code></td><td><span class="pill ok">done</span> advertises <code>_dyson_mqtt</code> as product type 527 (HP04) at <code>192.168.30.104:1883</code>; fixed IP reserved on the IoT network; port 1883 reachable from VLAN 1 (tested from the network Pi), so HA on <code>.155</code> can reach it</td></tr>
 <tr><td>next</td><td>Phase 0 / 1b / 1c manual actions (hardware, dongle flash, Vaultwarden, API keys, Apple and Aqara inventories)</td><td><span class="pill warn">waiting on you</span></td></tr>
 </tbody></table></div>
@@ -443,26 +444,22 @@ Open <code>http://192.168.1.&lt;HBT&gt;:8581</code>. Create a throwaway admin; t
 <ol class="steps">
 <li>On the dev PC, Raspberry Pi Imager → <em>Other specific-purpose OS → Home assistants and home automation → Home Assistant → Home Assistant OS (RPi 4)</em> → write to the <strong>new</strong> SSD or SD card. Never the labelled Homebridge card.</li>
 <li>Plug in the SSD (blue USB 3 port) and the Zigbee dongle on the <strong>USB 2 extension</strong> (black USB 2 port, dongle at least 50 cm away from the SSD). Connect Ethernet, then power on. The Pi keeps its MAC, so it gets <code>192.168.1.155</code> from the existing reservation.</li>
-<li><code>http://192.168.1.155:8123</code> → wait for the first-boot download → onboarding: owner account (Vaultwarden), location, metric, Europe/Warsaw. Then <em>Profile → Security → enable TOTP MFA</em>.</li>
-<li>Settings → System → Updates: switch off automatic updates for Core, OS and add-ons. You update manually after a backup.</li>
-<li>Add-ons: <strong>File editor</strong>, <strong>Terminal &amp; SSH</strong> (key-only: your <code>~/.ssh/id_ed25519.pub</code>), <strong>Mosquitto broker</strong> (create users <code>z2m</code>, <code>govee2mqtt</code>, <code>homeassistant</code>; passwords in Vaultwarden), <strong>Get HACS</strong> (finish the GitHub device flow).</li>
+<li><code>http://192.168.1.155</code> (port <strong>80</strong>: the default since this HA version; 8123 refuses) → wait for the first-boot download → onboarding: owner account (Vaultwarden), location, metric, Europe/Warsaw. Then <em>Profile → Security → enable TOTP MFA</em>.</li>
+<li>Settings → System → Updates: switch off automatic updates for Core, OS and apps. You update manually after a backup.</li>
+<li>Apps (the UI name for add-ons): <strong>File editor</strong>, <strong>Terminal &amp; SSH</strong> (key-only: your <code>~/.ssh/id_ed25519.pub</code>), <strong>Mosquitto broker</strong> (create users <code>z2m</code>, <code>govee2mqtt</code>, <code>homeassistant</code>; passwords in Vaultwarden). <strong>No HACS:</strong> HA ≥ 2026.11 replaces it with the built-in <em>Settings → Marketplace</em> (accept the warning; connect GitHub via <em>Devices &amp; services → Marketplace → Reconfigure</em> only for custom repos added with <em>Add from link</em>). Every "HACS →" step below means Marketplace.</li>
 <li>Recorder hygiene, important on a Pi. In <code>configuration.yaml</code>:
 <pre><code>recorder:
   purge_keep_days: 10
   commit_interval: 5
-http:
-  use_x_forwarded_for: true
-  trusted_proxies:
-    - 192.168.1.252
 homeassistant:
   external_url: https://ha.mati-lab.online
-  internal_url: http://192.168.1.155:8123</code></pre>
-Restart.</li>
-<li><strong>Caddy:</strong> new <code>@homeassistant host ha.mati-lab.online</code> → <code>reverse_proxy http://192.168.1.155:8123</code>, <strong>no <code>forward_auth</code></strong> (with a comment explaining why, as on Vaultwarden), no Cloudflared route. Deploy, then force-recreate.</li>
+  internal_url: http://192.168.1.155</code></pre>
+Keep the default <code>default_config:</code>, <code>frontend:</code> and <code>automation/script/scene: !include</code> lines. Do <strong>not</strong> add an <code>http:</code> block: it is deprecated (ignored, removal in 2027.2). Instead set <em>Settings → System → Network → HTTP server → Reverse proxy</em>: X-Forwarded-For on, trusted proxy <code>192.168.1.252</code>, then Save (restarts HA). Without it HA answers 400 through Caddy.</li>
+<li><strong>Caddy:</strong> new <code>@homeassistant host ha.mati-lab.online</code> → <code>reverse_proxy http://192.168.1.155:80</code>, <strong>no <code>forward_auth</code></strong> (with a comment explaining why, as on Vaultwarden), no Cloudflared route. Deploy, then force-recreate.</li>
 <li><strong>Backups:</strong>
   <ul>
-  <li>NAS: create a share for HA backups (e.g. dataset <code>bulk/backups/homeassistant</code>, SMB or NFS, restricted to <code>192.168.1.155</code>).</li>
-  <li>HA → Settings → System → Storage → <em>Add network storage</em> (usage: Backup) → Backups → automatic <strong>daily</strong>, keep 14, <strong>encrypted</strong> (key in Vaultwarden <code>…/backup-encryption-key</code>, also printed and stored offline). The key is the only way to restore.</li>
+  <li>NAS: dataset <code>bulk/backups/homeassistant</code>, NFS share restricted to <code>192.168.1.155</code> (maproot root). HA: <code>ha mounts add nas_backups --usage backup --type nfs --server 192.168.1.65 --path /mnt/bulk/backups/homeassistant</code>.</li>
+  <li>HA → Settings → System → Backups → automatic <strong>daily</strong>, keep 14, <strong>encrypted</strong> (key in Vaultwarden <code>…/backup-encryption-key</code>, also printed and stored offline). The key is the only way to restore.</li>
   <li>Take a manual backup now and confirm it is on the NAS.</li>
   </ul></li>
 <li><strong>Monitoring:</strong> Kuma <code>homeassistant-http</code> → <code>https://ha.mati-lab.online/manifest.json</code>. The existing <code>homebridge-ping</code> already points at the LXC; add <code>homeassistant-ping</code> for <code>192.168.1.155</code>. Homepage: Home Assistant tile with the <code>homeassistant</code> widget (token in Pi <code>network/.env</code> as <code>HOMEPAGE_VAR_HA_TOKEN</code>), then restart Homepage.</li>
