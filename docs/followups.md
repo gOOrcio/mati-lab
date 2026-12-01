@@ -189,7 +189,7 @@ Plan: `ha/migration-plan.html`. Runbook: `ha/notes.md`.
 |---|---|---|---|
 | HA.1 | **Zigbee routers** so the Pi can live in the corridor closet: Sonoff dongle flashed as router in the study + 2× Aqara SP-EUC01 (living room, bedroom); coordinator on a short USB 2 extension. Done when all four W600s accept commands from the closet. | Phase 7 | notes "Zigbee mesh plan" |
 | HA.2 | **Automations into HA** (Phase 8): rebuild Apple Home / Aqara automations from screenshots; disable the Apple versions the same day. | Phase 8 | plan Phase 8 |
-| HA.3 | **Mosquitto `addons` MQTT password exposed** in a session log on 2026-12-01. A restart does **not** rotate it (hash unchanged); **reinstall the Mosquitto app** in a quiet moment so it issues new service credentials, then confirm Z2M, govee2mqtt and the HA MQTT integration reconnect. | Phase 7 | notes |
+| HA.3 | ✅ 2026-12-01 — reinstalled; **Mosquitto `addons` MQTT password exposed** in a session log on 2026-12-01. A restart does **not** rotate it (hash unchanged); **reinstall the Mosquitto app** in a quiet moment so it issues new service credentials, then confirm Z2M, govee2mqtt and the HA MQTT integration reconnect. | Phase 7 | notes |
 | HA.4 | **Session cleanup:** revoke the `claude-migration` HA token and `rm -rf ~/.config/ha` on the dev PC (token + decrypted Homebridge config). | Phase 5 | — |
 | HA.5 | **Rotate reused credentials:** Govee API key and the Daikin developer-app secret (both came from Homebridge). | Phase 9 | `nas/secrets-inventory.md` |
 | HA.6 | **Phase 9 decommission:** delete `@homebridge` Caddy block, Kuma `backup-homebridge-dump`, NAS cron 21 + `HOMEBRIDGE_*` in `/root/.backup-env` and `network/homepage/.env`; retire Homebridge secrets-inventory rows; HA restore drill (`nas/restore-drills/homeassistant-restore.md`); Kuma push monitor for HA backups; wipe the Homebridge SD after 30 days; Aqara hubs #1/#2 reset and sold/kept. | Phase 9 | plan Phase 9 |
@@ -201,6 +201,8 @@ Plan: `ha/migration-plan.html`. Runbook: `ha/notes.md`.
 | HA.12 | **Dreame automation** (start when nobody's home, notify when done) — handled in the Dreame app for now. | Phase 8 | — |
 | HA.13 | **Govee account login (AWS-IoT push)** for ~1 s physical-button updates: when upstream govee2mqtt ships Govee 2FA login (watch wez/govee2mqtt #682, PRs #689/#652/#656), add `govee_email`/`govee_password` + code back. Until then the bars' button is seen within 30 s. | Phase 5 | `ha/notes.md` "Govee latency" |
 | HA.14 | **Revoke the temporary UniFi local API key** used for the Govee firewall rule (2026-12-01), and empty `~/.config/unifi/local-api.key`. | Phase 5 | `network/unifi/notes.md` |
+| HA.15 | **Frigate on the NAS** for the UniFi G5 Flex camera (off UniFi Protect, to free UDR resources); the HA Frigate integration is already installed as the client. | — | `ha/notes.md` |
+| HA.16 | **Waste collection reminder**: once the warszawa19115 source is configured, a 19:00 notification the evening before pickup + dashboard card. | Phase 8 | `ha/notes.md` |
 
 ## Kernel CVE-2026-99154 (libiscsi) followups (2026-11-02)
 

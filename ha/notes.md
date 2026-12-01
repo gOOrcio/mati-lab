@@ -234,6 +234,21 @@ Matt's Office. The Hue integration had created Polish duplicates (Salon, Sypialn
   182 commits / 91 files off upstream, unreviewable diff, would hold the Govee account) — followup HA.13.
 - **Use the office Hue button** (instant) rather than the bars' own button.
 
+## Marketplace add-ons (2026-12-01)
+
+| Item | Kind | Status |
+|---|---|---|
+| Spook (`frenck/spook`) | integration | configured; flags references to missing entities/blueprints. First run: no automation issues; 3 unused default blueprints deleted |
+| Waste Collection Schedule (`mampfes/hacs_waste_collection_schedule`) | integration | installed, **not configured** — user adds it with the warszawa19115 source (home address); then an evening-before reminder + dashboard card |
+| Better Thermostat | integration | installed, **not configured** — only if the W600s' native external-sensor input regulates badly (the two would fight) |
+| Frigate (`blakeblackshear/frigate-hass-integration`) | integration | installed, not configured — client for a future Frigate NVR on the NAS (camera moves off UniFi Protect; followup HA.15) |
+| mini-graph-card, battery-state-card, Bubble Card, gauge-card-pro | dashboard cards | mini-graph (24 h temp/humidity per room) and battery-state-card are on the Home dashboard |
+| pyscript | integration | **removed** (unused; deprecated-constant warning) |
+
+**Mosquitto reinstalled 2026-12-01** (HA.3): new service credentials (`addons` password hash changed). The new
+broker starts with no retained messages, so HA showed Zigbee/Govee entities unknown/unavailable until the
+**MQTT config entry was reloaded** (HA birth message → Z2M and govee2mqtt republish).
+
 ## Claude Code access
 
 `home-assistant` MCP server (HTTP, `https://ha.mati-lab.online/api/mcp`, long-lived token header). Only
