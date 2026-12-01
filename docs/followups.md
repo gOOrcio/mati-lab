@@ -202,7 +202,7 @@ Plan: `ha/migration-plan.html`. Runbook: `ha/notes.md`.
 | HA.13 | **Govee account login (AWS-IoT push)** for ~1 s physical-button updates: when upstream govee2mqtt ships Govee 2FA login (watch wez/govee2mqtt #682, PRs #689/#652/#656), add `govee_email`/`govee_password` + code back. Until then the bars' button is seen within 30 s. | Phase 5 | `ha/notes.md` "Govee latency" |
 | HA.14 | **Revoke the temporary UniFi local API key** used for the Govee firewall rule (2026-12-01), and empty `~/.config/unifi/local-api.key`. | Phase 5 | `network/unifi/notes.md` |
 | HA.15 | **Frigate on the NAS** for the UniFi G5 Flex camera (off UniFi Protect, to free UDR resources); the HA Frigate integration is already installed as the client. | — | `ha/notes.md` |
-| HA.16 | **Waste collection reminder**: once the warszawa19115 source is configured, a 19:00 notification the evening before pickup + dashboard card. | Phase 8 | `ha/notes.md` |
+| HA.16 | ✅ 2026-12-01 — **Waste collection reminder**: once the warszawa19115 source is configured, a 19:00 notification the evening before pickup + dashboard card. | Phase 8 | `ha/notes.md` |
 
 ## Kernel CVE-2026-99154 (libiscsi) followups (2026-11-02)
 
