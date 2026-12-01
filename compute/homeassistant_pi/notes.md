@@ -62,6 +62,35 @@ Replaces Homebridge on the same Pi 4. Migration plan: `docs/home-assistant/migra
 - ZHA had grabbed the dongle from discovery (no devices). Its entry was deleted and `zigbee.db` renamed to
   `zigbee.db.zha-removed-2026-12-01`.
 
+## HomeKit Bridge (Phase 6, 2026-12-01)
+
+- One bridge, **"HASS Bridge"** (port 21064, bridge mode, include list). Setup code in Vaultwarden
+  `homelab/home-assistant/homekit-bridge-setup-code`. Works on Wi-Fi and mobile data (Apple TV hub).
+- Included: Govee `light.rgbic_tv_backlight`, `light.rgbic_gaming_light_bars`, `light.rgbic_tv_light_bars`;
+  Daikin `climate.salon`, `climate.sypialnia`, `climate.gabinet` (heater_cooler); Klarta
+  `humidifier.bedroom_klarta_humea`; Dyson `fan.bedroom_dyson`, `climate.bedroom_dyson` ("Dyson Heater",
+  heater_cooler), `sensor.bedroom_dyson_pm_2_5` / `_temperature` / `_humidity`.
+- **Not on the bridge:** Hue (paired to Apple Home natively, re-added 2026-12-01 after its Apple pairing was
+  removed by mistake; Hue's own rooms/scenes live on the bridge and were unaffected), LG TV and JBL
+  (native AirPlay), Dreame (optional).
+- **Naming trick:** HomeKit takes the HA friendly name, which for `has_entity_name` entities is
+  "device + entity". Setting the entity registry `name` to `""` leaves just the device name
+  (e.g. Daikin "Salon" instead of "Salon Room Temperature"); Siri depends on these matching the old
+  Apple Home names.
+- Homebridge bridges (main, Govee, Daikin, WoL, Dreame) removed from Apple Home 2026-12-01. Aqara hub #1
+  stays until Phase 7 is done.
+
+## Areas
+
+English, matching Apple Home rooms: Living Room, Kitchen, Bedroom, Hallway, Bathroom, Toilet, Corridor,
+Matt's Office. The Hue integration had created Polish duplicates (Salon, Sypialnia, Przedpokój, Korytarz,
+Łazienka); they were merged/renamed on 2026-12-01 (area ids `korytarz`, `lazienka`, `study` keep their old ids).
+
+## Known issues
+
+- **Daikin Salon offline** since at least 2026-12-01: the Onecta cloud reports `cloud_connection: false` for
+  that unit (it was "No Response" under Homebridge too). Unit/Wi-Fi adapter side, not HA.
+
 ## Claude Code access
 
 `home-assistant` MCP server (HTTP, `https://ha.mati-lab.online/api/mcp`, long-lived token header). Only
