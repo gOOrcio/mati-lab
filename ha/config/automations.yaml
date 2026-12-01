@@ -582,3 +582,109 @@
     bars:
     - light.rgbic_gaming_light_bars
     - light.rgbic_tv_light_bars
+- id: movie_mode
+  alias: 'Living Room – movie mode: TV on after dark dims Lampa + kitchen to 20 %,
+    TV off restores'
+  description: Only dims lights that are already on; restores the snapshot taken when
+    the TV came on.
+  triggers:
+  - trigger: state
+    entity_id: media_player.lg_webos_tv_oled65c12la
+    to: 'on'
+    id: 'on'
+  - trigger: state
+    entity_id: media_player.lg_webos_tv_oled65c12la
+    from: 'on'
+    id: 'off'
+  actions:
+  - choose:
+    - conditions:
+      - condition: trigger
+        id: 'on'
+      - condition: state
+        entity_id: sun.sun
+        state: below_horizon
+      sequence:
+      - action: scene.create
+        data:
+          scene_id: before_movie
+          snapshot_entities:
+          - light.salon_lampa
+          - light.kitchen_lights
+      - repeat:
+          for_each:
+          - light.salon_lampa
+          - light.kitchen_lights
+          sequence:
+          - if:
+            - condition: template
+              value_template: '{{ is_state(repeat.item, ''on'') }}'
+            then:
+            - action: light.turn_on
+              target:
+                entity_id: '{{ repeat.item }}'
+              data:
+                brightness_pct: 20
+                transition: 3
+    - conditions:
+      - condition: trigger
+        id: 'off'
+      - condition: template
+        value_template: '{{ states(''scene.before_movie'') not in [''unknown'', ''unavailable'']
+          }}'
+      sequence:
+      - action: scene.turn_on
+        target:
+          entity_id: scene.before_movie
+        data:
+          transition: 3
+  mode: restart
+- id: safety_off_2am
+  alias: 'Night – 02:00 safety off: Govee bars/backlight + Office and Salon AC'
+  triggers:
+  - trigger: time
+    at: 02:00:00
+  actions:
+  - action: light.turn_off
+    target:
+      entity_id:
+      - light.rgbic_gaming_light_bars
+      - light.rgbic_tv_light_bars
+      - light.rgbic_tv_backlight
+  - action: climate.set_hvac_mode
+    target:
+      entity_id:
+      - climate.gabinet
+      - climate.salon
+    data:
+      hvac_mode: 'off'
+  mode: single
+- id: maintenance_daily_check
+  alias: Maintenance – daily 18:00 digest (batteries, filters, brushes, offline Zigbee)
+  description: 'One notification only when something needs attention. Thresholds:
+    battery < 25 %, Dyson filters <= 10 %, Dreame brushes/filter <= 10 %, Dreame sensors
+    <= 5 %.'
+  triggers:
+  - trigger: time
+    at: '18:00:00'
+  conditions:
+  - condition: template
+    value_template: '{{ issues | count > 0 }}'
+  actions:
+  - action: notify.mobile_app_iphone_mateusz
+    data:
+      title: Home maintenance
+      message: '{{ issues | join(''\n'') }}'
+  mode: single
+  variables:
+    issues: "{% set ns = namespace(l=[]) %}\n{% for s in states.sensor | selectattr('attributes.device_class',
+      'defined') | selectattr('attributes.device_class', 'eq', 'battery') | rejectattr('entity_id',
+      'search', 'iphone|x40_ultra') %}\n  {% if s.state | is_number and s.state |
+      float < 25 %}{% set ns.l = ns.l + [s.name ~ ': ' ~ s.state ~ ' %'] %}{% endif
+      %}\n  {% if s.state == 'unavailable' %}{% set ns.l = ns.l + [s.name | replace('
+      Battery', '') ~ ': offline'] %}{% endif %}\n{% endfor %}\n{% for e, lim in [('sensor.bedroom_dyson_hepa_filter_life',
+      10), ('sensor.bedroom_dyson_carbon_filter_life', 10), ('sensor.x40_ultra_main_brush_left',
+      10), ('sensor.x40_ultra_side_brush_left', 10), ('sensor.x40_ultra_filter_left',
+      10), ('sensor.x40_ultra_sensor_dirty_left', 5)] %}\n  {% if states(e) | is_number
+      and states(e) | float <= lim %}{% set ns.l = ns.l + [state_attr(e, 'friendly_name')
+      ~ ': ' ~ states(e) ~ ' %'] %}{% endif %}\n{% endfor %}\n{{ ns.l }}"

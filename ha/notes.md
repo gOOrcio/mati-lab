@@ -200,6 +200,26 @@ Matt's Office. The Hue integration had created Polish duplicates (Salon, Sypialn
 - **Daikin Salon offline** since at least 2026-12-01: the Onecta cloud reports `cloud_connection: false` for
   that unit (it was "No Response" under Homebridge too). Unit/Wi-Fi adapter side, not HA.
 
+## Audit 2026-12-01 (thermostats excluded)
+
+- **People:** `person.mateusz_goral` (iphone_mateusz) and `person.kinga_grabowska` (iphone_kinga). Presence
+  automations use `zone.home` (count of people home), so they cover both. Companion app location must be
+  "Always" + precise on both phones.
+- **Removed:** Matter Server app (234 MB RAM), Git pull app, Matter/Thread/Radio Browser/Shopping list
+  integrations. Apps now: File editor, Terminal & SSH, Mosquitto, govee2mqtt, Zigbee2MQTT.
+- **Zigbee2MQTT:** `availability` on (active 10 min / passive 1500 min = 25 h) and `advanced.last_seen:
+  ISO_8601`, so a silent device turns *unavailable* instead of showing its last LQI forever.
+- **Energy dashboard:** Daikin yearly heating/cooling consumption per unit (6 series). No grid meter.
+- **Dashboard "Home"** (`/home-dashboard`, sections view, one section per room + status). Built via
+  `lovelace/config/save`; lives in `.storage` (HA backups), not in this repo.
+- **Areas fixed:** Govee bars → Matt's Office; TV backlight, LG TV, JBL → Living Room.
+- **Consumables at audit time:** Dyson HEPA + carbon 25 % (order), Klarta filter reads 0 (unclear if
+  supported), Dreame filter 51 % / side brush 63 %, hallway Hue motion sensor battery **5 %**.
+- **New automations:** movie mode (TV on after dark → Lampa + kitchen to 20 %, restore on TV off),
+  02:00 safety off (Govee bars/backlight + Gabinet and Salon AC), daily 18:00 maintenance digest
+  (batteries < 25 % or offline, Dyson filters ≤ 10 %, Dreame brushes/filter ≤ 10 %, sensors ≤ 5 %).
+- Ideas parked in `docs/followups.md` HA.9–HA.12.
+
 ## Claude Code access
 
 `home-assistant` MCP server (HTTP, `https://ha.mati-lab.online/api/mcp`, long-lived token header). Only

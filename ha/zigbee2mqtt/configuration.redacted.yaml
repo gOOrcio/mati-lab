@@ -25,6 +25,7 @@ advanced:
     - 111
     - 101
   log_level: info
+  last_seen: ISO_8601
 mqtt:
   server: mqtt://core-mosquitto:1883
   user: addons
@@ -52,3 +53,9 @@ devices:
     friendly_name: living_room_blind_center
   '0x54ef441000cf9a3b':
     friendly_name: living_room_blind_right
+availability:
+  enabled: true
+  active:
+    timeout: 10
+  passive:
+    timeout: 1500

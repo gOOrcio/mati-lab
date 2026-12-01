@@ -195,6 +195,10 @@ Plan: `ha/migration-plan.html`. Runbook: `ha/notes.md`.
 | HA.6 | **Phase 9 decommission:** delete `@homebridge` Caddy block, Kuma `backup-homebridge-dump`, NAS cron 21 + `HOMEBRIDGE_*` in `/root/.backup-env` and `network/homepage/.env`; retire Homebridge secrets-inventory rows; HA restore drill (`nas/restore-drills/homeassistant-restore.md`); Kuma push monitor for HA backups; wipe the Homebridge SD after 30 days; Aqara hubs #1/#2 reset and sold/kept. | Phase 9 | plan Phase 9 |
 | HA.7 | **Daikin Salon offline in the Onecta cloud** (`cloud_connection: false`): power-cycle the unit/Wi-Fi adapter or re-add in Onecta. | Phase 6 | notes "Known issues" |
 | HA.8 | **Living Room Blind R** rope broken; after the physical fix, test 0/50/100 % and re-set limits if needed. Charge living room blind motors (45 % / 35 %). | Phase 7 | notes |
+| HA.9 | **Bedroom blinds from the iPhone alarm**: open with Kinga's alarm when she is home, otherwise Mateusz's. iOS doesn't expose the next alarm to the Companion app, so this needs an iOS Shortcut ("when alarm stops → call HA webhook") per phone. Bedroom blinds are manual until then. | Phase 8 | — |
+| HA.10 | **"Good night" scene/button**: all lights off except bedroom wall lights, blinds closed, TV/JBL off. Hue "all off" covers lights today. | Phase 8 | — |
+| HA.11 | **Leaving reminder**: when the last person leaves and a window is open (W600 window detection) or the Dreame is mid-clean, notify. Needs HA.1 (thermostats reachable). | Phase 8 | — |
+| HA.12 | **Dreame automation** (start when nobody's home, notify when done) — handled in the Dreame app for now. | Phase 8 | — |
 
 ## Kernel CVE-2026-99154 (libiscsi) followups (2026-11-02)
 
