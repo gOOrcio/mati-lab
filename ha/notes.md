@@ -239,7 +239,7 @@ Matt's Office. The Hue integration had created Polish duplicates (Salon, Sypialn
 | Item | Kind | Status |
 |---|---|---|
 | Spook (`frenck/spook`) | integration | configured; flags references to missing entities/blueprints. First run: no automation issues; 3 unused default blueprints deleted |
-| Waste Collection Schedule (`mampfes/hacs_waste_collection_schedule`) | integration | installed, **not configured** — user adds it with the warszawa19115 source (home address); then an evening-before reminder + dashboard card |
+| Waste Collection Schedule (`mampfes/hacs_waste_collection_schedule`) | integration | configured (warszawa19115, by the user). `calendar.global_waste_collection_schedule_warsaw` drives the 19:00 evening-before reminder to both phones (calendar trigger, offset −5 h on the 00:00 all-day events); per-type sensors on the Home dashboard |
 | Better Thermostat | integration | installed, **not configured** — only if the W600s' native external-sensor input regulates badly (the two would fight) |
 | Frigate (`blakeblackshear/frigate-hass-integration`) | integration | installed, not configured — client for a future Frigate NVR on the NAS (camera moves off UniFi Protect; followup HA.15) |
 | mini-graph-card, battery-state-card, Bubble Card, gauge-card-pro | dashboard cards | mini-graph (24 h temp/humidity per room) and battery-state-card are on the Home dashboard |

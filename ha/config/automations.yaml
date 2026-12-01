@@ -688,3 +688,22 @@
       10), ('sensor.x40_ultra_sensor_dirty_left', 5)] %}\n  {% if states(e) | is_number
       and states(e) | float <= lim %}{% set ns.l = ns.l + [state_attr(e, 'friendly_name')
       ~ ': ' ~ states(e) ~ ' %'] %}{% endif %}\n{% endfor %}\n{{ ns.l }}"
+- id: waste_reminder
+  alias: Waste – 19:00 reminder the evening before pickup (both phones)
+  description: Calendar all-day events start at 00:00; -5 h offset = 19:00 the day
+    before. One notification per collection type.
+  triggers:
+  - trigger: calendar
+    event: start
+    entity_id: calendar.global_waste_collection_schedule_warsaw
+    offset: '-5:00:00'
+  actions:
+  - action: notify.mobile_app_iphone_mateusz
+    data:
+      title: "\U0001F5D1️ Jutro wywóz"
+      message: '{{ trigger.calendar_event.summary }} – wystaw dziś wieczorem.'
+  - action: notify.mobile_app_iphone_kinga
+    data:
+      title: "\U0001F5D1️ Jutro wywóz"
+      message: '{{ trigger.calendar_event.summary }} – wystaw dziś wieczorem.'
+  mode: queued
