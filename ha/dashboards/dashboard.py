@@ -15,7 +15,7 @@ import sys
 
 import websockets
 
-URL = os.environ.get("HA_WS", "ws://192.168.1.155/api/websocket")
+URL = os.environ.get("HA_WS", "wss://ha.mati-lab.online/api/websocket")  # via Caddy TLS; never send the token over plain ws://
 URL_PATH = "dashboard-info"
 FILE = pathlib.Path(__file__).with_name(f"{URL_PATH}.json")
 
