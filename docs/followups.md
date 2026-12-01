@@ -181,6 +181,21 @@ Plan: `docs/superpowers/plans/2026-11-10-budget-stack.md` (local). Runbook: `nas
 | BUD.8 | **actual-mcp (read-only)** for "chat with the budget" from Claude Code/Hermes. Needs the Actual password on the consumer side. | Brief §2 | — |
 | BUD.9 | **Fallback bridge if Actual drops Enable Banking** (experimental feature): `2manyvcos/enable-actual` or `bihius/actual-budget-enable-banking-sync`. | Brief §6 | — |
 
+## Home Assistant migration followups (2026-12-01)
+
+Plan: `docs/home-assistant/migration-plan.html`. Runbook: `compute/homeassistant_pi/notes.md`.
+
+| # | Item | Origin | Source |
+|---|---|---|---|
+| HA.1 | **Zigbee routers** so the Pi can live in the corridor closet: Sonoff dongle flashed as router in the study + 2× Aqara SP-EUC01 (living room, bedroom); coordinator on a short USB 2 extension. Done when all four W600s accept commands from the closet. | Phase 7 | notes "Zigbee mesh plan" |
+| HA.2 | **Automations into HA** (Phase 8): rebuild Apple Home / Aqara automations from screenshots; disable the Apple versions the same day. | Phase 8 | plan Phase 8 |
+| HA.3 | **Mosquitto `addons` MQTT password exposed** in a session log on 2026-12-01: restart/reinstall Mosquitto so the supervisor issues a new one, confirm Z2M and govee2mqtt reconnect. | Phase 7 | notes |
+| HA.4 | **Session cleanup:** revoke the `claude-migration` HA token and `rm -rf ~/.config/ha` on the dev PC (token + decrypted Homebridge config). | Phase 5 | — |
+| HA.5 | **Rotate reused credentials:** Govee API key and the Daikin developer-app secret (both came from Homebridge). | Phase 9 | `nas/secrets-inventory.md` |
+| HA.6 | **Phase 9 decommission:** delete `@homebridge` Caddy block, Kuma `backup-homebridge-dump`, NAS cron 21 + `HOMEBRIDGE_*` in `/root/.backup-env` and `network/homepage/.env`; retire Homebridge secrets-inventory rows; HA restore drill (`nas/restore-drills/homeassistant-restore.md`); Kuma push monitor for HA backups; wipe the Homebridge SD after 30 days; Aqara hubs #1/#2 reset and sold/kept. | Phase 9 | plan Phase 9 |
+| HA.7 | **Daikin Salon offline in the Onecta cloud** (`cloud_connection: false`): power-cycle the unit/Wi-Fi adapter or re-add in Onecta. | Phase 6 | notes "Known issues" |
+| HA.8 | **Living Room Blind R** rope broken; after the physical fix, test 0/50/100 % and re-set limits if needed. Charge living room blind motors (45 % / 35 %). | Phase 7 | notes |
+
 ## Kernel CVE-2026-99154 (libiscsi) followups (2026-11-02)
 
 Initiator-side OOB read in `drivers/scsi/libiscsi.c`. No box loads `libiscsi`/`iscsi_tcp` or has an iSCSI session, so exposure is nil; no distro shipped a fix yet as of 2026-11-02. Proxmox host was upgraded to PVE 9.2 / kernel 7.0.14-26 the same day (no fix in it).
