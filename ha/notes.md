@@ -210,8 +210,14 @@ Matt's Office. The Hue integration had created Polish duplicates (Salon, Sypialn
 - **Zigbee2MQTT:** `availability` on (active 10 min / passive 1500 min = 25 h) and `advanced.last_seen:
   ISO_8601`, so a silent device turns *unavailable* instead of showing its last LQI forever.
 - **Energy dashboard:** Daikin yearly heating/cooling consumption per unit (6 series). No grid meter.
-- **Dashboard "Home"** (`/home-dashboard`, sections view, one section per room + status). Built via
-  `lovelace/config/save`; lives in `.storage` (HA backups), not in this repo.
+- **Dashboard** (`/dashboard-info`, system-wide default panel; replaced the first `/home-dashboard`
+  and the empty `/lovelace`). Information-first: Apple Home does the toggling, this shows state,
+  history and analytics. Views: Home (people, weather, waste TrashCard + week calendar + per-type
+  next pickup, rooms, batteries, Dreame map, Scheduler), Climate, Air (incl. Klarta/Dyson state),
+  Energy (Daikin + Powercalc), System (Z2M LQI, HA/Pi health, updates, automations last run).
+  Snapshot in `dashboards/dashboard-info.json`: edit in the UI, then `make pull-dashboard`
+  (`make push-dashboard` restores it). `dashboards/generator.py` is the v1 generator, kept for the
+  card patterns only. TrashCard needs explicit Polish `pattern`s; the English defaults match nothing.
 - **Areas fixed:** Govee bars → Matt's Office; TV backlight, LG TV, JBL → Living Room.
 - **Consumables at audit time:** Dyson HEPA + carbon 25 % (order), Klarta filter reads 0 (unclear if
   supported), Dreame filter 51 % / side brush 63 %, hallway Hue motion sensor battery **5 %**.

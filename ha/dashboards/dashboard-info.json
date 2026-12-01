@@ -1,0 +1,1807 @@
+{
+  "title": "Home",
+  "views": [
+    {
+      "title": "Home",
+      "path": "home",
+      "icon": "mdi:home",
+      "type": "sections",
+      "max_columns": 4,
+      "badges": [
+        {
+          "type": "entity",
+          "entity": "person.mateusz_goral",
+          "show_name": false
+        },
+        {
+          "type": "entity",
+          "entity": "person.kinga_grabowska",
+          "show_name": false
+        },
+        {
+          "type": "entity",
+          "entity": "weather.warszawa"
+        },
+        {
+          "type": "entity",
+          "entity": "sensor.living_room_salon_climatecontrol_outdoor_temperature",
+          "name": "Outside"
+        },
+        {
+          "type": "entity",
+          "entity": "sensor.warszawa_weather_alert",
+          "name": "IMGW"
+        }
+      ],
+      "sections": [
+        {
+          "type": "grid",
+          "cards": [
+            {
+              "type": "heading",
+              "heading": "Today",
+              "icon": "mdi:calendar-today"
+            },
+            {
+              "type": "custom:trash-card",
+              "entities": [
+                "calendar.global_waste_collection_schedule_warsaw"
+              ],
+              "next_days": 10,
+              "items_per_row": 3,
+              "day_style": "counter",
+              "with_label": true,
+              "pattern": [
+                {
+                  "type": "waste",
+                  "pattern": "zmieszane",
+                  "label": "Zmieszane",
+                  "icon": "mdi:trash-can",
+                  "color": "grey"
+                },
+                {
+                  "type": "paper",
+                  "pattern": "Papier",
+                  "label": "Papier",
+                  "icon": "mdi:newspaper-variant",
+                  "color": "blue"
+                },
+                {
+                  "type": "recycle",
+                  "pattern": "Metale",
+                  "label": "Metale i plastik",
+                  "icon": "mdi:bottle-soda-classic",
+                  "color": "amber"
+                },
+                {
+                  "type": "organic",
+                  "pattern": "Bio",
+                  "label": "Bio",
+                  "icon": "mdi:food-apple",
+                  "color": "brown"
+                },
+                {
+                  "type": "custom",
+                  "pattern": "Szkło",
+                  "label": "Szkło",
+                  "icon": "mdi:glass-fragile",
+                  "color": "green"
+                },
+                {
+                  "type": "custom",
+                  "pattern": "Zielone",
+                  "label": "Zielone",
+                  "icon": "mdi:leaf",
+                  "color": "light-green"
+                },
+                {
+                  "type": "custom",
+                  "pattern": "wielkogabarytowe",
+                  "label": "Gabaryty",
+                  "icon": "mdi:sofa",
+                  "color": "deep-orange"
+                },
+                {
+                  "type": "others",
+                  "icon": "mdi:delete-empty",
+                  "color": "grey"
+                }
+              ]
+            },
+            {
+              "type": "weather-forecast",
+              "entity": "weather.warszawa",
+              "forecast_type": "daily",
+              "show_current": true,
+              "show_forecast": true
+            },
+            {
+              "type": "entities",
+              "title": "Trams – Śliwice 03",
+              "state_color": false,
+              "entities": [
+                {
+                  "entity": "sensor.global_line_18_from_1010_03",
+                  "name": "18",
+                  "format": "relative"
+                },
+                {
+                  "entity": "sensor.line_20_from_1010_03",
+                  "name": "20",
+                  "format": "relative"
+                }
+              ]
+            }
+          ],
+          "column_span": 2
+        },
+        {
+          "type": "grid",
+          "cards": [
+            {
+              "type": "heading",
+              "heading": "Rooms now",
+              "icon": "mdi:home-thermometer"
+            },
+            {
+              "type": "tile",
+              "entity": "sensor.living_room_sensor_temperature",
+              "grid_options": {
+                "columns": 4
+              },
+              "name": "Living Room"
+            },
+            {
+              "type": "tile",
+              "entity": "sensor.living_room_sensor_humidity",
+              "grid_options": {
+                "columns": 4
+              },
+              "name": "Humidity"
+            },
+            {
+              "type": "tile",
+              "entity": "sensor.living_room_comfort_dew_point_perception",
+              "grid_options": {
+                "columns": 4
+              },
+              "name": "Air"
+            },
+            {
+              "type": "tile",
+              "entity": "sensor.bedroom_sensor_temperature",
+              "grid_options": {
+                "columns": 4
+              },
+              "name": "Bedroom"
+            },
+            {
+              "type": "tile",
+              "entity": "sensor.bedroom_sensor_humidity",
+              "grid_options": {
+                "columns": 4
+              },
+              "name": "Humidity"
+            },
+            {
+              "type": "tile",
+              "entity": "sensor.bedroom_comfort_dew_point_perception",
+              "grid_options": {
+                "columns": 4
+              },
+              "name": "Air"
+            },
+            {
+              "type": "tile",
+              "entity": "sensor.bathroom_sensor_temperature",
+              "grid_options": {
+                "columns": 4
+              },
+              "name": "Bathroom"
+            },
+            {
+              "type": "tile",
+              "entity": "sensor.bathroom_sensor_humidity",
+              "grid_options": {
+                "columns": 4
+              },
+              "name": "Humidity"
+            },
+            {
+              "type": "tile",
+              "entity": "sensor.bathroom_comfort_dew_point_perception",
+              "grid_options": {
+                "columns": 4
+              },
+              "name": "Air"
+            },
+            {
+              "type": "tile",
+              "entity": "sensor.study_gabinet_climatecontrol_room_temperature",
+              "grid_options": {
+                "columns": 4
+              },
+              "name": "Matt's Office"
+            },
+            {
+              "type": "tile",
+              "entity": "sensor.bedroom_dyson_pm_2_5",
+              "grid_options": {
+                "columns": 4
+              },
+              "name": "PM2.5 (bedroom)"
+            },
+            {
+              "type": "tile",
+              "entity": "sensor.bedroom_dyson_volatile_organic_compounds_index",
+              "grid_options": {
+                "columns": 4
+              },
+              "name": "VOC"
+            }
+          ],
+          "column_span": 2
+        },
+        {
+          "type": "grid",
+          "cards": [
+            {
+              "type": "heading",
+              "heading": "Last 24 h",
+              "icon": "mdi:chart-line"
+            },
+            {
+              "type": "custom:mini-graph-card",
+              "hours_to_show": 24,
+              "points_per_hour": 2,
+              "line_width": 2,
+              "smoothing": true,
+              "show": {
+                "labels": true,
+                "legend": true,
+                "fill": false,
+                "name": true,
+                "icon": false,
+                "state": false
+              },
+              "entities": [
+                {
+                  "entity": "sensor.living_room_sensor_temperature",
+                  "name": "Living Room",
+                  "color": "#e8a33d"
+                },
+                {
+                  "entity": "sensor.bedroom_sensor_temperature",
+                  "name": "Bedroom",
+                  "color": "#5b8def"
+                },
+                {
+                  "entity": "sensor.bathroom_sensor_temperature",
+                  "name": "Bathroom",
+                  "color": "#3fb6a8"
+                },
+                {
+                  "entity": "sensor.living_room_salon_climatecontrol_outdoor_temperature",
+                  "name": "Outside",
+                  "color": "#9aa0a6",
+                  "y_axis": "secondary",
+                  "show_fill": false
+                }
+              ],
+              "name": "Temperature °C"
+            },
+            {
+              "type": "custom:mini-graph-card",
+              "hours_to_show": 24,
+              "points_per_hour": 2,
+              "line_width": 2,
+              "smoothing": true,
+              "show": {
+                "labels": true,
+                "legend": true,
+                "fill": false,
+                "name": true,
+                "icon": false,
+                "state": false
+              },
+              "entities": [
+                {
+                  "entity": "sensor.living_room_sensor_humidity",
+                  "name": "Living Room",
+                  "color": "#e8a33d"
+                },
+                {
+                  "entity": "sensor.bedroom_sensor_humidity",
+                  "name": "Bedroom",
+                  "color": "#5b8def"
+                },
+                {
+                  "entity": "sensor.bathroom_sensor_humidity",
+                  "name": "Bathroom",
+                  "color": "#3fb6a8"
+                }
+              ],
+              "name": "Humidity %",
+              "lower_bound": 15,
+              "upper_bound": 70
+            }
+          ],
+          "column_span": 2
+        },
+        {
+          "type": "grid",
+          "cards": [
+            {
+              "type": "heading",
+              "heading": "Heating & cooling",
+              "icon": "mdi:radiator"
+            },
+            {
+              "type": "tile",
+              "entity": "climate.living_room_thermostat_left",
+              "grid_options": {
+                "columns": 6
+              }
+            },
+            {
+              "type": "tile",
+              "entity": "climate.living_room_thermostat_right",
+              "grid_options": {
+                "columns": 6
+              }
+            },
+            {
+              "type": "tile",
+              "entity": "climate.bedroom_thermostat",
+              "grid_options": {
+                "columns": 6
+              }
+            },
+            {
+              "type": "tile",
+              "entity": "climate.bathroom_thermostat",
+              "grid_options": {
+                "columns": 6
+              }
+            },
+            {
+              "type": "tile",
+              "entity": "climate.salon",
+              "grid_options": {
+                "columns": 4
+              },
+              "name": "AC Salon"
+            },
+            {
+              "type": "tile",
+              "entity": "climate.sypialnia",
+              "grid_options": {
+                "columns": 4
+              },
+              "name": "AC Sypialnia"
+            },
+            {
+              "type": "tile",
+              "entity": "climate.gabinet",
+              "grid_options": {
+                "columns": 4
+              },
+              "name": "AC Gabinet"
+            }
+          ],
+          "column_span": 2
+        },
+        {
+          "type": "grid",
+          "cards": [
+            {
+              "type": "heading",
+              "heading": "What's on",
+              "icon": "mdi:lightbulb-group"
+            },
+            {
+              "type": "entity-filter",
+              "card": {
+                "type": "glance",
+                "title": "Lights on",
+                "show_state": false,
+                "columns": 4
+              },
+              "entities": [
+                {
+                  "entity": "light.salon_lampa"
+                },
+                {
+                  "entity": "light.kitchen_lights"
+                },
+                {
+                  "entity": "light.lazienka_lazienka_2"
+                },
+                {
+                  "entity": "light.toilet_toilet"
+                },
+                {
+                  "entity": "light.przedpokoj_przedpokoj"
+                },
+                {
+                  "entity": "light.korytarz_korytarz"
+                },
+                {
+                  "entity": "light.sypialnia_sypialnia"
+                },
+                {
+                  "entity": "light.rgbic_gaming_light_bars"
+                },
+                {
+                  "entity": "light.rgbic_tv_light_bars"
+                },
+                {
+                  "entity": "light.rgbic_tv_backlight"
+                }
+              ],
+              "conditions": [
+                {
+                  "condition": "state",
+                  "state": "on"
+                }
+              ]
+            },
+            {
+              "type": "entity-filter",
+              "card": {
+                "type": "glance",
+                "title": "Running",
+                "columns": 4
+              },
+              "entities": [
+                "fan.bedroom_dyson",
+                "humidifier.bedroom_klarta_humea",
+                "media_player.lg_webos_tv_oled65c12la",
+                "media_player.jbl_bar_1000",
+                "vacuum.x40_ultra"
+              ],
+              "conditions": [
+                {
+                  "condition": "state",
+                  "state_not": "off"
+                },
+                {
+                  "condition": "state",
+                  "state_not": "docked"
+                },
+                {
+                  "condition": "state",
+                  "state_not": "unavailable"
+                },
+                {
+                  "condition": "state",
+                  "state_not": "idle"
+                }
+              ]
+            },
+            {
+              "type": "glance",
+              "title": "Blinds",
+              "columns": 4,
+              "entities": [
+                {
+                  "entity": "cover.living_room_blind_center",
+                  "name": "LR centre"
+                },
+                {
+                  "entity": "cover.living_room_blind_right",
+                  "name": "LR right"
+                },
+                {
+                  "entity": "cover.bedroom_blind_left",
+                  "name": "BR left"
+                },
+                {
+                  "entity": "cover.bedroom_blind_right",
+                  "name": "BR right"
+                }
+              ]
+            }
+          ],
+          "column_span": 2
+        },
+        {
+          "type": "grid",
+          "column_span": 2,
+          "cards": [
+            {
+              "type": "heading",
+              "heading": "Dreame",
+              "icon": "mdi:robot-vacuum"
+            },
+            {
+              "type": "custom:xiaomi-vacuum-map-card",
+              "entity": "vacuum.x40_ultra",
+              "vacuum_platform": "Tasshack/dreame-vacuum",
+              "map_source": {
+                "camera": "camera.x40_ultra_map"
+              },
+              "calibration_source": {
+                "camera": true
+              }
+            },
+            {
+              "type": "tile",
+              "entity": "sensor.x40_ultra_status",
+              "name": "Status",
+              "grid_options": {
+                "columns": 6
+              }
+            },
+            {
+              "type": "tile",
+              "entity": "sensor.x40_ultra_cleaned_area",
+              "name": "Last clean",
+              "grid_options": {
+                "columns": 6
+              }
+            }
+          ]
+        },
+        {
+          "type": "grid",
+          "column_span": 2,
+          "cards": [
+            {
+              "type": "heading",
+              "heading": "Waste",
+              "icon": "mdi:recycle"
+            },
+            {
+              "type": "entities",
+              "title": "Next pickup per type",
+              "state_color": false,
+              "entities": [
+                {
+                  "entity": "sensor.global_waste_collection_schedule_odpady_zmieszane",
+                  "name": "Zmieszane"
+                },
+                {
+                  "entity": "sensor.global_waste_collection_schedule_papier",
+                  "name": "Papier"
+                },
+                {
+                  "entity": "sensor.global_waste_collection_schedule_metale_i_tworzywa_sztuczne",
+                  "name": "Metale i plastik"
+                },
+                {
+                  "entity": "sensor.global_waste_collection_schedule_bio",
+                  "name": "Bio"
+                },
+                {
+                  "entity": "sensor.global_waste_collection_schedule_szklo",
+                  "name": "Szkło"
+                },
+                {
+                  "entity": "sensor.global_waste_collection_schedule_zielone",
+                  "name": "Zielone"
+                },
+                {
+                  "entity": "sensor.global_waste_collection_schedule_odpady_wielkogabarytowe",
+                  "name": "Wielkogabarytowe"
+                }
+              ]
+            },
+            {
+              "type": "calendar",
+              "entities": [
+                "calendar.global_waste_collection_schedule_warsaw"
+              ],
+              "initial_view": "listWeek",
+              "title": "Waste calendar"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Climate",
+      "path": "climate",
+      "icon": "mdi:thermostat",
+      "type": "sections",
+      "max_columns": 4,
+      "sections": [
+        {
+          "type": "grid",
+          "cards": [
+            {
+              "type": "heading",
+              "heading": "Living Room",
+              "icon": "mdi:thermometer"
+            },
+            {
+              "type": "custom:mini-graph-card",
+              "hours_to_show": 48,
+              "points_per_hour": 2,
+              "line_width": 2,
+              "smoothing": true,
+              "show": {
+                "labels": true,
+                "legend": true,
+                "fill": false,
+                "name": true,
+                "icon": false,
+                "state": false
+              },
+              "entities": [
+                {
+                  "entity": "sensor.living_room_sensor_temperature",
+                  "name": "Room (T1)",
+                  "color": "#e8a33d"
+                },
+                {
+                  "entity": "climate.living_room_thermostat_left",
+                  "attribute": "temperature",
+                  "name": "Setpoint L",
+                  "color": "#e05252",
+                  "show_fill": false
+                },
+                {
+                  "entity": "sensor.living_room_thermostat_left_local_temperature",
+                  "name": "At radiator L",
+                  "show_fill": false
+                },
+                {
+                  "entity": "climate.living_room_thermostat_right",
+                  "attribute": "temperature",
+                  "name": "Setpoint R",
+                  "color": "#e05252",
+                  "show_fill": false
+                },
+                {
+                  "entity": "sensor.living_room_thermostat_right_local_temperature",
+                  "name": "At radiator R",
+                  "show_fill": false
+                }
+              ],
+              "name": "Room vs setpoint vs radiator"
+            },
+            {
+              "type": "custom:mini-graph-card",
+              "hours_to_show": 48,
+              "points_per_hour": 2,
+              "line_width": 2,
+              "smoothing": true,
+              "show": {
+                "labels": true,
+                "legend": true,
+                "fill": false,
+                "name": true,
+                "icon": false,
+                "state": false
+              },
+              "entities": [
+                {
+                  "entity": "sensor.living_room_thermostat_left_position",
+                  "name": "Valve L"
+                },
+                {
+                  "entity": "sensor.living_room_thermostat_right_position",
+                  "name": "Valve R"
+                }
+              ],
+              "name": "Valve opening %",
+              "lower_bound": 0,
+              "upper_bound": 100
+            },
+            {
+              "type": "custom:mini-graph-card",
+              "hours_to_show": 48,
+              "points_per_hour": 2,
+              "line_width": 2,
+              "smoothing": true,
+              "show": {
+                "labels": true,
+                "legend": true,
+                "fill": false,
+                "name": true,
+                "icon": false,
+                "state": false
+              },
+              "entities": [
+                {
+                  "entity": "sensor.living_room_sensor_humidity",
+                  "name": "Humidity %"
+                },
+                {
+                  "entity": "sensor.living_room_comfort_dew_point",
+                  "name": "Dew point °C",
+                  "y_axis": "secondary"
+                }
+              ],
+              "name": "Humidity & dew point"
+            },
+            {
+              "type": "statistics-graph",
+              "title": "AC Salon – kWh/day",
+              "entities": [
+                "sensor.living_room_salon_climatecontrol_heating_yearly_electrical_consumption",
+                "sensor.living_room_salon_climatecontrol_cooling_yearly_electrical_consumption"
+              ],
+              "days_to_show": 14,
+              "period": "day",
+              "chart_type": "bar",
+              "stat_types": [
+                "change"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "grid",
+          "cards": [
+            {
+              "type": "heading",
+              "heading": "Bedroom",
+              "icon": "mdi:thermometer"
+            },
+            {
+              "type": "custom:mini-graph-card",
+              "hours_to_show": 48,
+              "points_per_hour": 2,
+              "line_width": 2,
+              "smoothing": true,
+              "show": {
+                "labels": true,
+                "legend": true,
+                "fill": false,
+                "name": true,
+                "icon": false,
+                "state": false
+              },
+              "entities": [
+                {
+                  "entity": "sensor.bedroom_sensor_temperature",
+                  "name": "Room (T1)",
+                  "color": "#5b8def"
+                },
+                {
+                  "entity": "climate.bedroom_thermostat",
+                  "attribute": "temperature",
+                  "name": "Setpoint",
+                  "color": "#e05252",
+                  "show_fill": false
+                },
+                {
+                  "entity": "sensor.bedroom_thermostat_local_temperature",
+                  "name": "At radiator",
+                  "show_fill": false
+                }
+              ],
+              "name": "Room vs setpoint vs radiator"
+            },
+            {
+              "type": "custom:mini-graph-card",
+              "hours_to_show": 48,
+              "points_per_hour": 2,
+              "line_width": 2,
+              "smoothing": true,
+              "show": {
+                "labels": true,
+                "legend": true,
+                "fill": false,
+                "name": true,
+                "icon": false,
+                "state": false
+              },
+              "entities": [
+                {
+                  "entity": "sensor.bedroom_thermostat_position",
+                  "name": "Valve"
+                }
+              ],
+              "name": "Valve opening %",
+              "lower_bound": 0,
+              "upper_bound": 100
+            },
+            {
+              "type": "custom:mini-graph-card",
+              "hours_to_show": 48,
+              "points_per_hour": 2,
+              "line_width": 2,
+              "smoothing": true,
+              "show": {
+                "labels": true,
+                "legend": true,
+                "fill": false,
+                "name": true,
+                "icon": false,
+                "state": false
+              },
+              "entities": [
+                {
+                  "entity": "sensor.bedroom_sensor_humidity",
+                  "name": "Humidity %"
+                },
+                {
+                  "entity": "sensor.bedroom_comfort_dew_point",
+                  "name": "Dew point °C",
+                  "y_axis": "secondary"
+                }
+              ],
+              "name": "Humidity & dew point"
+            },
+            {
+              "type": "statistics-graph",
+              "title": "AC Sypialnia – kWh/day",
+              "entities": [
+                "sensor.bedroom_sypialnia_climatecontrol_heating_yearly_electrical_consumption",
+                "sensor.bedroom_sypialnia_climatecontrol_cooling_yearly_electrical_consumption"
+              ],
+              "days_to_show": 14,
+              "period": "day",
+              "chart_type": "bar",
+              "stat_types": [
+                "change"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "grid",
+          "cards": [
+            {
+              "type": "heading",
+              "heading": "Bathroom",
+              "icon": "mdi:thermometer"
+            },
+            {
+              "type": "custom:mini-graph-card",
+              "hours_to_show": 48,
+              "points_per_hour": 2,
+              "line_width": 2,
+              "smoothing": true,
+              "show": {
+                "labels": true,
+                "legend": true,
+                "fill": false,
+                "name": true,
+                "icon": false,
+                "state": false
+              },
+              "entities": [
+                {
+                  "entity": "sensor.bathroom_sensor_temperature",
+                  "name": "Room (T1)",
+                  "color": "#3fb6a8"
+                },
+                {
+                  "entity": "climate.bathroom_thermostat",
+                  "attribute": "temperature",
+                  "name": "Setpoint",
+                  "color": "#e05252",
+                  "show_fill": false
+                },
+                {
+                  "entity": "sensor.bathroom_thermostat_local_temperature",
+                  "name": "At radiator",
+                  "show_fill": false
+                }
+              ],
+              "name": "Room vs setpoint vs radiator"
+            },
+            {
+              "type": "custom:mini-graph-card",
+              "hours_to_show": 48,
+              "points_per_hour": 2,
+              "line_width": 2,
+              "smoothing": true,
+              "show": {
+                "labels": true,
+                "legend": true,
+                "fill": false,
+                "name": true,
+                "icon": false,
+                "state": false
+              },
+              "entities": [
+                {
+                  "entity": "sensor.bathroom_thermostat_position",
+                  "name": "Valve"
+                }
+              ],
+              "name": "Valve opening %",
+              "lower_bound": 0,
+              "upper_bound": 100
+            },
+            {
+              "type": "custom:mini-graph-card",
+              "hours_to_show": 48,
+              "points_per_hour": 2,
+              "line_width": 2,
+              "smoothing": true,
+              "show": {
+                "labels": true,
+                "legend": true,
+                "fill": false,
+                "name": true,
+                "icon": false,
+                "state": false
+              },
+              "entities": [
+                {
+                  "entity": "sensor.bathroom_sensor_humidity",
+                  "name": "Humidity %"
+                },
+                {
+                  "entity": "sensor.bathroom_comfort_dew_point",
+                  "name": "Dew point °C",
+                  "y_axis": "secondary"
+                }
+              ],
+              "name": "Humidity & dew point"
+            }
+          ]
+        },
+        {
+          "type": "grid",
+          "cards": [
+            {
+              "type": "heading",
+              "heading": "Matt's Office",
+              "icon": "mdi:desk"
+            },
+            {
+              "type": "custom:mini-graph-card",
+              "hours_to_show": 48,
+              "points_per_hour": 2,
+              "line_width": 2,
+              "smoothing": true,
+              "show": {
+                "labels": true,
+                "legend": true,
+                "fill": false,
+                "name": true,
+                "icon": false,
+                "state": false
+              },
+              "entities": [
+                {
+                  "entity": "sensor.study_gabinet_climatecontrol_room_temperature",
+                  "name": "Room (AC sensor)",
+                  "color": "#b07ee8"
+                },
+                {
+                  "entity": "sensor.living_room_salon_climatecontrol_outdoor_temperature",
+                  "name": "Outside",
+                  "color": "#9aa0a6",
+                  "y_axis": "secondary"
+                }
+              ],
+              "name": "Temperature"
+            },
+            {
+              "type": "statistics-graph",
+              "title": "AC Gabinet – kWh/day",
+              "entities": [
+                "sensor.study_gabinet_climatecontrol_heating_yearly_electrical_consumption",
+                "sensor.study_gabinet_climatecontrol_cooling_yearly_electrical_consumption"
+              ],
+              "days_to_show": 14,
+              "period": "day",
+              "chart_type": "bar",
+              "stat_types": [
+                "change"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "grid",
+          "column_span": 2,
+          "cards": [
+            {
+              "type": "heading",
+              "heading": "Schedules",
+              "icon": "mdi:calendar-clock"
+            },
+            {
+              "type": "custom:scheduler-card",
+              "title": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Air",
+      "path": "air",
+      "icon": "mdi:air-filter",
+      "type": "sections",
+      "max_columns": 4,
+      "sections": [
+        {
+          "type": "grid",
+          "cards": [
+            {
+              "type": "heading",
+              "heading": "Bedroom air quality (Dyson)",
+              "icon": "mdi:weather-dust"
+            },
+            {
+              "type": "custom:mini-graph-card",
+              "hours_to_show": 168,
+              "points_per_hour": 1,
+              "line_width": 2,
+              "smoothing": true,
+              "show": {
+                "labels": true,
+                "legend": true,
+                "fill": false,
+                "name": true,
+                "icon": false,
+                "state": false
+              },
+              "entities": [
+                {
+                  "entity": "sensor.bedroom_dyson_pm_2_5",
+                  "name": "PM2.5"
+                },
+                {
+                  "entity": "sensor.bedroom_dyson_pm_10",
+                  "name": "PM10"
+                }
+              ],
+              "name": "Particulates µg/m³ – 7 days",
+              "color_thresholds": [
+                {
+                  "value": 0,
+                  "color": "#3fb950"
+                },
+                {
+                  "value": 25,
+                  "color": "#e3b341"
+                },
+                {
+                  "value": 50,
+                  "color": "#f85149"
+                }
+              ]
+            },
+            {
+              "type": "custom:mini-graph-card",
+              "hours_to_show": 168,
+              "points_per_hour": 1,
+              "line_width": 2,
+              "smoothing": true,
+              "show": {
+                "labels": true,
+                "legend": true,
+                "fill": false,
+                "name": true,
+                "icon": false,
+                "state": false
+              },
+              "entities": [
+                {
+                  "entity": "sensor.bedroom_dyson_volatile_organic_compounds_index",
+                  "name": "VOC"
+                },
+                {
+                  "entity": "sensor.bedroom_dyson_nitrogen_dioxide_index",
+                  "name": "NO₂"
+                }
+              ],
+              "name": "VOC / NO₂ index – 7 days"
+            }
+          ],
+          "column_span": 2
+        },
+        {
+          "type": "grid",
+          "column_span": 2,
+          "cards": [
+            {
+              "type": "heading",
+              "heading": "Bedroom devices now",
+              "icon": "mdi:air-humidifier"
+            },
+            {
+              "type": "tile",
+              "entity": "humidifier.bedroom_klarta_humea",
+              "name": "Klarta",
+              "grid_options": {
+                "columns": 6
+              }
+            },
+            {
+              "type": "tile",
+              "entity": "switch.bedroom_klarta_humea_sleep",
+              "name": "Klarta night mode",
+              "grid_options": {
+                "columns": 6
+              }
+            },
+            {
+              "type": "tile",
+              "entity": "number.bedroom_klarta_humea_spray_level",
+              "name": "Klarta spray",
+              "grid_options": {
+                "columns": 6
+              }
+            },
+            {
+              "type": "tile",
+              "entity": "sensor.bedroom_klarta_humea_water_level",
+              "name": "Klarta water",
+              "grid_options": {
+                "columns": 6
+              }
+            },
+            {
+              "type": "tile",
+              "entity": "fan.bedroom_dyson",
+              "name": "Dyson",
+              "grid_options": {
+                "columns": 6
+              }
+            },
+            {
+              "type": "tile",
+              "entity": "switch.bedroom_dyson_night_mode",
+              "name": "Dyson night mode",
+              "grid_options": {
+                "columns": 6
+              }
+            },
+            {
+              "type": "tile",
+              "entity": "climate.bedroom_dyson",
+              "name": "Dyson heater",
+              "grid_options": {
+                "columns": 6
+              }
+            },
+            {
+              "type": "tile",
+              "entity": "sensor.bedroom_dyson_temperature",
+              "name": "Dyson temp",
+              "grid_options": {
+                "columns": 6
+              }
+            }
+          ]
+        },
+        {
+          "type": "grid",
+          "cards": [
+            {
+              "type": "heading",
+              "heading": "Humidity – 7 days",
+              "icon": "mdi:water-percent"
+            },
+            {
+              "type": "custom:mini-graph-card",
+              "hours_to_show": 168,
+              "points_per_hour": 1,
+              "line_width": 2,
+              "smoothing": true,
+              "show": {
+                "labels": true,
+                "legend": true,
+                "fill": false,
+                "name": true,
+                "icon": false,
+                "state": false
+              },
+              "entities": [
+                {
+                  "entity": "sensor.living_room_sensor_humidity",
+                  "name": "Living Room",
+                  "color": "#e8a33d"
+                },
+                {
+                  "entity": "sensor.bedroom_sensor_humidity",
+                  "name": "Bedroom",
+                  "color": "#5b8def"
+                },
+                {
+                  "entity": "sensor.bathroom_sensor_humidity",
+                  "name": "Bathroom",
+                  "color": "#3fb6a8"
+                },
+                {
+                  "entity": "sensor.bedroom_dyson_humidity",
+                  "name": "Bedroom (Dyson)",
+                  "show_fill": false
+                }
+              ],
+              "name": "Relative humidity %",
+              "lower_bound": 15,
+              "upper_bound": 80
+            },
+            {
+              "type": "custom:mini-graph-card",
+              "hours_to_show": 168,
+              "points_per_hour": 1,
+              "line_width": 2,
+              "smoothing": true,
+              "show": {
+                "labels": true,
+                "legend": true,
+                "fill": false,
+                "name": true,
+                "icon": false,
+                "state": false
+              },
+              "entities": [
+                {
+                  "entity": "sensor.living_room_comfort_absolute_humidity",
+                  "name": "Living Room",
+                  "color": "#e8a33d"
+                },
+                {
+                  "entity": "sensor.bedroom_comfort_absolute_humidity",
+                  "name": "Bedroom",
+                  "color": "#5b8def"
+                },
+                {
+                  "entity": "sensor.bathroom_comfort_absolute_humidity",
+                  "name": "Bathroom",
+                  "color": "#3fb6a8"
+                }
+              ],
+              "name": "Absolute humidity g/m³"
+            },
+            {
+              "type": "history-graph",
+              "title": "Klarta & Dyson running",
+              "hours_to_show": 72,
+              "entities": [
+                {
+                  "entity": "humidifier.bedroom_klarta_humea",
+                  "name": "Klarta"
+                },
+                {
+                  "entity": "fan.bedroom_dyson",
+                  "name": "Dyson"
+                }
+              ]
+            }
+          ],
+          "column_span": 2
+        },
+        {
+          "type": "grid",
+          "cards": [
+            {
+              "type": "heading",
+              "heading": "Comfort",
+              "icon": "mdi:emoticon-outline"
+            },
+            {
+              "type": "tile",
+              "entity": "sensor.living_room_comfort_dew_point_perception",
+              "grid_options": {
+                "columns": 6
+              },
+              "name": "Living Room"
+            },
+            {
+              "type": "tile",
+              "entity": "sensor.living_room_comfort_frost_risk",
+              "grid_options": {
+                "columns": 6
+              },
+              "name": "Frost risk"
+            },
+            {
+              "type": "tile",
+              "entity": "sensor.bedroom_comfort_dew_point_perception",
+              "grid_options": {
+                "columns": 6
+              },
+              "name": "Bedroom"
+            },
+            {
+              "type": "tile",
+              "entity": "sensor.bedroom_comfort_frost_risk",
+              "grid_options": {
+                "columns": 6
+              },
+              "name": "Frost risk"
+            },
+            {
+              "type": "tile",
+              "entity": "sensor.bathroom_comfort_dew_point_perception",
+              "grid_options": {
+                "columns": 6
+              },
+              "name": "Bathroom"
+            },
+            {
+              "type": "tile",
+              "entity": "sensor.bathroom_comfort_frost_risk",
+              "grid_options": {
+                "columns": 6
+              },
+              "name": "Frost risk"
+            }
+          ],
+          "column_span": 2
+        },
+        {
+          "type": "grid",
+          "cards": [
+            {
+              "type": "heading",
+              "heading": "Weather warnings",
+              "icon": "mdi:alert"
+            },
+            {
+              "type": "tile",
+              "entity": "sensor.warszawa_weather_alert",
+              "grid_options": {
+                "columns": 12
+              },
+              "name": "IMGW alert"
+            },
+            {
+              "type": "glance",
+              "title": "Burze.dzis.net – active",
+              "columns": 3,
+              "entities": [
+                {
+                  "entity": "binary_sensor.global_burze_dzis_net_ostrzezenie_aktywne_burza",
+                  "name": "Storm"
+                },
+                {
+                  "entity": "binary_sensor.global_burze_dzis_net_ostrzezenie_aktywne_wiatr",
+                  "name": "Wind"
+                },
+                {
+                  "entity": "binary_sensor.global_burze_dzis_net_ostrzezenie_aktywne_opad",
+                  "name": "Rain"
+                },
+                {
+                  "entity": "binary_sensor.global_burze_dzis_net_ostrzezenie_aktywne_mroz",
+                  "name": "Frost"
+                },
+                {
+                  "entity": "binary_sensor.global_burze_dzis_net_ostrzezenie_aktywne_upal",
+                  "name": "Heat"
+                },
+                {
+                  "entity": "binary_sensor.global_burze_dzis_net_ostrzezenie_aktywne_traba",
+                  "name": "Tornado"
+                }
+              ]
+            },
+            {
+              "type": "tile",
+              "entity": "binary_sensor.global_burze_dzis_net_wyladowania_w_poblizu",
+              "grid_options": {
+                "columns": 12
+              },
+              "name": "Lightning nearby"
+            }
+          ],
+          "column_span": 2
+        }
+      ]
+    },
+    {
+      "title": "Energy",
+      "path": "energy",
+      "icon": "mdi:lightning-bolt",
+      "type": "sections",
+      "max_columns": 4,
+      "sections": [
+        {
+          "type": "grid",
+          "cards": [
+            {
+              "type": "heading",
+              "heading": "AC electricity",
+              "icon": "mdi:air-conditioner"
+            },
+            {
+              "type": "energy-date-selection"
+            },
+            {
+              "type": "energy-devices-graph"
+            },
+            {
+              "type": "energy-devices-detail-graph"
+            }
+          ],
+          "column_span": 2
+        },
+        {
+          "type": "grid",
+          "cards": [
+            {
+              "type": "heading",
+              "heading": "Daily – last 30 days",
+              "icon": "mdi:chart-bar"
+            },
+            {
+              "type": "statistics-graph",
+              "title": "AC kWh/day (all units)",
+              "entities": [
+                "sensor.living_room_salon_climatecontrol_heating_yearly_electrical_consumption",
+                "sensor.living_room_salon_climatecontrol_cooling_yearly_electrical_consumption",
+                "sensor.bedroom_sypialnia_climatecontrol_heating_yearly_electrical_consumption",
+                "sensor.bedroom_sypialnia_climatecontrol_cooling_yearly_electrical_consumption",
+                "sensor.study_gabinet_climatecontrol_heating_yearly_electrical_consumption",
+                "sensor.study_gabinet_climatecontrol_cooling_yearly_electrical_consumption"
+              ],
+              "days_to_show": 30,
+              "period": "day",
+              "chart_type": "bar",
+              "stat_types": [
+                "change"
+              ]
+            }
+          ],
+          "column_span": 2
+        }
+      ]
+    },
+    {
+      "title": "System",
+      "path": "system",
+      "icon": "mdi:server",
+      "type": "sections",
+      "max_columns": 4,
+      "sections": [
+        {
+          "type": "grid",
+          "cards": [
+            {
+              "type": "heading",
+              "heading": "Batteries",
+              "icon": "mdi:battery"
+            },
+            {
+              "type": "custom:battery-state-card",
+              "sort": [
+                "state"
+              ],
+              "collapse": 12,
+              "colors": {
+                "steps": [
+                  {
+                    "value": 25,
+                    "color": "var(--red-color)"
+                  },
+                  {
+                    "value": 50,
+                    "color": "var(--amber-color)"
+                  },
+                  {
+                    "value": 100,
+                    "color": "var(--green-color)"
+                  }
+                ]
+              },
+              "filter": {
+                "include": [
+                  {
+                    "name": "attributes.device_class",
+                    "value": "battery"
+                  }
+                ],
+                "exclude": [
+                  {
+                    "name": "entity_id",
+                    "value": "*iphone*"
+                  }
+                ]
+              },
+              "bulk_rename": [
+                {
+                  "from": " Battery"
+                },
+                {
+                  "from": "Czujnik - ",
+                  "to": "Motion "
+                }
+              ]
+            }
+          ],
+          "column_span": 2
+        },
+        {
+          "type": "grid",
+          "cards": [
+            {
+              "type": "heading",
+              "heading": "Consumables",
+              "icon": "mdi:wrench-clock"
+            },
+            {
+              "type": "tile",
+              "entity": "sensor.bedroom_dyson_hepa_filter_life",
+              "grid_options": {
+                "columns": 6
+              },
+              "name": "Dyson HEPA"
+            },
+            {
+              "type": "tile",
+              "entity": "sensor.bedroom_dyson_carbon_filter_life",
+              "grid_options": {
+                "columns": 6
+              },
+              "name": "Dyson carbon"
+            },
+            {
+              "type": "tile",
+              "entity": "sensor.x40_ultra_main_brush_left",
+              "grid_options": {
+                "columns": 6
+              },
+              "name": "Dreame main brush"
+            },
+            {
+              "type": "tile",
+              "entity": "sensor.x40_ultra_side_brush_left",
+              "grid_options": {
+                "columns": 6
+              },
+              "name": "Dreame side brush"
+            },
+            {
+              "type": "tile",
+              "entity": "sensor.x40_ultra_filter_left",
+              "grid_options": {
+                "columns": 6
+              },
+              "name": "Dreame filter"
+            },
+            {
+              "type": "tile",
+              "entity": "sensor.x40_ultra_sensor_dirty_left",
+              "grid_options": {
+                "columns": 6
+              },
+              "name": "Dreame sensors"
+            },
+            {
+              "type": "tile",
+              "entity": "sensor.bedroom_klarta_humea_water_level",
+              "grid_options": {
+                "columns": 6
+              },
+              "name": "Klarta water"
+            },
+            {
+              "type": "tile",
+              "entity": "sensor.bedroom_klarta_humea_filter_life",
+              "grid_options": {
+                "columns": 6
+              },
+              "name": "Klarta filter"
+            },
+            {
+              "type": "tile",
+              "entity": "sensor.x40_ultra_total_cleaned_area",
+              "grid_options": {
+                "columns": 6
+              },
+              "name": "Dreame total area"
+            },
+            {
+              "type": "tile",
+              "entity": "sensor.x40_ultra_total_cleaning_time",
+              "grid_options": {
+                "columns": 6
+              },
+              "name": "Dreame total time"
+            }
+          ],
+          "column_span": 2
+        },
+        {
+          "type": "grid",
+          "cards": [
+            {
+              "type": "heading",
+              "heading": "Home Assistant",
+              "icon": "mdi:home-assistant"
+            },
+            {
+              "type": "entities",
+              "state_color": true,
+              "entities": [
+                {
+                  "entity": "sensor.backup_last_successful_automatic_backup",
+                  "name": "Last backup",
+                  "format": "relative"
+                },
+                {
+                  "entity": "sensor.backup_next_scheduled_automatic_backup",
+                  "name": "Next backup",
+                  "format": "relative"
+                },
+                {
+                  "entity": "sensor.backup_last_successful_automatic_backup_size",
+                  "name": "Backup size"
+                },
+                {
+                  "entity": "sensor.zigbee2mqtt_bridge_version",
+                  "name": "Zigbee2MQTT"
+                },
+                {
+                  "entity": "binary_sensor.raspberry_pi_power_status",
+                  "name": "Pi power supply"
+                }
+              ]
+            },
+            {
+              "type": "entity-filter",
+              "card": {
+                "type": "entities",
+                "title": "Updates available"
+              },
+              "entities": [
+                "update.advanced_camera_card",
+                "update.bathroom_sensor",
+                "update.bathroom_thermostat",
+                "update.battery_state_card_entity_row",
+                "update.bedroom_blind_left",
+                "update.bedroom_blind_right",
+                "update.bedroom_sensor",
+                "update.bedroom_sypialnia_gateway_firmware_update",
+                "update.bedroom_sypialnia_indoorunit_firmware_update",
+                "update.bedroom_thermostat",
+                "update.better_thermostat",
+                "update.bubble_card",
+                "update.burze_dzis_net_sensor",
+                "update.daikin_onecta",
+                "update.dreame_vacuum",
+                "update.dyson",
+                "update.file_editor_update",
+                "update.frigate",
+                "update.gauge_card_pro",
+                "update.govee_to_mqtt_bridge_update",
+                "update.home_assistant_core_update",
+                "update.home_assistant_operating_system_update",
+                "update.home_assistant_supervisor_update",
+                "update.living_room_blind_center",
+                "update.living_room_blind_right",
+                "update.living_room_salon_gateway_firmware_update",
+                "update.living_room_salon_indoorunit_firmware_update",
+                "update.living_room_sensor",
+                "update.living_room_thermostat_left",
+                "update.living_room_thermostat_right",
+                "update.meteo_imgw_pib",
+                "update.mini_graph_card",
+                "update.mosquitto_broker_update",
+                "update.powercalc",
+                "update.scheduler_card",
+                "update.scheduler_component",
+                "update.spook_your_homie",
+                "update.study_gabinet_gateway_firmware_update",
+                "update.study_gabinet_indoorunit_firmware_update",
+                "update.terminal_ssh_update",
+                "update.thermal_comfort",
+                "update.trashcard",
+                "update.tuya_local",
+                "update.warsaw_public_transport",
+                "update.waste_collection_schedule",
+                "update.xiaomi_vacuum_map_card",
+                "update.zigbee2mqtt_update"
+              ],
+              "conditions": [
+                {
+                  "condition": "state",
+                  "state": "on"
+                }
+              ],
+              "show_empty": false
+            }
+          ],
+          "column_span": 2
+        },
+        {
+          "type": "grid",
+          "cards": [
+            {
+              "type": "heading",
+              "heading": "Automations – last run",
+              "icon": "mdi:robot"
+            },
+            {
+              "type": "entities",
+              "state_color": true,
+              "entities": [
+                {
+                  "entity": "automation.all_blinds_down_1_h_after_sunset",
+                  "secondary_info": "last-triggered"
+                },
+                {
+                  "entity": "automation.dyson_21_00_night_mode_on_09_00_off",
+                  "secondary_info": "last-triggered"
+                },
+                {
+                  "entity": "automation.dyson_day_auto_when_pm2_5_25_09_00_21_00_someone_home",
+                  "secondary_info": "last-triggered"
+                },
+                {
+                  "entity": "automation.hallway_motion_bulb_100_for_3_min",
+                  "secondary_info": "last-triggered"
+                },
+                {
+                  "entity": "automation.kamera_powiadomienie_o_alercie_frigate_both_phones",
+                  "secondary_info": "last-triggered"
+                },
+                {
+                  "entity": "automation.klarta_20_00_on_turbo_target_75_if_someone_is_home",
+                  "secondary_info": "last-triggered"
+                },
+                {
+                  "entity": "automation.klarta_21_00_on_night_mode_target_75_if_someone_is_home",
+                  "secondary_info": "last-triggered"
+                },
+                {
+                  "entity": "automation.klarta_notify_when_the_water_tank_needs_refilling",
+                  "secondary_info": "last-triggered"
+                },
+                {
+                  "entity": "automation.klarta_off_at_09_00",
+                  "secondary_info": "last-triggered"
+                },
+                {
+                  "entity": "automation.living_room_blinds_up_1_h_before_sunrise_not_before_06_30",
+                  "secondary_info": "last-triggered"
+                },
+                {
+                  "entity": "automation.living_room_movie_mode_tv_on_after_dark_dims_lampa_kitchen_to_20_tv_off_restores",
+                  "secondary_info": "last-triggered"
+                },
+                {
+                  "entity": "automation.living_room_tv_backlight_follows_the_tv",
+                  "secondary_info": "last-triggered"
+                },
+                {
+                  "entity": "automation.maintenance_daily_18_00_digest_batteries_filters_brushes_offline_zigbee",
+                  "secondary_info": "last-triggered"
+                },
+                {
+                  "entity": "automation.matt_s_office_after_sunset_tv_light_bars_follow_the_gaming_light_bars",
+                  "secondary_info": "last-triggered"
+                },
+                {
+                  "entity": "automation.matt_s_office_button_short_smart_on_off_long_tv_bars",
+                  "secondary_info": "last-triggered"
+                },
+                {
+                  "entity": "automation.night_02_00_safety_off_govee_bars_backlight_office_and_salon_ac",
+                  "secondary_info": "last-triggered"
+                },
+                {
+                  "entity": "automation.night_bedroom_motion_lights_bathroom_kitchen_at_1_for_20_min",
+                  "secondary_info": "last-triggered"
+                },
+                {
+                  "entity": "automation.presence_first_person_arrives_dyson_on_day_lights_if_dark",
+                  "secondary_info": "last-triggered"
+                },
+                {
+                  "entity": "automation.presence_last_person_leaves_everything_off_except_thermostats_klarta",
+                  "secondary_info": "last-triggered"
+                },
+                {
+                  "entity": "automation.presence_mateusz_leaves_matt_s_office_ac_lights_off",
+                  "secondary_info": "last-triggered"
+                },
+                {
+                  "entity": "automation.waste_19_00_reminder_the_evening_before_pickup_both_phones",
+                  "secondary_info": "last-triggered"
+                }
+              ]
+            }
+          ],
+          "column_span": 2
+        }
+      ]
+    }
+  ]
+}
