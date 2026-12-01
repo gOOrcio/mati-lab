@@ -183,7 +183,7 @@ Plan: `docs/superpowers/plans/2026-11-10-budget-stack.md` (local). Runbook: `nas
 
 ## Home Assistant migration followups (2026-12-01)
 
-Plan: `docs/home-assistant/migration-plan.html`. Runbook: `compute/homeassistant_pi/notes.md`.
+Plan: `ha/migration-plan.html`. Runbook: `ha/notes.md`.
 
 | # | Item | Origin | Source |
 |---|---|---|---|

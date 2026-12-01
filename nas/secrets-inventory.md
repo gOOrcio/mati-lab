@@ -186,7 +186,7 @@ See [`litellm/notes.md`](litellm/notes.md) for `/key/generate`, `/key/regenerate
 
 ## Home Assistant
 
-HAOS on the Pi 4 (`192.168.1.155`), live since 2026-12-01 (Phase 4 of `docs/home-assistant/migration-plan.html`).
+HAOS on the Pi 4 (`192.168.1.155`), live since 2026-12-01 (Phase 4 of `ha/migration-plan.html`).
 
 | Role | File on disk | PM label | Dependents | Procedure | Last rotated |
 |---|---|---|---|---|---|

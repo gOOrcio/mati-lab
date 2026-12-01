@@ -1,0 +1,584 @@
+- id: tv_backlight_follows_tv
+  alias: Living Room – TV backlight follows the TV
+  description: Govee TV backlight on/off with the LG TV.
+  triggers:
+  - trigger: state
+    entity_id: media_player.lg_webos_tv_oled65c12la
+  conditions:
+  - condition: template
+    value_template: '{{ trigger.to_state.state != trigger.from_state.state }}'
+  actions:
+  - choose:
+    - conditions:
+      - condition: state
+        entity_id: media_player.lg_webos_tv_oled65c12la
+        state: 'on'
+      sequence:
+      - action: light.turn_on
+        target:
+          entity_id: light.rgbic_tv_backlight
+    default:
+    - action: light.turn_off
+      target:
+        entity_id: light.rgbic_tv_backlight
+  mode: restart
+- id: blinds_down_after_sunset
+  alias: All blinds – down 1 h after sunset
+  triggers:
+  - trigger: sun
+    event: sunset
+    offset: 01:00:00
+  actions:
+  - action: cover.close_cover
+    target:
+      entity_id:
+      - cover.bedroom_blinds
+      - cover.living_room_blinds
+  mode: single
+- id: living_room_blinds_up_before_sunrise
+  alias: Living Room – blinds up 1 h before sunrise (not before 06:30)
+  description: Fires at sunrise-1h or 06:30, whichever is later; once per day.
+  triggers:
+  - trigger: sun
+    event: sunrise
+    offset: -01:00:00
+  - trigger: time
+    at: 06:30:00
+  conditions:
+  - condition: time
+    after: 06:29:00
+    before: '12:00:00'
+  - condition: sun
+    after: sunrise
+    after_offset: -01:00:00
+  - condition: template
+    value_template: '{{ this.attributes.last_triggered is none or as_local(this.attributes.last_triggered).date()
+      != now().date() }}'
+  actions:
+  - action: cover.open_cover
+    target:
+      entity_id: cover.living_room_blinds
+  mode: single
+- id: night_path_light_bedroom_motion
+  alias: Night – bedroom motion lights bathroom + kitchen at 1 % for 20 min
+  description: Sunset+2h until sunrise. Only switches off lights still at night-light
+    level (<= 4/255).
+  triggers:
+  - trigger: state
+    entity_id: binary_sensor.bedroom_czujnik_sypialnia_motion
+    to: 'on'
+  conditions:
+  - condition: or
+    conditions:
+    - condition: sun
+      after: sunset
+      after_offset: 02:00:00
+    - condition: sun
+      before: sunrise
+  actions:
+  - repeat:
+      for_each:
+      - light.lazienka_lazienka
+      - light.kitchen_lights
+      sequence:
+      - if:
+        - condition: template
+          value_template: '{{ is_state(repeat.item, ''off'') }}'
+        then:
+        - action: light.turn_on
+          target:
+            entity_id: '{{ repeat.item }}'
+          data:
+            brightness_pct: 1
+  - wait_for_trigger:
+    - trigger: state
+      entity_id: binary_sensor.bedroom_czujnik_sypialnia_motion
+      to: 'off'
+      for: 00:20:00
+  - repeat:
+      for_each:
+      - light.lazienka_lazienka
+      - light.kitchen_lights
+      sequence:
+      - if:
+        - condition: template
+          value_template: '{{ is_state(repeat.item, ''on'') and (state_attr(repeat.item,
+            ''brightness'') or 255) <= 4 }}'
+        then:
+        - action: light.turn_off
+          target:
+            entity_id: '{{ repeat.item }}'
+  mode: restart
+- id: everyone_left_all_off
+  alias: 'Presence – last person leaves: everything off (except thermostats, Klarta)'
+  triggers:
+  - trigger: state
+    entity_id: zone.home
+    to: '0'
+  actions:
+  - action: light.turn_off
+    target:
+      entity_id: '{{ states.light | map(attribute=''entity_id'') | reject(''search'',''klarta'')
+        | list }}'
+  - action: fan.turn_off
+    target:
+      entity_id: fan.bedroom_dyson
+  - action: climate.set_hvac_mode
+    target:
+      entity_id:
+      - climate.salon
+      - climate.sypialnia
+      - climate.gabinet
+      - climate.bedroom_dyson
+    data:
+      hvac_mode: 'off'
+  - action: media_player.turn_off
+    target:
+      entity_id:
+      - media_player.lg_webos_tv_oled65c12la
+      - media_player.jbl_bar_1000
+  - action: notify.mobile_app_iphone_mateusz
+    data:
+      title: Home
+      message: Everyone left – lights, Dyson, AC, TV and JBL switched off.
+  mode: single
+- id: first_arrives_welcome
+  alias: 'Presence – first person arrives: Dyson on (day), lights if dark'
+  triggers:
+  - trigger: state
+    entity_id: zone.home
+    from: '0'
+  conditions:
+  - condition: numeric_state
+    entity_id: zone.home
+    above: 0
+  actions:
+  - if:
+    - condition: time
+      after: 09:00:00
+      before: '21:00:00'
+    then:
+    - action: fan.turn_on
+      target:
+        entity_id: fan.bedroom_dyson
+      data:
+        preset_mode: Auto
+  - if:
+    - condition: state
+      entity_id: sun.sun
+      state: below_horizon
+    then:
+    - action: light.turn_on
+      target:
+        entity_id: light.kitchen_lights
+      data:
+        brightness_pct: 30
+    - action: light.turn_on
+      target:
+        entity_id: light.salon_lampa
+      data:
+        brightness_pct: 50
+  mode: single
+- id: mateusz_leaves_office_off
+  alias: 'Presence – Mateusz leaves: Matt''s Office AC + lights off'
+  triggers:
+  - trigger: state
+    entity_id: person.mateusz_goral
+    from: home
+  actions:
+  - action: climate.set_hvac_mode
+    target:
+      entity_id: climate.gabinet
+    data:
+      hvac_mode: 'off'
+  - action: light.turn_off
+    target:
+      entity_id:
+      - light.rgbic_gaming_light_bars
+      - light.rgbic_tv_light_bars
+  mode: single
+- id: hallway_motion_light
+  alias: 'Hallway – motion: bulb 100 % for 3 min'
+  triggers:
+  - trigger: state
+    entity_id: binary_sensor.przedpokoj_czujnik_przedpokoj_motion
+    to: 'on'
+  actions:
+  - action: light.turn_on
+    target:
+      entity_id: light.przedpokoj_hue_smart_bulb
+    data:
+      brightness_pct: 100
+  - wait_for_trigger:
+    - trigger: state
+      entity_id: binary_sensor.przedpokoj_czujnik_przedpokoj_motion
+      to: 'off'
+      for: 00:03:00
+  - action: light.turn_off
+    target:
+      entity_id: light.przedpokoj_hue_smart_bulb
+  mode: restart
+- id: klarta_off_morning
+  alias: Klarta – off at 09:00
+  triggers:
+  - trigger: time
+    at: 09:00:00
+  actions:
+  - action: switch.turn_off
+    target:
+      entity_id: switch.bedroom_klarta_humea_sleep
+  - action: humidifier.turn_off
+    target:
+      entity_id: humidifier.bedroom_klarta_humea
+  mode: single
+- id: klarta_evening_turbo
+  alias: Klarta – 20:00 on, turbo, target 75 % (if someone is home)
+  triggers:
+  - trigger: time
+    at: '20:00:00'
+  conditions:
+  - condition: numeric_state
+    entity_id: zone.home
+    above: 0
+  actions:
+  - action: humidifier.turn_on
+    target:
+      entity_id: humidifier.bedroom_klarta_humea
+  - action: humidifier.set_mode
+    target:
+      entity_id: humidifier.bedroom_klarta_humea
+    data:
+      mode: normal
+  - action: humidifier.set_humidity
+    target:
+      entity_id: humidifier.bedroom_klarta_humea
+    data:
+      humidity: 75
+  - action: switch.turn_off
+    target:
+      entity_id: switch.bedroom_klarta_humea_sleep
+  - action: number.set_value
+    target:
+      entity_id: number.bedroom_klarta_humea_spray_level
+    data:
+      value: 4
+  mode: single
+- id: klarta_night_mode
+  alias: Klarta – 21:00 on + night mode, target 75 % (if someone is home)
+  triggers:
+  - trigger: time
+    at: '21:00:00'
+  conditions:
+  - condition: numeric_state
+    entity_id: zone.home
+    above: 0
+  actions:
+  - action: humidifier.turn_on
+    target:
+      entity_id: humidifier.bedroom_klarta_humea
+  - action: humidifier.set_humidity
+    target:
+      entity_id: humidifier.bedroom_klarta_humea
+    data:
+      humidity: 75
+  - action: switch.turn_on
+    target:
+      entity_id: switch.bedroom_klarta_humea_sleep
+  mode: single
+- id: klarta_water_low
+  alias: Klarta – notify when the water tank needs refilling
+  description: 'PROVISIONAL: the tuya-local water_level DP has only ever read ''0'';
+    alert on any other value. Verify on first empty tank.'
+  triggers:
+  - trigger: state
+    entity_id: sensor.bedroom_klarta_humea_water_level
+    for: 00:01:00
+  conditions:
+  - condition: template
+    value_template: '{{ trigger.to_state.state not in [''0'', ''unknown'', ''unavailable'']
+      }}'
+  actions:
+  - action: notify.mobile_app_iphone_mateusz
+    data:
+      title: Klarta
+      message: 'Water tank needs refilling (water level: {{ trigger.to_state.state
+        }}).'
+  mode: single
+- id: dyson_day_air_quality
+  alias: 'Dyson – day: Auto when PM2.5 > 25 (09:00–21:00, someone home)'
+  triggers:
+  - trigger: numeric_state
+    entity_id: sensor.bedroom_dyson_pm_2_5
+    above: 25
+    for: 00:05:00
+  conditions:
+  - condition: numeric_state
+    entity_id: zone.home
+    above: 0
+  - condition: time
+    after: 09:00:00
+    before: '21:00:00'
+  - condition: state
+    entity_id: fan.bedroom_dyson
+    state: 'off'
+  actions:
+  - action: switch.turn_off
+    target:
+      entity_id: switch.bedroom_dyson_night_mode
+  - action: fan.turn_on
+    target:
+      entity_id: fan.bedroom_dyson
+    data:
+      preset_mode: Auto
+  mode: single
+- id: dyson_night_mode
+  alias: Dyson – 21:00 night mode on, 09:00 off
+  triggers:
+  - trigger: time
+    at: '21:00:00'
+    id: night
+  - trigger: time
+    at: 09:00:00
+    id: day
+  actions:
+  - choose:
+    - conditions:
+      - condition: trigger
+        id: night
+      sequence:
+      - action: switch.turn_on
+        target:
+          entity_id: switch.bedroom_dyson_night_mode
+    default:
+    - action: switch.turn_off
+      target:
+        entity_id: switch.bedroom_dyson_night_mode
+  mode: single
+- id: draft_heating_night_setback
+  alias: DRAFT Heating – night setback 22:30 / day 06:00
+  description: Targets are guesses – confirm before enabling. Day values = Apple Home
+    setpoints.
+  triggers:
+  - trigger: time
+    at: '22:30:00'
+    id: night
+  - trigger: time
+    at: 06:00:00
+    id: day
+  conditions:
+  - condition: numeric_state
+    entity_id: zone.home
+    above: 0
+  actions:
+  - repeat:
+      for_each: '{{ (night if trigger.id == ''night'' else day) | dictsort }}'
+      sequence:
+      - action: climate.set_temperature
+        target:
+          entity_id: '{{ repeat.item[0] }}'
+        data:
+          temperature: '{{ repeat.item[1] }}'
+  mode: single
+  variables:
+    day:
+      climate.bedroom_thermostat: 21
+      climate.bathroom_thermostat: 22.5
+      climate.living_room_thermostat_left: 23.5
+      climate.living_room_thermostat_right: 23.5
+    night:
+      climate.bedroom_thermostat: 19
+      climate.bathroom_thermostat: 20
+      climate.living_room_thermostat_left: 20
+      climate.living_room_thermostat_right: 20
+- id: draft_heating_away
+  alias: 'DRAFT Heating – away 1 h: 18 °C; back: day/night targets'
+  triggers:
+  - trigger: state
+    entity_id: zone.home
+    to: '0'
+    for: 01:00:00
+    id: away
+  - trigger: state
+    entity_id: zone.home
+    from: '0'
+    id: back
+  actions:
+  - choose:
+    - conditions:
+      - condition: trigger
+        id: away
+      sequence:
+      - action: climate.set_temperature
+        target:
+          entity_id: '{{ day.keys() | list }}'
+        data:
+          temperature: 18
+    default:
+    - repeat:
+        for_each: '{{ (night if (now().hour >= 22 or now().hour < 6) else day) | dictsort
+          }}'
+        sequence:
+        - action: climate.set_temperature
+          target:
+            entity_id: '{{ repeat.item[0] }}'
+          data:
+            temperature: '{{ repeat.item[1] }}'
+  mode: single
+  variables:
+    day:
+      climate.bedroom_thermostat: 21
+      climate.bathroom_thermostat: 22.5
+      climate.living_room_thermostat_left: 23.5
+      climate.living_room_thermostat_right: 23.5
+    night:
+      climate.bedroom_thermostat: 19
+      climate.bathroom_thermostat: 20
+      climate.living_room_thermostat_left: 20
+      climate.living_room_thermostat_right: 20
+- id: draft_heating_external_sensor
+  alias: DRAFT Heating – feed room sensor temperature to the W600s
+  description: Needs each W600's select '<name>_sensor' set to 'external' once. W600
+    falls back to internal after 75 min without input.
+  triggers:
+  - trigger: state
+    entity_id:
+    - sensor.bathroom_sensor_temperature
+    - sensor.bedroom_sensor_temperature
+    - sensor.living_room_sensor_temperature
+  - trigger: time_pattern
+    minutes: /30
+  actions:
+  - repeat:
+      for_each: '{{ map | dictsort }}'
+      sequence:
+      - variables:
+          src: '{{ repeat.item[0] }}'
+          trvs: '{{ repeat.item[1] }}'
+      - if:
+        - condition: template
+          value_template: '{{ states(src) | is_number }}'
+        then:
+        - repeat:
+            for_each: '{{ trvs }}'
+            sequence:
+            - action: number.set_value
+              target:
+                entity_id: number.{{ repeat.item }}_external_temperature_input
+              data:
+                value: '{{ states(src) }}'
+  mode: queued
+  variables:
+    map:
+      sensor.bathroom_sensor_temperature:
+      - bathroom_thermostat
+      sensor.bedroom_sensor_temperature:
+      - bedroom_thermostat
+      sensor.living_room_sensor_temperature:
+      - living_room_thermostat_left
+      - living_room_thermostat_right
+- id: office_tv_bars_follow_gaming_bars
+  alias: Matt's Office – after sunset TV light bars follow the gaming light bars
+  description: Sun below horizon only; mirrors on and off.
+  triggers:
+  - trigger: state
+    entity_id: light.rgbic_gaming_light_bars
+    to:
+    - 'on'
+    - 'off'
+  conditions:
+  - condition: state
+    entity_id: sun.sun
+    state: below_horizon
+  - condition: template
+    value_template: '{{ trigger.from_state.state in [''on'',''off''] }}'
+  actions:
+  - action: light.turn_{{ trigger.to_state.state }}
+    target:
+      entity_id: light.rgbic_tv_light_bars
+  mode: restart
+- id: office_button
+  alias: 'Matt''s Office – button: press cycles (3 s), long = TV bars'
+  description: 'Short press: within 3 s of the previous press -> next step (1: night
+    both / day gaming, 2: TV bars only, cycles). Otherwise: anything on -> both off;
+    all off -> step 1. Long press toggles TV bars. Step + timing kept in input_number.office_button_step.'
+  triggers:
+  - trigger: state
+    entity_id: event.hue_smart_button_4_button_1
+  conditions:
+  - condition: template
+    value_template: '{{ trigger.to_state.attributes.event_type in [''short_release'',
+      ''long_press''] and trigger.from_state.state != ''unavailable'' }}'
+  actions:
+  - variables:
+      step: '{{ states(step_entity) | int(0) }}'
+      quick: '{{ (now() - states[step_entity].last_changed).total_seconds() < 3 }}'
+      any_on: '{{ is_state(''light.rgbic_gaming_light_bars'',''on'') or is_state(''light.rgbic_tv_light_bars'',''on'')
+        }}'
+      night: '{{ is_state(''sun.sun'',''below_horizon'') }}'
+  - choose:
+    - conditions:
+      - condition: template
+        value_template: '{{ trigger.to_state.attributes.event_type == ''long_press''
+          }}'
+      sequence:
+      - action: light.toggle
+        target:
+          entity_id: light.rgbic_tv_light_bars
+    - conditions:
+      - condition: template
+        value_template: '{{ quick and step == 1 }}'
+      sequence:
+      - action: input_number.set_value
+        target:
+          entity_id: input_number.office_button_step
+        data:
+          value: 2
+      - action: light.turn_off
+        target:
+          entity_id: light.rgbic_gaming_light_bars
+      - action: light.turn_on
+        target:
+          entity_id: light.rgbic_tv_light_bars
+    - conditions:
+      - condition: template
+        value_template: '{{ (quick and step == 2) or not any_on }}'
+      sequence:
+      - action: input_number.set_value
+        target:
+          entity_id: input_number.office_button_step
+        data:
+          value: 0
+      - action: input_number.set_value
+        target:
+          entity_id: input_number.office_button_step
+        data:
+          value: 1
+      - if:
+        - condition: template
+          value_template: '{{ night }}'
+        then:
+        - action: light.turn_on
+          target:
+            entity_id: '{{ bars }}'
+        else:
+        - action: light.turn_off
+          target:
+            entity_id: light.rgbic_tv_light_bars
+        - action: light.turn_on
+          target:
+            entity_id: light.rgbic_gaming_light_bars
+    default:
+    - action: input_number.set_value
+      target:
+        entity_id: input_number.office_button_step
+      data:
+        value: 0
+    - action: light.turn_off
+      target:
+        entity_id: '{{ bars }}'
+  mode: queued
+  variables:
+    step_entity: input_number.office_button_step
+    bars:
+    - light.rgbic_gaming_light_bars
+    - light.rgbic_tv_light_bars

@@ -1,6 +1,6 @@
 # Home Assistant (HAOS on the Pi 4)
 
-Replaces Homebridge on the same Pi 4. Migration plan: `docs/home-assistant/migration-plan.html`.
+Replaces Homebridge on the same Pi 4. Migration plan: `ha/migration-plan.html`.
 
 | What | Value |
 |---|---|
@@ -10,6 +10,23 @@ Replaces Homebridge on the same Pi 4. Migration plan: `docs/home-assistant/migra
 | Web UI | `http://192.168.1.155` (**port 80**, the default in this version, not 8123) and `https://ha.mati-lab.online` via Caddy (LAN/VPN only, no Authelia, no Cloudflared route) |
 | SSH | `ssh root@192.168.1.155` (Terminal & SSH app, port 22, key-only) |
 | Rollback | Labelled Homebridge SD card (plan R1) |
+
+## This directory
+
+`ha/` is the Home Assistant "device" folder of the homelab repo (next to `compute/`, `nas/`, `network/`,
+`dev_pc/`), replacing the separate `homeassistant-config` repo the plan originally proposed (D6).
+
+| Path | What |
+|---|---|
+| `notes.md` | this runbook |
+| `migration-plan.html` | Homebridge → HA migration plan + progress log |
+| `config/` | `configuration.yaml`, `automations.yaml`, `scenes.yaml`, `scripts.yaml` pulled from `/config` (no `secrets.yaml`) |
+| `zigbee2mqtt/configuration.redacted.yaml` | Z2M config with network key / PAN ids / MQTT password redacted |
+| `Makefile` | `make pull` refreshes the two above from the Pi |
+
+**HA is the source of truth.** Automations are edited in the HA UI or via the config API, then `make pull`
++ commit. Nothing pushes config back. UI helpers (e.g. `input_number.office_button_step`), devices,
+areas, integrations and the HomeKit bridge live in HA's `.storage/` and are only in HA backups.
 
 ## Gotchas
 
