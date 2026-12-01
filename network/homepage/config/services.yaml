@@ -21,7 +21,7 @@
         href: https://ha.mati-lab.online
         siteMonitor: http://192.168.1.155/manifest.json
         description: Home Assistant OS on the Pi 4 (192.168.1.155)
-        icon: home-assistant.png
+        icon: sh-home-assistant.png
         widget:
           type: homeassistant
           url: http://192.168.1.155
