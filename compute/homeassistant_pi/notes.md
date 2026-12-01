@@ -58,9 +58,74 @@ Replaces Homebridge on the same Pi 4. Migration plan: `docs/home-assistant/migra
 - Dongle: `/dev/serial/by-id/usb-Itead_Sonoff_Zigbee_3.0_USB_Dongle_Plus_V2_…-if00-port0`, `adapter: ember`
   (EmberZNet 7.4.4), 115200, no RTS/CTS.
 - **Channel 15**: Wi-Fi uses 1/6/11 (covering Zigbee 11–14, 16–19, 21–24), Hue is on 25.
+- `advanced.transmit_power: 20` (see Pairing lessons below).
 - Network key / PAN IDs generated on first start; `coordinator_backup.json` sits next to the config.
 - ZHA had grabbed the dongle from discovery (no devices). Its entry was deleted and `zigbee.db` renamed to
   `zigbee.db.zha-removed-2026-12-01`.
+
+### Devices (Phase 7, 2026-12-01) — Aqara hub #1 now empty and unplugged
+
+| Z2M name | HA name | Model | Area | IEEE |
+|---|---|---|---|---|
+| bathroom_sensor | Bathroom Sensor | T1 temp/humidity (WSDCGQ12LM) | Bathroom | 0x54ef44100173c8ce |
+| bedroom_sensor | Bedroom Sensor | T1 temp/humidity | Bedroom | 0x54ef441001739d5c |
+| living_room_sensor | Living Room Sensor | T1 temp/humidity | Living Room | 0x54ef441001739f99 |
+| bathroom_thermostat | Bathroom Thermostat | W600 (WT-A03E) | Bathroom | 0x54ef441001860381 |
+| bedroom_thermostat | Bedroom Thermostat | W600 | Bedroom | 0x54ef44100185ffdd |
+| living_room_thermostat_right | Living Room Thermostat R | W600 | Living Room | 0x54ef44100182553c |
+| living_room_thermostat_left | Living Room Thermostat L | W600 | Living Room | 0x54ef44100185ed4c |
+| bedroom_blind_right | Bedroom Blind R | Roller Shade Driver E1 (ZNJLBL01LM) | Bedroom | 0x54ef441000c9b10d |
+| bedroom_blind_left | Bedroom Blind L | Roller Shade Driver E1 | Bedroom | 0x54ef441000c9bd8f |
+| living_room_blind_center | Living Room Blind Center | Roller Shade Driver E1 | Living Room | 0x54ef441000cd56fb |
+| living_room_blind_right | Living Room Blind R | Roller Shade Driver E1 | Living Room | 0x54ef441000cf9a3b |
+
+All are battery end devices; the coordinator is the only router. HA cover groups `cover.bedroom_blinds`
+and `cover.living_room_blinds` exist in HA only (Apple Home groups are made in the Home app). Every
+device above except the groups is on the HASS Bridge (sensors: temperature + humidity only).
+Thermostat setpoints restored from Apple Home: bathroom 22.5, bedroom 21, living room 23.5/23.5 (heat).
+Blinds 0/50/100 % tested OK except Living Room Blind R (rope broken, untested).
+
+### Pairing lessons
+
+- **`advanced.transmit_power: 20`** (dBm). Ember formed the network at 5 dBm: devices were heard
+  (LQI ~150) but every command to the bathroom W600 timed out, and other W600s never joined.
+  Raising it fixed both. Config backup before the change: `configuration.yaml.bak-txpower`.
+- **Aqara devices: delete them in the Aqara Home app while the hub is ONLINE.** The hub sends a leave,
+  the device drops into Zigbee search mode and joins the open Z2M network (keep `permit_join` on,
+  unplug the hub right after so it can't re-grab it). Most likely why the bathroom W600 (not reset) joined first time.
+- **W600 10-second centre-button reset puts it in Bluetooth setup mode** (whole display flashing) and
+  it then only joins whatever hub the Aqara app hands it, so it never tries Z2M on its own. The
+  Z2M docs path ("choose Zigbee in the app, it flashes firmware, then joins any network") only applies
+  when the app actually reflashes, i.e. not for units already on Zigbee firmware. The three W600s
+  that were reset joined only after the dongle moved to a central spot in the flat.
+- **W600s are sleepy:** commands time out unless the unit is awake. Tap the button, then retry
+  `bridge/request/device/configure` and the setpoint.
+- **Watch for new devices in the HA device registry, not the Z2M log** — this Z2M version does not
+  log an "interview successful" line the old watcher grepped for.
+- Battery/charging values on E1 and T1 can take up to 24 h to appear.
+
+### LQI baseline — dongle central in the flat, Pi still out of the closet (2026-12-01 ~13:40)
+
+Zigbee LQI varies ±20 between messages; "avg" = mean over the last hour of reports where available,
+otherwise the last single reading. Re-measure after the Pi (and/or dongle) moves back to the corridor
+closet and compare; below ~80 expect missed commands on the W600s.
+
+| Device | LQI (avg / min–max, n) |
+|---|---|
+| bathroom_sensor | 152 (single reading) |
+| bedroom_sensor | 168 (single) |
+| living_room_sensor | 240 (single) |
+| bathroom_thermostat | 156 (single) |
+| bedroom_thermostat | 168 / 168–172, n=5 |
+| living_room_thermostat_right | 141 / 136–144, n=3 |
+| living_room_thermostat_left | 160 (single) |
+| bedroom_blind_right | 182 / 176–188, n=21 |
+| bedroom_blind_left | 165 / 136–180, n=21 |
+| living_room_blind_center | 240 / 240–244, n=20 |
+| living_room_blind_right | 204 / 204–208, n=6 |
+
+Re-measure: `ssh root@192.168.1.155 'jq -r "to_entries[]|[.key,.value.linkquality]|@tsv" /share/zigbee2mqtt/state.json'`
+(last reading per IEEE; repeat a few times or average from the Z2M log).
 
 ## HomeKit Bridge (Phase 6, 2026-12-01)
 
