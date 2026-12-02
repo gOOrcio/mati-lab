@@ -365,128 +365,6 @@
       target:
         entity_id: switch.bedroom_dyson_night_mode
   mode: single
-- id: draft_heating_night_setback
-  alias: DRAFT Heating – night setback 22:30 / day 06:00
-  description: Targets are guesses – confirm before enabling. Day values = Apple Home
-    setpoints.
-  triggers:
-  - trigger: time
-    at: '22:30:00'
-    id: night
-  - trigger: time
-    at: 06:00:00
-    id: day
-  conditions:
-  - condition: numeric_state
-    entity_id: zone.home
-    above: 0
-  actions:
-  - repeat:
-      for_each: '{{ (night if trigger.id == ''night'' else day) | dictsort }}'
-      sequence:
-      - action: climate.set_temperature
-        target:
-          entity_id: '{{ repeat.item[0] }}'
-        data:
-          temperature: '{{ repeat.item[1] }}'
-  mode: single
-  variables:
-    day:
-      climate.bedroom_thermostat: 21
-      climate.bathroom_thermostat: 22.5
-      climate.living_room_thermostat_left: 23.5
-      climate.living_room_thermostat_right: 23.5
-    night:
-      climate.bedroom_thermostat: 19
-      climate.bathroom_thermostat: 20
-      climate.living_room_thermostat_left: 20
-      climate.living_room_thermostat_right: 20
-- id: draft_heating_away
-  alias: 'DRAFT Heating – away 1 h: 18 °C; back: day/night targets'
-  triggers:
-  - trigger: state
-    entity_id: zone.home
-    to: '0'
-    for: 01:00:00
-    id: away
-  - trigger: state
-    entity_id: zone.home
-    from: '0'
-    id: back
-  actions:
-  - choose:
-    - conditions:
-      - condition: trigger
-        id: away
-      sequence:
-      - action: climate.set_temperature
-        target:
-          entity_id: '{{ day.keys() | list }}'
-        data:
-          temperature: 18
-    default:
-    - repeat:
-        for_each: '{{ (night if (now().hour >= 22 or now().hour < 6) else day) | dictsort
-          }}'
-        sequence:
-        - action: climate.set_temperature
-          target:
-            entity_id: '{{ repeat.item[0] }}'
-          data:
-            temperature: '{{ repeat.item[1] }}'
-  mode: single
-  variables:
-    day:
-      climate.bedroom_thermostat: 21
-      climate.bathroom_thermostat: 22.5
-      climate.living_room_thermostat_left: 23.5
-      climate.living_room_thermostat_right: 23.5
-    night:
-      climate.bedroom_thermostat: 19
-      climate.bathroom_thermostat: 20
-      climate.living_room_thermostat_left: 20
-      climate.living_room_thermostat_right: 20
-- id: draft_heating_external_sensor
-  alias: DRAFT Heating – feed room sensor temperature to the W600s
-  description: Needs each W600's select '<name>_sensor' set to 'external' once. W600
-    falls back to internal after 75 min without input.
-  triggers:
-  - trigger: state
-    entity_id:
-    - sensor.bathroom_sensor_temperature
-    - sensor.bedroom_sensor_temperature
-    - sensor.living_room_sensor_temperature
-  - trigger: time_pattern
-    minutes: /30
-  actions:
-  - repeat:
-      for_each: '{{ map | dictsort }}'
-      sequence:
-      - variables:
-          src: '{{ repeat.item[0] }}'
-          trvs: '{{ repeat.item[1] }}'
-      - if:
-        - condition: template
-          value_template: '{{ states(src) | is_number }}'
-        then:
-        - repeat:
-            for_each: '{{ trvs }}'
-            sequence:
-            - action: number.set_value
-              target:
-                entity_id: number.{{ repeat.item }}_external_temperature_input
-              data:
-                value: '{{ states(src) }}'
-  mode: queued
-  variables:
-    map:
-      sensor.bathroom_sensor_temperature:
-      - bathroom_thermostat
-      sensor.bedroom_sensor_temperature:
-      - bedroom_thermostat
-      sensor.living_room_sensor_temperature:
-      - living_room_thermostat_left
-      - living_room_thermostat_right
 - id: office_tv_bars_follow_gaming_bars
   alias: Matt's Office – after sunset TV light bars follow the gaming light bars
   description: Sun below horizon only; mirrors on and off.
@@ -720,10 +598,10 @@
   mode: queued
 - id: frigate_alert_notify
   alias: Kamera – alarm krytyczny (osoba / tłuczone szkło / dym)
-  description: Frigate (NAS) review item with severity alert on the G5 Flex. Person and
-    glass-break labels push a CRITICAL alert to both iPhones only when nobody is home
-    (zone.home = 0). Smoke/fire alarm sounds always push critical. Triggers on MQTT
-    frigate/reviews so it does not depend on integration entities.
+  description: Frigate (NAS) review item with severity alert on the G5 Flex. Person
+    and glass-break labels push a CRITICAL alert to both iPhones only when nobody
+    is home (zone.home = 0). Smoke/fire alarm sounds always push critical. Triggers
+    on MQTT frigate/reviews so it does not depend on integration entities.
   triggers:
   - trigger: mqtt
     topic: frigate/reviews
@@ -731,51 +609,47 @@
     payload: new
   conditions:
   - condition: template
-    value_template: "{{ trigger.payload_json.after.severity == 'alert' }}"
+    value_template: '{{ trigger.payload_json.after.severity == ''alert'' }}'
   - condition: template
-    value_template: >-
-      {{ is_state('zone.home', '0')
-         or (trigger.payload_json.after.data.audio | default([])
-             | select('in', ['smoke_detector', 'fire_alarm']) | list | count > 0) }}
+    value_template: "{{ is_state('zone.home', '0')\n   or (trigger.payload_json.after.data.audio
+      | default([])\n       | select('in', ['smoke_detector', 'fire_alarm']) | list
+      | count > 0) }}"
   actions:
   - variables:
       review: '{{ trigger.payload_json.after }}'
       det: '{{ review.data.detections[0] }}'
-      labels: '{{ (review.data.objects | default([])) + (review.data.audio | default([])) }}'
-      what: >-
-        {% set names = {'person': 'osoba', 'glass': 'szkło', 'shatter': 'tłuczone szkło',
-           'smash': 'tłuczenie', 'breaking': 'tłuczenie', 'smoke_detector': 'czujnik dymu',
-           'fire_alarm': 'alarm pożarowy'} %}
-        {% set ns = namespace(o=[]) %}
-        {% for l in labels %}{% set ns.o = ns.o + [names.get(l, l)] %}{% endfor %}
-        {{ ns.o | unique | join(', ') }}
-      payload: >-
-        {% set p = {'url': '/api/frigate/notifications/' ~ det ~ '/' ~ review.camera ~ '/clip.mp4',
-                    'group': 'frigate-' ~ review.camera,
-                    'push': {'sound': {'name': 'default', 'critical': 1, 'volume': 1.0}}} %}
-        {% if 'person' in labels %}
-          {{ dict(p, image='/api/frigate/notifications/' ~ det ~ '/snapshot.jpg') }}
-        {% else %}
-          {{ dict(p, entity_id='camera.g5_flex') }}
-        {% endif %}
+      labels: '{{ (review.data.objects | default([])) + (review.data.audio | default([]))
+        }}'
+      what: "{% set names = {'person': 'osoba', 'glass': 'szkło', 'shatter': 'tłuczone
+        szkło',\n   'smash': 'tłuczenie', 'breaking': 'tłuczenie', 'smoke_detector':
+        'czujnik dymu',\n   'fire_alarm': 'alarm pożarowy'} %}\n{% set ns = namespace(o=[])
+        %} {% for l in labels %}{% set ns.o = ns.o + [names.get(l, l)] %}{% endfor
+        %} {{ ns.o | unique | join(', ') }}"
+      payload: "{% set p = {'url': '/api/frigate/notifications/' ~ det ~ '/' ~ review.camera
+        ~ '/clip.mp4',\n            'group': 'frigate-' ~ review.camera,\n            'push':
+        {'sound': {'name': 'default', 'critical': 1, 'volume': 1.0}}} %}\n{% if 'person'
+        in labels %}\n  {{ dict(p, image='/api/frigate/notifications/' ~ det ~ '/snapshot.jpg')
+        }}\n{% else %}\n  {{ dict(p, entity_id='camera.g5_flex') }}\n{% endif %}"
   - action: notify.mobile_app_iphone_mateusz
     data:
-      title: "🚨 Kamera – {{ what }}"
-      message: "{{ review.camera | replace('_', ' ') }} o {{ now().strftime('%H:%M') }}"
+      title: "\U0001F6A8 Kamera – {{ what }}"
+      message: '{{ review.camera | replace(''_'', '' '') }} o {{ now().strftime(''%H:%M'')
+        }}'
       data: '{{ payload }}'
   - action: notify.mobile_app_iphone_kinga
     data:
-      title: "🚨 Kamera – {{ what }}"
-      message: "{{ review.camera | replace('_', ' ') }} o {{ now().strftime('%H:%M') }}"
+      title: "\U0001F6A8 Kamera – {{ what }}"
+      message: '{{ review.camera | replace(''_'', '' '') }} o {{ now().strftime(''%H:%M'')
+        }}'
       data: '{{ payload }}'
   - delay: 00:01:00
   mode: single
   max_exceeded: silent
 - id: frigate_motion_away
   alias: Kamera – ruch pod nieobecność (bez robota Dreame)
-  description: Frigate motion on the G5 Flex while nobody is home -> CRITICAL push with
-    the live camera to both iPhones. Suppressed while the Dreame X40 is out of its dock
-    and for 5 min after it last changed state. 10 min cooldown.
+  description: Frigate motion on the G5 Flex while nobody is home -> CRITICAL push
+    with the live camera to both iPhones. Suppressed while the Dreame X40 is out of
+    its dock and for 5 min after it last changed state. 10 min cooldown.
   triggers:
   - trigger: state
     entity_id: binary_sensor.g5_flex_motion
@@ -785,9 +659,9 @@
     entity_id: zone.home
     state: '0'
   - condition: template
-    value_template: >-
-      {{ states('vacuum.x40_ultra') in ['docked', 'idle', 'unavailable', 'unknown']
-         and (now() - states.vacuum.x40_ultra.last_changed).total_seconds() > 300 }}
+    value_template: "{{ states('vacuum.x40_ultra') in ['docked', 'idle', 'unavailable',
+      'unknown']\n   and (now() - states.vacuum.x40_ultra.last_changed).total_seconds()
+      > 300 }}"
   actions:
   - variables:
       payload:
@@ -800,24 +674,24 @@
             volume: 1.0
   - action: notify.mobile_app_iphone_mateusz
     data:
-      title: "🚨 Kamera – ruch w domu"
-      message: "Nikogo nie ma w domu – ruch o {{ now().strftime('%H:%M') }}"
+      title: "\U0001F6A8 Kamera – ruch w domu"
+      message: Nikogo nie ma w domu – ruch o {{ now().strftime('%H:%M') }}
       data: '{{ payload }}'
   - action: notify.mobile_app_iphone_kinga
     data:
-      title: "🚨 Kamera – ruch w domu"
-      message: "Nikogo nie ma w domu – ruch o {{ now().strftime('%H:%M') }}"
+      title: "\U0001F6A8 Kamera – ruch w domu"
+      message: Nikogo nie ma w domu – ruch o {{ now().strftime('%H:%M') }}
       data: '{{ payload }}'
   - delay: 00:10:00
   mode: single
   max_exceeded: silent
 - id: frigate_privacy_home
   alias: Kamera – prywatność gdy ktoś w domu (nagrywanie + detekcja off)
-  description: Indoor G5 Flex. Recordings and object detection ON only when
-    zone.home is exactly 0 (nobody home); any other state, including unknown/unavailable,
-    -> OFF (fail closed for privacy). Audio detection (smoke/fire) stays on.
-    Frigate switch changes are runtime-only, so this also re-applies after Frigate or
-    HA restarts (config default is ON).
+  description: Indoor G5 Flex. Recordings and object detection ON only when zone.home
+    is exactly 0 (nobody home); any other state, including unknown/unavailable, ->
+    OFF (fail closed for privacy). Audio detection (smoke/fire) stays on. Frigate
+    switch changes are runtime-only, so this also re-applies after Frigate or HA restarts
+    (config default is ON).
   triggers:
   - trigger: state
     entity_id: zone.home
@@ -867,9 +741,79 @@
   actions:
   - action: notify.mobile_app_iphone_mateusz
     data:
-      title: "⚠️ Kamera – brak obrazu"
-      message: "Frigate nie dostaje obrazu z G5 Flex ({{ states('sensor.g5_flex_camera_fps_frigate') }}) od {{ now().strftime('%H:%M') }}. Nikogo nie ma w domu."
+      title: ⚠️ Kamera – brak obrazu
+      message: Frigate nie dostaje obrazu z G5 Flex ({{ states('sensor.g5_flex_camera_fps_frigate')
+        }}) od {{ now().strftime('%H:%M') }}. Nikogo nie ma w domu.
       data:
         push:
           interruption-level: time-sensitive
   mode: single
+- id: heating_apply_targets
+  alias: Heating – apply room targets to Better Thermostat
+  description: Engine step 2 (ha/heating-design.md). Sends sensor.heat_target_<room>
+    to climate.<room>_heating when a room's target changes (block boundary), on heat_mode
+    change and on HA start. Never touches the raw W600 entities. A manual change in
+    Apple Home/HA holds until that room's next target change.
+  triggers:
+  - trigger: state
+    entity_id: sensor.heat_target_living_room
+    id: living_room
+  - trigger: state
+    entity_id: sensor.heat_target_bedroom
+    id: bedroom
+  - trigger: state
+    entity_id: sensor.heat_target_bathroom
+    id: bathroom
+  - trigger: state
+    entity_id: input_select.heat_mode
+    id: all
+  - trigger: homeassistant
+    event: start
+    id: all
+  conditions: []
+  actions:
+  - variables:
+      rooms: '{{ [''living_room'',''bedroom'',''bathroom''] if trigger.id == ''all''
+        else [trigger.id] }}'
+      mode: '{{ states(''input_select.heat_mode'') }}'
+  - repeat:
+      for_each: '{{ rooms }}'
+      sequence:
+      - variables:
+          bt: climate.{{ repeat.item }}_heating
+          target: '{{ states(''sensor.heat_target_'' ~ repeat.item) | float(0) }}'
+      - choose:
+        - conditions:
+          - condition: template
+            value_template: '{{ mode == ''off'' }}'
+          sequence:
+          - action: climate.set_hvac_mode
+            target:
+              entity_id: '{{ bt }}'
+            data:
+              hvac_mode: 'off'
+        - conditions:
+          - condition: template
+            value_template: '{{ target >= 5 }}'
+          sequence:
+          - if:
+            - condition: template
+              value_template: '{{ not is_state(bt, ''heat'') }}'
+            then:
+            - action: climate.set_hvac_mode
+              target:
+                entity_id: '{{ bt }}'
+              data:
+                hvac_mode: heat
+          - if:
+            - condition: template
+              value_template: '{{ (state_attr(bt,''temperature'') | float(0) - target)
+                | abs >= 0.5 }}'
+            then:
+            - action: climate.set_temperature
+              target:
+                entity_id: '{{ bt }}'
+              data:
+                temperature: '{{ target }}'
+  mode: queued
+  max: 10

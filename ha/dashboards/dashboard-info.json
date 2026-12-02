@@ -611,6 +611,127 @@
           "cards": [
             {
               "type": "heading",
+              "heading": "Heating schedule",
+              "icon": "mdi:radiator"
+            },
+            {
+              "type": "entities",
+              "show_header_toggle": false,
+              "state_color": true,
+              "entities": [
+                {
+                  "entity": "input_select.heat_mode",
+                  "name": "Mode"
+                },
+                {
+                  "type": "section",
+                  "label": "Living room"
+                },
+                {
+                  "entity": "sensor.heat_target_living_room",
+                  "name": "Target now"
+                },
+                {
+                  "entity": "climate.living_room_heating",
+                  "name": "Better Thermostat"
+                },
+                {
+                  "entity": "input_number.heat_living_room_comfort",
+                  "name": "Comfort °C"
+                },
+                {
+                  "entity": "input_number.heat_living_room_setback",
+                  "name": "Setback °C"
+                },
+                {
+                  "entity": "input_datetime.heat_living_room_comfort_start",
+                  "name": "Comfort from"
+                },
+                {
+                  "entity": "input_datetime.heat_living_room_comfort_end",
+                  "name": "Comfort until"
+                },
+                {
+                  "type": "section",
+                  "label": "Bedroom (warm at night)"
+                },
+                {
+                  "entity": "sensor.heat_target_bedroom",
+                  "name": "Target now"
+                },
+                {
+                  "entity": "climate.bedroom_heating",
+                  "name": "Better Thermostat"
+                },
+                {
+                  "entity": "input_number.heat_bedroom_comfort",
+                  "name": "Comfort °C"
+                },
+                {
+                  "entity": "input_number.heat_bedroom_setback",
+                  "name": "Setback °C"
+                },
+                {
+                  "entity": "input_datetime.heat_bedroom_comfort_start",
+                  "name": "Comfort from"
+                },
+                {
+                  "entity": "input_datetime.heat_bedroom_comfort_end",
+                  "name": "Comfort until"
+                },
+                {
+                  "type": "section",
+                  "label": "Bathroom"
+                },
+                {
+                  "entity": "sensor.heat_target_bathroom",
+                  "name": "Target now"
+                },
+                {
+                  "entity": "climate.bathroom_heating",
+                  "name": "Better Thermostat"
+                },
+                {
+                  "entity": "input_number.heat_bathroom_comfort",
+                  "name": "Comfort °C"
+                },
+                {
+                  "entity": "input_number.heat_bathroom_setback",
+                  "name": "Setback °C"
+                },
+                {
+                  "entity": "input_datetime.heat_bathroom_comfort_start",
+                  "name": "Comfort from"
+                },
+                {
+                  "entity": "input_datetime.heat_bathroom_comfort_end",
+                  "name": "Comfort until"
+                },
+                {
+                  "type": "section",
+                  "label": "Away"
+                },
+                {
+                  "entity": "input_number.heat_away_short_delta",
+                  "name": "Short away −°C"
+                },
+                {
+                  "entity": "input_number.heat_away",
+                  "name": "Away °C"
+                },
+                {
+                  "entity": "input_number.heat_vacation",
+                  "name": "Vacation °C"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "grid",
+          "cards": [
+            {
+              "type": "heading",
               "heading": "Living Room",
               "icon": "mdi:thermometer"
             },
