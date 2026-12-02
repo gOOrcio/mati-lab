@@ -418,3 +418,10 @@ classed a family visit in Wola Gołkowska (~25 km, near Piaseczno) as "out of to
 - `mateusz_leaves_office_off` needs 2 min away and a real state (not `unknown`/`unavailable`).
 - Startup `'value_json' is undefined` template errors at 12:44 on 2026-12-02 came from the plug rename (old retained
   Z2M topics cleared with empty payloads). One-off.
+
+## Toilet cleanup (2026-12-03)
+
+The toilet Hue bulb was removed. The empty Hue room "Toilet" left `light.toilet_toilet` unavailable, which showed up in
+the 18:00 digest. Removed from `security_alarm_response` (lights + restore snapshot) and the dashboard; its two entities
+are disabled and the `toilet` HA area is deleted. HA can't delete Hue devices: **delete the empty "Toilet" room in the
+Hue app** and the device disappears from HA by itself.
