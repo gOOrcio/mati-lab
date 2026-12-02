@@ -65,7 +65,8 @@
   description: Active from 23:00 until 1 h before sunrise. Turns bathroom + kitchen
     on at 1 % if off, unless that light was switched off manually (no HA parent context)
     in the last 30 min – a manual off wins. Switches off 20 min after the last bedroom
-    motion, only lights still at night-light level (<= 4/255).
+    motion, only lights still at night-light level (<= 4/255). Only when someone is
+    home (not for the Dreame / an empty flat).
   triggers:
   - trigger: state
     entity_id: binary_sensor.bedroom_czujnik_sypialnia_motion
@@ -78,6 +79,9 @@
     - condition: sun
       before: sunrise
       before_offset: -01:00:00
+  - condition: numeric_state
+    entity_id: zone.home
+    above: 0
   actions:
   - repeat:
       for_each:
@@ -186,10 +190,16 @@
   mode: single
 - id: mateusz_leaves_office_off
   alias: 'Presence – Mateusz leaves: Matt''s Office AC + lights off'
+  description: 'Ignores GPS/app glitches: needs 2 min away and a real state (not unknown/unavailable).'
   triggers:
   - trigger: state
     entity_id: person.mateusz_goral
     from: home
+    for: 00:02:00
+  conditions:
+  - condition: template
+    value_template: '{{ states(''person.mateusz_goral'') not in [''home'',''unknown'',''unavailable'']
+      }}'
   actions:
   - action: climate.set_hvac_mode
     target:
@@ -204,10 +214,15 @@
   mode: single
 - id: hallway_motion_light
   alias: 'Hallway – motion: bulb 100 % for 3 min'
+  description: Only when someone is home (not for the Dreame / an empty flat).
   triggers:
   - trigger: state
     entity_id: binary_sensor.przedpokoj_czujnik_przedpokoj_motion
     to: 'on'
+  conditions:
+  - condition: numeric_state
+    entity_id: zone.home
+    above: 0
   actions:
   - action: light.turn_on
     target:
@@ -497,8 +512,10 @@
 - id: movie_mode
   alias: 'Living Room – movie mode: TV on after dark dims Lampa + kitchen to 20 %,
     TV off restores'
-  description: Only dims lights that are already on; restores the snapshot taken when
-    the TV came on.
+  description: Only dims lights that are already on; on TV off restores the snapshot
+    – but only if this TV session actually dimmed something (input_boolean.movie_mode_dimmed)
+    and someone is home, so 'everyone left → TV off' or a daytime TV session never
+    re-lights an old scene.
   triggers:
   - trigger: state
     entity_id: media_player.lg_webos_tv_oled65c12la
@@ -538,21 +555,44 @@
               data:
                 brightness_pct: 20
                 transition: 3
+      - if:
+        - condition: template
+          value_template: '{{ is_state(''light.salon_lampa'',''on'') or is_state(''light.kitchen_lights'',''on'')
+            }}'
+        then:
+        - action: input_boolean.turn_on
+          target:
+            entity_id: input_boolean.movie_mode_dimmed
     - conditions:
       - condition: trigger
         id: 'off'
-      - condition: template
-        value_template: '{{ states(''scene.before_movie'') not in [''unknown'', ''unavailable'']
-          }}'
+      - condition: state
+        entity_id: input_boolean.movie_mode_dimmed
+        state: 'on'
+      - condition: numeric_state
+        entity_id: zone.home
+        above: 0
       sequence:
       - action: scene.turn_on
         target:
           entity_id: scene.before_movie
         data:
           transition: 3
+      - action: input_boolean.turn_off
+        target:
+          entity_id: input_boolean.movie_mode_dimmed
+  - if:
+    - condition: trigger
+      id: 'off'
+    then:
+    - action: input_boolean.turn_off
+      target:
+        entity_id: input_boolean.movie_mode_dimmed
   mode: restart
 - id: safety_off_2am
   alias: 'Night – 02:00 safety off: Govee bars/backlight + Office and Salon AC'
+  description: Also clears the heating AC-boost flags, since it switches the Salon
+    AC off.
   triggers:
   - trigger: time
     at: 02:00:00
@@ -570,6 +610,11 @@
       - climate.salon
     data:
       hvac_mode: 'off'
+  - action: input_boolean.turn_off
+    target:
+      entity_id:
+      - input_boolean.heat_living_room_ac_boost
+      - input_boolean.heat_bedroom_ac_boost
   mode: single
 - id: maintenance_daily_check
   alias: Maintenance – daily 18:00 digest (batteries, filters, brushes, offline devices)
@@ -616,9 +661,10 @@
       %}{% endif %}\n  {% endif %}\n{% endfor %}\n{% for n in ns2.d %}{% set ns.l
       = ns.l + [n ~ ': offline'] %}{% endfor %}\n{{ ns.l }}"
 - id: waste_reminder
-  alias: Waste – 19:00 reminder the evening before pickup (whoever is home)
+  alias: Waste – 19:00 reminder the evening before pickup (whoever is in town)
   description: Calendar all-day events start at 00:00; -5 h offset = 19:00 the day
-    before. Sent passive, only to people who are home (nobody home = no reminder).
+    before. Sent passive, to people at home or in zone Warszawa (nobody in town =
+    no reminder).
   triggers:
   - trigger: calendar
     event: start
@@ -634,7 +680,7 @@
       sequence:
       - if:
         - condition: template
-          value_template: '{{ is_state(repeat.item.p,''home'') }}'
+          value_template: '{{ states(repeat.item.p) in [''home'',''Warszawa''] }}'
         then:
         - action: '{{ repeat.item.n }}'
           data:
@@ -778,7 +824,8 @@
   description: Frigate gets no frames from the G5 Flex (fps < 1 for 2 min, or the
     MQTT stats sensor unavailable for 3 min = Frigate/MQTT down) while nobody is home
     -> time-sensitive push to Mateusz only. Covers an unplugged camera, Protect relay
-    or NAS failure.
+    or NAS failure. Not while Alarmo is armed – security_camera_offline_armed sends
+    the critical alert then.
   triggers:
   - trigger: numeric_state
     entity_id: sensor.g5_flex_camera_fps_frigate
@@ -792,6 +839,15 @@
   - condition: state
     entity_id: zone.home
     state: '0'
+  - condition: not
+    conditions:
+    - condition: state
+      entity_id: alarm_control_panel.alarmo
+      state:
+      - armed_away
+      - armed_vacation
+      - pending
+      - triggered
   actions:
   - action: notify.mobile_app_iphone_mateusz
     data:
@@ -874,10 +930,12 @@
 - id: heating_presence_mode
   alias: Heating – presence tiers (away short / away / vacation, pre-heat when heading
     home)
-  description: Engine step 4. Nobody home 30 min → away_short (−delta), 3 h → away
+  description: 'Engine step 4. Nobody home 30 min → away_short (−delta), 3 h → away
     (18), 36 h → vacation (14). Back to auto when someone is heading home within 12
     km (Proximity), when someone arrives, or 3 h before input_datetime.heat_return_at.
-    Never overrides mode 'off'.
+    Never overrides mode ''off''. Also: everyone out of town (outside zone Warszawa)
+    for 12 h → vacation; someone entering the Warszawa zone from outside → back to
+    auto (earlier pre-heat after trips).'
   triggers:
   - trigger: numeric_state
     entity_id: zone.home
@@ -914,6 +972,18 @@
     at:
       entity_id: input_datetime.heat_return_at
       offset: -03:00:00
+    id: home
+  - trigger: state
+    entity_id: binary_sensor.everyone_out_of_town
+    to: 'on'
+    for: '12:00:00'
+    id: vacation
+  - trigger: state
+    entity_id:
+    - person.mateusz_goral
+    - person.kinga_grabowska
+    from: not_home
+    to: Warszawa
     id: home
   conditions:
   - condition: not
@@ -1305,7 +1375,8 @@
   description: Nobody home 5 min → armed_away; 36 h → armed_vacation. Disarm when
     someone arrives (zone.home > 0) or is within 500 m heading home (arrival grace,
     beats the 45 s hallway entry delay). Also handles the 'Disarm' button on alarm
-    pushes (action ALARMO_DISARM). No code (Apple Home + HA app).
+    pushes (action ALARMO_DISARM). No code (Apple Home + HA app). Also armed_vacation
+    after everyone has been out of town (outside zone Warszawa) for 12 h.
   triggers:
   - trigger: numeric_state
     entity_id: zone.home
@@ -1338,6 +1409,11 @@
     event_data:
       action: ALARMO_DISARM
     id: disarm
+  - trigger: state
+    entity_id: binary_sensor.everyone_out_of_town
+    to: 'on'
+    for: '12:00:00'
+    id: vacation
   conditions: []
   actions:
   - choose:
@@ -1966,19 +2042,19 @@
           interruption-level: time-sensitive
   mode: queued
 - id: dreame_away_guard
-  alias: Dreame – don't clean while nobody is home (stops app schedules)
-  description: The 03:00 (vacuum/CleanGenius) and 11:00 (Master Bedroom) schedules
-    live in the Dreame app. If the robot starts while zone.home = 0 and HA didn't
-    start it (input_boolean.dreame_ha_run off), send it back to the dock. Passive
-    note to Mateusz.
+  alias: Dreame – don't clean while out of town / vacation (blocks app starts)
+  description: If the robot starts while everyone has been out of town > 1 h or Alarmo
+    is armed_vacation, and HA didn't start it (input_boolean.dreame_ha_run off), send
+    it back to the dock. Starts while you are out in town are allowed.
   triggers:
   - trigger: state
     entity_id: vacuum.x40_ultra
     to: cleaning
   conditions:
-  - condition: numeric_state
-    entity_id: zone.home
-    below: 1
+  - condition: template
+    value_template: '{{ is_state(''alarm_control_panel.alarmo'',''armed_vacation'')
+      or is_state(''binary_sensor.everyone_out_of_town'',''on'') and (now() - states.binary_sensor.everyone_out_of_town.last_changed).total_seconds()
+      > 3600 }}'
   - condition: state
     entity_id: input_boolean.dreame_ha_run
     state: 'off'
@@ -1989,7 +2065,7 @@
   - action: notify.mobile_app_iphone_mateusz
     data:
       title: "\U0001F916 Dreame"
-      message: Scheduled clean skipped – nobody home.
+      message: Clean stopped – you are out of town.
       data:
         push:
           interruption-level: passive

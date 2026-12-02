@@ -388,3 +388,33 @@ It only catches windows opened shortly before leaving; contact sensors would fix
     motion while it is on (+1 min), because a lamp switching in the camera's view looks like motion.
 - Homebridge is decommissioned (followup HA.6 lists the owner steps left). The pulled Homebridge SD (rollback R1) is
   no longer a fallback; the HA restore path is in `nas/disaster-rebuild.md`.
+
+## Out of town (zone Warszawa) + automation audit fixes (2026-12-03)
+
+- **Zone `zone.warszawa`**: centred on home, radius 20 km, not passive. A person in it shows state `Warszawa`
+  (home still wins inside the home zone).
+- **`binary_sensor.everyone_out_of_town`** (template helper): both persons in a state other than `home`, `Warszawa`,
+  `unknown` or `unavailable`. A GPS glitch never counts as out of town.
+
+**Uses of "out of town"**
+- **Dreame** (`script.dreame_clean`, `dreame_away_guard`): cleaning is skipped or stopped **only** when everyone has
+  been out of town for > 1 h, or Alarmo is `armed_vacation`. Cleaning while you are out in town works, including the
+  11:00 bedroom clean and remote starts from the app.
+- **Heating** `heating_presence_mode`: vacation after **12 h out of town** (or still 36 h nobody home). Entering
+  the Warszawa zone from outside → back to auto (earlier pre-heat after trips).
+- **Alarm** `security_arm_disarm`: `armed_vacation` after 12 h out of town (or 36 h), so presence simulation runs
+  from the first evening of a trip.
+- **Waste reminder**: goes to whoever is home or in the Warszawa zone.
+
+**Audit fixes**
+- `movie_mode` restores the pre-movie scene only if that TV session actually dimmed something
+  (`input_boolean.movie_mode_dimmed`) and someone is home. Previously "everyone left → TV off" re-lit the lamp and
+  kitchen in an empty flat, and a daytime TV session could restore a stale scene.
+- `safety_off_2am` also clears the AC-boost flags (it switches the Salon AC off).
+- `frigate_camera_offline_away` stays quiet while Alarmo is armed; `security_camera_offline_armed` sends the critical
+  alert then.
+- `hallway_motion_light` and `night_path_light_bedroom_motion` require someone home (no lights for the Dreame or an
+  empty flat).
+- `mateusz_leaves_office_off` needs 2 min away and a real state (not `unknown`/`unavailable`).
+- Startup `'value_json' is undefined` template errors at 12:44 on 2026-12-02 came from the plug rename (old retained
+  Z2M topics cleared with empty payloads). One-off.
