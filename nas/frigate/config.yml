@@ -67,6 +67,16 @@ cameras:
     detect:
       enabled: true
       fps: 5
+    # Mounted 2026-12-02 high in the living-room corner: sofa, hallway door (back),
+    # kitchen (right). Relative coordinates (0-1) on the 1280x720 detect frame.
+    motion:
+      mask:
+        curtains:
+          friendly_name: Balcony curtains / window (sway, sunlight)
+          coordinates: "0,0,0.16,0,0.19,0.5,0.27,1,0,1"
+        tv:
+          friendly_name: TV screen edge (bottom right)
+          coordinates: "0.84,1,0.89,0.83,0.95,0.68,1,0.6,1,1"
     # Indoor camera: people only (the Dreame robot is not a COCO class).
     objects:
       track: [person]
@@ -96,6 +106,7 @@ objects:
     person:
       min_score: 0.5
       threshold: 0.7
+      min_area: 3000             # px on the 1280x720 detect frame; a person at the hallway door is ~12000
 
 # Recording + detection are toggled off by HA while anyone is home (privacy,
 # automation frigate_privacy_home); these defaults apply after a restart until HA

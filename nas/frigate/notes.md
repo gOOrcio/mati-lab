@@ -75,6 +75,16 @@ on the Radeon at about 1 % GPU.
 
 ## Detection scope (indoor camera)
 
+- **Placement (2026-12-02):** high in the living-room corner, looking at the sofa, the hallway
+  door at the back and the kitchen on the right. Balcony window and curtains on the left; TV
+  bottom right.
+- **Motion masks:** `curtains` (left edge: sway, sunlight) and `tv` (bottom-right screen edge).
+  Relative coordinates on the 1280×720 detect frame; check them against
+  `/api/g5_flex/latest.jpg` if the camera is ever moved.
+- `person` `min_area: 3000` px. A person at the hallway door is about 12k px; this filters toys and pictures.
+- Audio: room ambient is about −62 to −65 dBFS. Thresholds stay at the defaults (`min_volume`
+  500) until real events show false positives or misses.
+
 - Objects: `person` only. The Dreame robot isn't a COCO class, so it never becomes an object;
   it only makes *motion*, which HA filters out (below).
 - Audio (camera mic): `glass`, `shatter`, `smash`, `breaking` (glass break), `smoke_detector`,
