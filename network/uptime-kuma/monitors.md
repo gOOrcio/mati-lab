@@ -108,6 +108,7 @@ and in `/root/.backup-env` on the NAS as `KUMA_URL_*`.
 | vaultwarden-dump | 86400 | `KUMA_URL_VAULTWARDEN_DUMP`, from `vaultwarden-backup.sh` (NAS cron 60, 03:45 UTC). Added 2026-10-30 |
 | backup-budget | 90000 | `KUMA_URL_BUDGET_BACKUP`, from `budget-backup.sh` (NAS cron 181, 04:30). Added 2026-11-10 |
 | budget-export | 3600 | `KUMA_PUSH_URL` in `/mnt/fast/databases/budget/secrets/kuma.env`; pushed by budget-worker after every export (every 30 min). Added 2026-11-10 |
+| frigate-camera-feed | 180 | Pushed every minute by HA automation `frigate_feed_heartbeat` while Frigate gets frames from the G5 Flex (URL in HA `secrets.yaml` `kuma_push_frigate_feed`). Added 2026-12-02 |
 | backup-gitea-pgdump | 90000 | |
 | backup-homebridge-dump | 604800 | `KUMA_URL_HOMEBRIDGE` — **paused 2026-12-01** with NAS cron 21 (Homebridge gone); delete in HA Phase 9 |
 | backup-litellm-pgdump | 90000 | |

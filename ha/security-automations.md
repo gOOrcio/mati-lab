@@ -1,7 +1,10 @@
 # Security automations: audit and proposal
 
-Status: **proposal only (2026-12-01)**. Nothing here is built yet, except where it says so. The Frigate
-camera and audio work belongs to the parallel HA.15 effort (`nas/frigate/`), and this document builds on it.
+Status: **proposal (2026-12-01), Frigate layer built (2026-12-02).** The alarm state (Alarmo) and
+everything outside the camera is still a proposal. The camera side (HA.15, `nas/frigate/notes.md`)
+is live: away-mode critical alerts keyed on `zone.home`, privacy mode, camera-offline alert and a Kuma
+heartbeat. Section 1 "What is already built" lists it; when Alarmo lands, those automations switch
+their `zone.home` condition to the alarm state rather than being rebuilt.
 
 Goal: **critical** notifications, which break through Do Not Disturb and silent mode, when
 **everybody is away** and something suggests an intruder. That means breaking glass, a person,
@@ -17,11 +20,11 @@ of safety alerts and tamper alerts.
 | Signal | Entity | Notes |
 |---|---|---|
 | **Person on camera** | `binary_sensor.g5_flex_person_occupancy`, MQTT `frigate/reviews` | Indoor G5 Flex, Frigate on the NAS, `track: [person]`. The Dreame is not a COCO class, so the robot never matches. |
-| **Glass / shatter / smash / breaking / yell** | Frigate audio events (`frigate/events`, label = audio label) | `audio.listen` is configured, but `audio.enabled: false` globally with a per-camera opt-in. The G5 Flex mic only hears its own room and maybe the hallway. |
+| **Glass / shatter / smash / breaking / yell** | Frigate audio → review item (`frigate/reviews`, labels in `after.data.audio`) | **Enabled on the camera** (global `audio.enabled: false` is just the opt-in default). glass/shatter/smash/breaking are review **alerts**; `yell` is a detection only. The G5 Flex mic only hears the living room, kitchen and maybe the hallway. Ambient about −62 to −65 dBFS. |
 | **Smoke alarm / fire alarm sound** | Frigate audio | Picks up an existing standalone smoke detector beeping, if it is within earshot of the camera. |
 | **Motion: hallway** | `binary_sensor.przedpokoj_przedpokoj_motion` (Hue). A second hallway motion entity is `binary_sensor.przedpokoj_czujnik_przedpokoj_motion` | Also reports illuminance. **The Dreame triggers it.** |
 | **Motion: bedroom** | `binary_sensor.bedroom_czujnik_sypialnia_motion` (Hue) | **The Dreame triggers it.** |
-| **Raw camera motion** | `binary_sensor.g5_flex_motion` | Pixel motion, so it reacts to light changes and the robot. **Don't alert on it**; use it only as corroboration. |
+| **Raw camera motion** | `binary_sensor.g5_flex_motion` | Pixel motion, so it reacts to light changes and the robot. Masks cover the balcony curtains and the TV. The user asked for motion alerts when away, so `frigate_motion_away` alerts on it **with the Dreame exclusion** (below); with Alarmo, prefer it as corroboration. |
 | **Physical interaction** | `event.*` for 7 Hue buttons and dimmers (hallway, corridor ×2, kitchen, Lampa, office); manual light changes; `media_player.*` (LG TV, Apple TV, JBL) turning on | Nobody presses a light switch or turns on the TV in an empty flat. These are strong, cheap signals with **no false positives from the robot**. |
 | **Window open (heuristic)** | `binary_sensor.*_thermostat_window_open` ×4 (Aqara W600, detected by a temperature drop) | Unreliable until the Zigbee routers are in (HA.1). |
 | **Sudden temperature drop** | `sensor.{living_room,bedroom,bathroom}_sensor_temperature` (Aqara T1) | In winter, a broken or opened window shows up as a fall of more than about 1.5 °C in 10 minutes. This is a derived signal with no extra hardware. |
@@ -35,9 +38,10 @@ of safety alerts and tamper alerts.
 
 ### Channels
 
-- `notify.mobile_app_iphone_mateusz` and `notify.mobile_app_iphone_kinga`. iOS supports
-  `interruption-level: critical`, but **only after "Critical Alerts" is allowed** for the HA app
-  (iPhone → Settings → Notifications → Home Assistant → Critical Alerts). Do this on both phones.
+- `notify.mobile_app_iphone_mateusz` and `notify.mobile_app_iphone_kinga`. **Critical Alerts are
+  allowed on both phones (2026-12-01)**; a critical test push with the live camera was verified on
+  Mateusz's phone. Payload used: `push: {sound: {name: default, critical: 1, volume: 1.0}}`.
+  **Test pushes go to Mateusz only**, never Kinga.
 - Independent channels that already exist in the homelab are **ntfy** on the Pi and **Hermes**
   (Telegram bot). Either works as a second path if Apple push or the HA app is broken.
 - Apple Home (the HASS Bridge) has its own Security System tile and critical alerts for an
@@ -49,7 +53,9 @@ of safety alerts and tamper alerts.
   and storm) and IMGW.
 - `binary_sensor.raspberry_pi_power_status` (Pi power supply),
   `binary_sensor.zigbee2mqtt_bridge_connection_state`, and Frigate `sensor.frigate_status`.
-  Camera FPS gives camera-offline detection.
+  Camera FPS: `sensor.g5_flex_camera_fps_frigate` (an MQTT sensor on `frigate/stats`, goes
+  unavailable when Frigate stops publishing). The integration's own `sensor.g5_flex_camera_fps` is
+  **disabled** by default; don't build on it.
 - Errors and warnings from the Daikin units, the thermostat valves and the Dreame.
 
 ### Gaps (hardware we don't have)
@@ -60,12 +66,28 @@ of safety alerts and tamper alerts.
 - **No siren.** The Aqara hub is gone, so nothing in the flat makes a sound.
 - No alarm state: nothing records whether the flat is "armed".
 
-### Existing automation that overlaps
+### What is already built (Frigate layer, 2026-12-02)
 
-`automation.kamera_powiadomienie_o_alercie_frigate_both_phones` (the HA.15 work) sends every
-Frigate alert to both phones as `time-sensitive`, **whether or not anyone is home**. Once the alarm
-state below exists, it should split: **critical** when armed away, and quiet or digest-only when
-someone is home, since the camera sees you walking around your own flat.
+"Away" is `zone.home` = `0` everywhere below. All of these are in `ha/config/automations.yaml`.
+
+| Automation | Does | Maps to |
+|---|---|---|
+| `frigate_alert_notify` | Frigate review `severity: alert`: person or glass-break → **critical** to both phones when away (person: snapshot; audio: live camera; tap opens the clip). smoke/fire audio → critical **always**. 1 min cooldown | I1, I2, S1 |
+| `frigate_motion_away` | Camera motion while away → critical to both phones, unless the Dreame is out of the dock or changed state within 5 min. 10 min cooldown | I3-like, camera only |
+| `frigate_privacy_home` | Recording + object detection **off whenever anyone is home**, on only when `zone.home` is exactly `0` (fails closed). Audio stays on | privacy |
+| `frigate_camera_offline_away` | fps < 1 for 2 min or the sensor unavailable for 3 min while away → time-sensitive push to Mateusz | T1 (not critical yet) |
+| `frigate_feed_heartbeat` | Pushes to Uptime Kuma `frigate-camera-feed` every minute while fps ≥ 1 (24/7 feed monitoring outside HA) | T1 backstop |
+
+Consequences for the Alarmo work:
+- **Alerts need recording.** Frigate creates review items only while recording is on, and privacy
+  mode turns it off whenever someone is home. So an `armed_night` camera or glass alert (S5) only
+  works if the privacy automation is changed to keep recording on in that mode.
+- Swap the `zone.home` conditions for `alarm_control_panel.alarmo` states. Use `armed_away` /
+  `armed_vacation` for I1–I3 and privacy-off; keep smoke/fire unconditional.
+- The response script (section 3) should **reuse** the payload shape above. Frigate notification
+  media goes through the integration proxy (`/api/frigate/notifications/<id>/snapshot.jpg`,
+  `…/<camera>/clip.mp4`).
+- Walk test 2026-12-02: person 0.90–0.93, review alert reached HA over MQTT within 1 s.
 
 ---
 
@@ -144,8 +166,9 @@ Frigate "person".
 3. **Deterrence:** all lights to 100 %, the TV backlight and Govee bars red, a TTS message or alarm
    sound on the JBL bar at volume 60 %, and the blinds **up** in daytime so the flat can be seen
    from outside. Optional: a real siren once one exists.
-4. **Evidence:** force Frigate recording to continuous for 30 min
-   (`switch.g5_flex_recordings` is already on; also extend retention on the event).
+4. **Evidence:** force Frigate recording to continuous for 30 min. `switch.g5_flex_recordings` is on
+   while away, but privacy mode turns it **off** when anyone is home, so for `armed_night` the
+   response must turn it on explicitly. Alerts are already kept 60 days.
 5. **Escalation:** if nobody presses Disarm or acknowledges within 3 min, send a second critical
    alert ("still active"). Optionally notify a trusted neighbour or family member through ntfy.
 6. A logbook entry and an entry in the daily digest.
@@ -168,7 +191,7 @@ Frigate "person".
 
 | # | Trigger | Notes |
 |---|---|---|
-| T1 | Camera offline: `sensor.g5_flex_camera_fps` = 0 or unavailable for 2 min, or Frigate status ≠ running | **Critical when armed away.** A cut camera is itself a signal. |
+| T1 | Camera offline: `sensor.g5_flex_camera_fps_frigate` < 1 or unavailable for 2 min, or Frigate status ≠ running | **Built** as `frigate_camera_offline_away` (time-sensitive, Mateusz) plus a Kuma push heartbeat. With Alarmo: make it **critical when armed away**, since a cut camera is itself a signal. |
 | T2 | HA restarted while armed away | Startup trigger plus an Alarmo state check; it could be a power cut |
 | T3 | `binary_sensor.raspberry_pi_power_status` on | Undervoltage, the Pi's PSU |
 | T4 | Z2M bridge offline for more than 5 min, or **`permit_join` left on for more than 15 min** | An open network invites rogue devices |
@@ -227,13 +250,12 @@ bigger decision; skip it for now.
 
 ## 6. Suggested order
 
-1. Turn on **Critical Alerts** for the HA app on both iPhones, and set up an ntfy topic for HA
-   (fallback channel).
+1. ~~Turn on **Critical Alerts** for the HA app on both iPhones~~ (done 2026-12-01). Still to do:
+   set up an ntfy topic for HA as the fallback channel.
 2. **Alarmo** with auto-arm and auto-disarm from presence, plus the arrival grace period. Expose it
    to the HomeKit bridge.
-3. Rewire the existing Frigate alert: **critical when armed away**, quiet when home. Turn on
-   **camera audio** (glass, shatter, smash, breaking, smoke_detector, fire_alarm) in the Frigate
-   config, which is HA.15 scope.
+3. ~~Frigate alert critical when away, quiet when home; camera audio on~~ (done 2026-12-02 on
+   `zone.home`). Remaining: swap the conditions to the Alarmo state.
 4. I1–I5 (camera, glass, Hue motion with the Dreame exclusion, buttons, TV) and the
    trigger→response script (section 3).
 5. T1 camera-offline, T4 permit_join, H1 failed login / IP ban, and the security digest.
@@ -251,4 +273,6 @@ bigger decision; skip it for now.
   docks.
 - Arrival: come home with the alarm armed. Expect an auto-disarm before the hallway entry delay
   runs out. Repeat 3 times, because GPS lag varies.
-- Camera unplugged: expect T1 within 2 min.
+- Camera unplugged: expect T1 within 2 min, and Kuma `frigate-camera-feed` down after about 3 min.
+- Done 2026-12-02: person walk test (detection + review alert → HA). Not yet: a glass clip, and
+  a real away alert on the phones.

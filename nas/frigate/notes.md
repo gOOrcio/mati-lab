@@ -139,8 +139,9 @@ Push URL wiring: the token lives in HA `secrets.yaml` as `kuma_push_frigate_feed
 (`https://uptime-kuma.mati-lab.online/api/push/<token>?status=up&msg=OK`, a path that bypasses Authelia in
 Caddy). It is used by `rest_command.kuma_push_frigate_feed` in `configuration.yaml`. After
 changing the secret, **restart HA** (`rest_command` has no reload), then turn on
-`automation.kamera_heartbeat_do_uptime_kuma_obraz_ok`. It stays off until then so a placeholder
-URL doesn't log a failure every minute.
+`automation.kamera_heartbeat_do_uptime_kuma_obraz_ok`. **Live since 2026-12-02** (Kuma monitor
+created, HA push returns `{"ok":true}`). The `frigate` and `protect-rtsps-relay` Kuma monitors are
+still for the user to create.
 
 ## Upgrades
 
