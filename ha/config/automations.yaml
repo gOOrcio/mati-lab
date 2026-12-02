@@ -1425,7 +1425,8 @@
   description: Alarmo triggered → critical push to both iPhones (Disarm button, live
     camera), all lights 100 %, Govee bars red, spoken alarm on the JBL; second critical
     push after 3 min if still triggered. Entry delay (pending) → time-sensitive push
-    with Disarm.
+    with Disarm. On disarm after a trigger, lights and the JBL are restored from a
+    snapshot taken when the alarm fired (scene.alarm_restore).
   triggers:
   - trigger: state
     entity_id: alarm_control_panel.alarmo
@@ -1435,6 +1436,11 @@
     entity_id: alarm_control_panel.alarmo
     to: pending
     id: pending
+  - trigger: state
+    entity_id: alarm_control_panel.alarmo
+    from: triggered
+    to: disarmed
+    id: restore
   conditions: []
   actions:
   - choose:
@@ -1472,6 +1478,21 @@
       - condition: trigger
         id: triggered
       sequence:
+      - action: scene.create
+        data:
+          scene_id: alarm_restore
+          snapshot_entities:
+          - light.salon_salon
+          - light.kitchen_lights
+          - light.przedpokoj_przedpokoj
+          - light.korytarz_korytarz
+          - light.sypialnia_sypialnia
+          - light.lazienka_lazienka_2
+          - light.toilet_toilet
+          - light.rgbic_gaming_light_bars
+          - light.rgbic_tv_light_bars
+          - light.rgbic_tv_backlight
+          - media_player.jbl_bar_1000
       - action: notify.mobile_app_iphone_mateusz
         data:
           title: "\U0001F6A8 ALARM"
@@ -1591,6 +1612,22 @@
                 title: Disarm
                 destructive: true
               entity_id: camera.g5_flex
+    - conditions:
+      - condition: trigger
+        id: restore
+      sequence:
+      - action: media_player.media_stop
+        target:
+          entity_id: media_player.jbl_bar_1000
+        continue_on_error: true
+      - action: scene.turn_on
+        target:
+          entity_id: scene.alarm_restore
+        continue_on_error: true
+      - action: logbook.log
+        data:
+          name: Security
+          message: 'disarmed after alarm: lights and JBL restored'
   mode: restart
 - id: security_tamper_health
   alias: Security – tamper & HA account alerts (permit join, failed login, new device)

@@ -248,9 +248,15 @@ The Dreame-filtered sensors are template helpers: the Hue motion sensor is `on` 
 | `security_arm_disarm` | Nobody home 5 min → `armed_away`; 36 h → `armed_vacation`. Disarm on arrival, when someone is < 500 m and `towards` (Proximity; arrival grace that beats the 45 s entry delay), or on the push's **Disarm** action (`ALARMO_DISARM`). |
 | `security_extra_triggers` | While armed away/vacation: Frigate review alert with `person` or glass/shatter/smash/breaking audio, any Hue button/dimmer press, or the TV / Apple TV / JBL turning on with no HA user/parent context → `alarm_trigger`. |
 | `security_alarm_response` | `pending` → time-sensitive push with Disarm. `triggered` → **critical** push to both phones (Disarm button, live camera), all Hue rooms 100 %, Govee bars red, JBL at 60 % with a TTS warning. Second critical push after 3 min if still triggered. |
+| (restore) | `security_alarm_response` also snapshots the lights and the JBL when the alarm fires (`scene.alarm_restore`), and restores them on `triggered → disarmed`. |
 | `security_tamper_health` | Time-sensitive to Mateusz: Z2M permit join open 15 min (T4), HA failed login (`http-login` notification, H1), any new device registered (H3). |
 
 Dashboard: Home → "Security" section (alarmo-card plus a 48 h security logbook).
+
+**Walk test 2026-12-02** (Mateusz only, one person home): armed by hand, Hue button → critical push, lights 100 %,
+Govee red, disarm from Apple Home. All worked, except: the JBL only chimed, because IoT → HA TCP 80 was blocked.
+Fixed with `IoT-JBL-cast-to-HA-allow` (`network/unifi/notes.md`), and the TTS was re-tested OK. Lights did not
+restore on disarm, so restore-on-disarm was added. The Disarm button is in the push (long-press to see it).
 
 **Not built yet:**
 - ntfy fallback channel (needs an ntfy topic/token: secret, user step)
