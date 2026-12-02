@@ -1521,6 +1521,21 @@ deleted and re-created from a JSON backup (`del(.id,.index,.metadata)`) and land
 creation-order rule from the 2026-09-11 correction above. Re-created deny verified identical apart
 from id/index.
 
+**2026-12-02: JBL cast allow added.** HA's alarm (`security_alarm_response`) speaks via TTS on the JBL Bar 1000
+(Chromecast, IoT `192.168.30.128`). The bar must fetch the audio from HA (`http://192.168.1.155/api/tts_proxy/…`).
+Without an allow it connects (one chime) and then fails ("Failed to cast media … Reachable from the cast device").
+
+| Index | Policy | Action | Scope |
+|---|---|---|---|
+| 10000 | `IoT-to-DNS-allow` | ALLOW | as above |
+| 10002 | `IoT-Govee-LAN-to-HA-allow` | ALLOW | as above |
+| 10004 | `IoT-JBL-cast-to-HA-allow` | ALLOW | src 192.168.30.128 → 192.168.1.155 **TCP 80** |
+| 10005 | `IoT-to-Infra-deny` | BLOCK (NEW, log on) | IoT → 192.168.1.0/24 (re-created, new id `c64ca2f0-…`) |
+
+Same procedure as Govee: the allow landed at 10004 after the deny (10003), so the deny was backed up, deleted
+and re-created, landing at 10005. Verified identical apart from id/index, `totalCount` 185 = returned 185.
+The first TTS within about 30 s of the change still failed; it worked from the next attempt.
+
 Govee devices (OUI `d0:c9:07`, fixed IPs): `.244` = RGBIC Gaming Light Bars (H6047), `.145` = RGBIC TV
 Light Bars (H6056). `.76` (MAC `60:74:f4:…`, OUI "Private", not reserved) also talks to Govee's AWS IoT
 endpoint and is in the allow, but is not one of those two; the TV Backlight (H605C) has no LAN API.

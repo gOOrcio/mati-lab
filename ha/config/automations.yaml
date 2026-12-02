@@ -1243,10 +1243,10 @@
   mode: single
 - id: frigate_feed_heartbeat
   alias: Kamera – heartbeat do Uptime Kuma (obraz OK)
-  description: Every minute, while Frigate receives frames from the G5 Flex (MQTT fps
-    sensor >= 1), push to the Uptime Kuma push monitor frigate-camera-feed. No push
-    -> Kuma alerts 24/7 (camera, Protect relay, Frigate, MQTT or HA down). Push URL
-    in secrets.yaml kuma_push_frigate_feed (rest_command in configuration.yaml).
+  description: Every minute, while Frigate receives frames from the G5 Flex (MQTT
+    fps sensor >= 1), push to the Uptime Kuma push monitor frigate-camera-feed. No
+    push -> Kuma alerts 24/7 (camera, Protect relay, Frigate, MQTT or HA down). Push
+    URL in secrets.yaml kuma_push_frigate_feed (rest_command in configuration.yaml).
   triggers:
   - trigger: time_pattern
     minutes: /1
@@ -1257,3 +1257,414 @@
   actions:
   - action: rest_command.kuma_push_frigate_feed
   mode: single
+- id: security_arm_disarm
+  alias: Security – auto arm / disarm by presence (Alarmo)
+  description: Nobody home 5 min → armed_away; 36 h → armed_vacation. Disarm when
+    someone arrives (zone.home > 0) or is within 500 m heading home (arrival grace,
+    beats the 45 s hallway entry delay). Also handles the 'Disarm' button on alarm
+    pushes (action ALARMO_DISARM). No code (Apple Home + HA app).
+  triggers:
+  - trigger: numeric_state
+    entity_id: zone.home
+    below: 1
+    for: 00:05:00
+    id: away
+  - trigger: numeric_state
+    entity_id: zone.home
+    below: 1
+    for: '36:00:00'
+    id: vacation
+  - trigger: numeric_state
+    entity_id: zone.home
+    above: 0
+    id: disarm
+  - trigger: numeric_state
+    entity_id:
+    - sensor.home_mateusz_goral_distance
+    - sensor.home_kinga_grabowska_distance
+    below: 500
+    id: near
+  - trigger: state
+    entity_id:
+    - sensor.home_mateusz_goral_direction_of_travel
+    - sensor.home_kinga_grabowska_direction_of_travel
+    to: towards
+    id: near
+  - trigger: event
+    event_type: mobile_app_notification_action
+    event_data:
+      action: ALARMO_DISARM
+    id: disarm
+  conditions: []
+  actions:
+  - choose:
+    - conditions:
+      - condition: trigger
+        id: away
+      - condition: state
+        entity_id: alarm_control_panel.alarmo
+        state: disarmed
+      sequence:
+      - action: alarm_control_panel.alarm_arm_away
+        target:
+          entity_id: alarm_control_panel.alarmo
+    - conditions:
+      - condition: trigger
+        id: vacation
+      - condition: state
+        entity_id: alarm_control_panel.alarmo
+        state: armed_away
+      sequence:
+      - action: alarm_control_panel.alarm_arm_vacation
+        target:
+          entity_id: alarm_control_panel.alarmo
+    - conditions:
+      - condition: trigger
+        id: disarm
+      - condition: not
+        conditions:
+        - condition: state
+          entity_id: alarm_control_panel.alarmo
+          state: disarmed
+      sequence:
+      - action: alarm_control_panel.alarm_disarm
+        target:
+          entity_id: alarm_control_panel.alarmo
+    - conditions:
+      - condition: trigger
+        id: near
+      - condition: template
+        value_template: '{{ (states(''sensor.home_mateusz_goral_distance'')|float(999999)
+          < 500 and is_state(''sensor.home_mateusz_goral_direction_of_travel'',''towards''))
+          or (states(''sensor.home_kinga_grabowska_distance'')|float(999999) < 500
+          and is_state(''sensor.home_kinga_grabowska_direction_of_travel'',''towards''))
+          }}'
+      - condition: state
+        entity_id: alarm_control_panel.alarmo
+        state:
+        - armed_away
+        - armed_vacation
+        - pending
+      sequence:
+      - action: alarm_control_panel.alarm_disarm
+        target:
+          entity_id: alarm_control_panel.alarmo
+      - action: logbook.log
+        data:
+          name: Security
+          message: 'disarmed: someone within 500 m heading home'
+  mode: queued
+- id: security_extra_triggers
+  alias: Security – extra intrusion triggers while armed (Frigate, buttons, TV)
+  description: 'While Alarmo is armed_away/armed_vacation: Frigate review alert with
+    person or glass/shatter/smash/breaking, any Hue button/dimmer press, or the TV
+    / Apple TV / JBL turning on (not by HA) → alarm_trigger. Frigate''s own critical
+    push (frigate_alert_notify) still sends the snapshot.'
+  triggers:
+  - trigger: mqtt
+    topic: frigate/reviews
+    value_template: '{{ value_json.type }}'
+    payload: new
+    id: frigate
+  - trigger: state
+    entity_id:
+    - event.przedpokoj_hue_smart_button_przedpokoj_button_1
+    - event.korytarz_hue_smart_button_korytarz_1_button_1
+    - event.korytarz_hue_smart_button_korytarz_2_button_1
+    - event.hue_smart_button_4_button_1
+    - event.kitchen_dimmer_koszyk_button_1
+    - event.kitchen_dimmer_koszyk_button_2
+    - event.kitchen_dimmer_koszyk_button_3
+    - event.kitchen_dimmer_koszyk_button_4
+    - event.living_room_dimmer_lampa_button_1
+    - event.living_room_dimmer_lampa_button_2
+    - event.living_room_dimmer_lampa_button_3
+    - event.living_room_dimmer_lampa_button_4
+    id: button
+  - trigger: state
+    entity_id:
+    - media_player.lg_webos_tv_oled65c12la
+    - media_player.living_room_appletv
+    - media_player.jbl_bar_1000
+    from:
+    - 'off'
+    - standby
+    - unavailable
+    to:
+    - 'on'
+    - playing
+    - idle
+    - paused
+    id: media
+  conditions:
+  - condition: state
+    entity_id: alarm_control_panel.alarmo
+    state:
+    - armed_away
+    - armed_vacation
+  - condition: template
+    value_template: '{% if trigger.id == ''frigate'' %}{% set a = trigger.payload_json.after
+      %}{{ a.severity == ''alert'' and (''person'' in (a.data.objects or []) or ((a.data.audio
+      or []) | select(''in'', [''glass'',''shatter'',''smash'',''breaking'']) | list
+      | count > 0)) }}{% elif trigger.id == ''button'' %}{{ trigger.from_state is
+      not none and trigger.from_state.state not in [''unavailable''] and trigger.to_state.state
+      not in [''unavailable'',''unknown''] }}{% else %}{{ trigger.to_state.context.user_id
+      is none and trigger.to_state.context.parent_id is none }}{% endif %}'
+  actions:
+  - action: alarm_control_panel.alarm_trigger
+    target:
+      entity_id: alarm_control_panel.alarmo
+  - action: logbook.log
+    data:
+      name: Security
+      message: 'alarm triggered by {{ trigger.id }}: {{ trigger.entity_id if trigger.entity_id
+        is defined else ''frigate'' }}'
+  mode: single
+- id: security_alarm_response
+  alias: Security – alarm response (critical push, lights, sound, escalation)
+  description: Alarmo triggered → critical push to both iPhones (Disarm button, live
+    camera), all lights 100 %, Govee bars red, spoken alarm on the JBL; second critical
+    push after 3 min if still triggered. Entry delay (pending) → time-sensitive push
+    with Disarm. On disarm after a trigger, lights and the JBL are restored from a
+    snapshot taken when the alarm fired (scene.alarm_restore).
+  triggers:
+  - trigger: state
+    entity_id: alarm_control_panel.alarmo
+    to: triggered
+    id: triggered
+  - trigger: state
+    entity_id: alarm_control_panel.alarmo
+    to: pending
+    id: pending
+  - trigger: state
+    entity_id: alarm_control_panel.alarmo
+    from: triggered
+    to: disarmed
+    id: restore
+  conditions: []
+  actions:
+  - choose:
+    - conditions:
+      - condition: trigger
+        id: pending
+      sequence:
+      - action: notify.mobile_app_iphone_mateusz
+        data:
+          title: "\U0001F6AA Entry detected"
+          message: Alarm is armed – disarm within 45 s or it goes off.
+          data:
+            push:
+              interruption-level: time-sensitive
+            url: /dashboard-info/home
+            actions:
+            - action: ALARMO_DISARM
+              title: Disarm
+              destructive: true
+            entity_id: camera.g5_flex
+      - action: notify.mobile_app_iphone_kinga
+        data:
+          title: "\U0001F6AA Entry detected"
+          message: Alarm is armed – disarm within 45 s or it goes off.
+          data:
+            push:
+              interruption-level: time-sensitive
+            url: /dashboard-info/home
+            actions:
+            - action: ALARMO_DISARM
+              title: Disarm
+              destructive: true
+            entity_id: camera.g5_flex
+    - conditions:
+      - condition: trigger
+        id: triggered
+      sequence:
+      - action: scene.create
+        data:
+          scene_id: alarm_restore
+          snapshot_entities:
+          - light.salon_salon
+          - light.kitchen_lights
+          - light.przedpokoj_przedpokoj
+          - light.korytarz_korytarz
+          - light.sypialnia_sypialnia
+          - light.lazienka_lazienka_2
+          - light.toilet_toilet
+          - light.rgbic_gaming_light_bars
+          - light.rgbic_tv_light_bars
+          - light.rgbic_tv_backlight
+          - media_player.jbl_bar_1000
+      - action: notify.mobile_app_iphone_mateusz
+        data:
+          title: "\U0001F6A8 ALARM"
+          message: Intrusion detected at home ({{ now().strftime('%H:%M') }}). Tap
+            Disarm if this is you.
+          data:
+            push:
+              interruption-level: critical
+              sound:
+                name: default
+                critical: 1
+                volume: 1.0
+            url: /dashboard-info/home
+            actions:
+            - action: ALARMO_DISARM
+              title: Disarm
+              destructive: true
+            entity_id: camera.g5_flex
+      - action: notify.mobile_app_iphone_kinga
+        data:
+          title: "\U0001F6A8 ALARM"
+          message: Intrusion detected at home ({{ now().strftime('%H:%M') }}). Tap
+            Disarm if this is you.
+          data:
+            push:
+              interruption-level: critical
+              sound:
+                name: default
+                critical: 1
+                volume: 1.0
+            url: /dashboard-info/home
+            actions:
+            - action: ALARMO_DISARM
+              title: Disarm
+              destructive: true
+            entity_id: camera.g5_flex
+      - action: light.turn_on
+        target:
+          entity_id:
+          - light.salon_salon
+          - light.kitchen_lights
+          - light.przedpokoj_przedpokoj
+          - light.korytarz_korytarz
+          - light.sypialnia_sypialnia
+          - light.lazienka_lazienka_2
+          - light.toilet_toilet
+        data:
+          brightness_pct: 100
+        continue_on_error: true
+      - action: light.turn_on
+        target:
+          entity_id:
+          - light.rgbic_gaming_light_bars
+          - light.rgbic_tv_light_bars
+          - light.rgbic_tv_backlight
+        data:
+          rgb_color:
+          - 255
+          - 0
+          - 0
+          brightness_pct: 100
+        continue_on_error: true
+      - action: media_player.volume_set
+        target:
+          entity_id: media_player.jbl_bar_1000
+        data:
+          volume_level: 0.6
+        continue_on_error: true
+      - action: tts.speak
+        target:
+          entity_id: tts.google_translate_en_com
+        data:
+          media_player_entity_id: media_player.jbl_bar_1000
+          message: Warning. Alarm. Intruder detected. The police and the owners have
+            been notified.
+        continue_on_error: true
+      - wait_template: '{{ not is_state(''alarm_control_panel.alarmo'',''triggered'')
+          }}'
+        timeout: 00:03:00
+        continue_on_timeout: true
+      - if:
+        - condition: state
+          entity_id: alarm_control_panel.alarmo
+          state: triggered
+        then:
+        - action: notify.mobile_app_iphone_mateusz
+          data:
+            title: "\U0001F6A8 ALARM still active"
+            message: Nobody disarmed for 3 min. Check the camera.
+            data:
+              push:
+                interruption-level: critical
+                sound:
+                  name: default
+                  critical: 1
+                  volume: 1.0
+              url: /dashboard-info/home
+              actions:
+              - action: ALARMO_DISARM
+                title: Disarm
+                destructive: true
+              entity_id: camera.g5_flex
+        - action: notify.mobile_app_iphone_kinga
+          data:
+            title: "\U0001F6A8 ALARM still active"
+            message: Nobody disarmed for 3 min. Check the camera.
+            data:
+              push:
+                interruption-level: critical
+                sound:
+                  name: default
+                  critical: 1
+                  volume: 1.0
+              url: /dashboard-info/home
+              actions:
+              - action: ALARMO_DISARM
+                title: Disarm
+                destructive: true
+              entity_id: camera.g5_flex
+    - conditions:
+      - condition: trigger
+        id: restore
+      sequence:
+      - action: media_player.media_stop
+        target:
+          entity_id: media_player.jbl_bar_1000
+        continue_on_error: true
+      - action: scene.turn_on
+        target:
+          entity_id: scene.alarm_restore
+        continue_on_error: true
+      - action: logbook.log
+        data:
+          name: Security
+          message: 'disarmed after alarm: lights and JBL restored'
+  mode: restart
+- id: security_tamper_health
+  alias: Security – tamper & HA account alerts (permit join, failed login, new device)
+  description: 'Time-sensitive push to Mateusz: Zigbee2MQTT permit_join on for 15
+    min (open network invites rogue devices); HA failed login (persistent notification
+    http-login); a new device registered in HA (device_registry_updated create). From
+    ha/security-automations.md T4, H1, H3.'
+  triggers:
+  - trigger: state
+    entity_id: switch.zigbee2mqtt_bridge_permit_join
+    to: 'on'
+    for: 00:15:00
+    id: permit
+  - trigger: persistent_notification
+    update_type:
+    - added
+    notification_id: http-login
+    id: login
+  - trigger: event
+    event_type: device_registry_updated
+    event_data:
+      action: create
+    id: device
+  conditions: []
+  actions:
+  - variables:
+      msg: '{% if trigger.id == ''permit'' %}Zigbee pairing (permit join) has been
+        open for 15 min – close it in Zigbee2MQTT.{% elif trigger.id == ''login''
+        %}Failed Home Assistant login: {{ trigger.notification.message | striptags
+        | truncate(180) }}{% else %}New device added to Home Assistant: {{ device_attr(trigger.event.data.device_id,
+        ''name_by_user'') or device_attr(trigger.event.data.device_id, ''name'') or
+        trigger.event.data.device_id }}{% endif %}'
+  - action: notify.mobile_app_iphone_mateusz
+    data:
+      title: "\U0001F6E1️ Home Assistant"
+      message: '{{ msg }}'
+      data:
+        push:
+          interruption-level: time-sensitive
+  mode: queued

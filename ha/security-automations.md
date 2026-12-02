@@ -1,10 +1,8 @@
 # Security automations: audit and proposal
 
-Status: **proposal (2026-12-01), Frigate layer built (2026-12-02).** The alarm state (Alarmo) and
-everything outside the camera is still a proposal. The camera side (HA.15, `nas/frigate/notes.md`)
-is live: away-mode critical alerts keyed on `zone.home`, privacy mode, camera-offline alert and a Kuma
-heartbeat. Section 1 "What is already built" lists it; when Alarmo lands, those automations switch
-their `zone.home` condition to the alarm state rather than being rebuilt.
+Status: **Frigate layer built 2026-12-02, Alarmo core built 2026-12-02 (branch `ha/security-alarmo`, untested end to
+end, see section 8).** The Frigate automations still key on `zone.home`; that is equivalent to the alarm state, since
+Alarmo arms 5 min after `zone.home` hits 0. Swapping them to the Alarmo state is optional.
 
 Goal: **critical** notifications, which break through Do Not Disturb and silent mode, when
 **everybody is away** and something suggests an intruder. That means breaking glass, a person,
@@ -228,6 +226,46 @@ Frigate "person".
   "Kinga arrived, 17:42" with the camera snapshot if there is one. Optional.
 
 ---
+
+## 4b. What was built with Alarmo (2026-12-02)
+
+Alarmo v1.10.20 (Marketplace `nielsfaber/alarmo`) plus `alarmo-card`. Its config lives in HA `.storage/alarmo` (in the
+backups, not in this repo), so it is recorded here:
+
+| Setting | Value |
+|---|---|
+| Entity | `alarm_control_panel.alarmo` (area "Alarmo", one area for the flat) |
+| Codes | none for arm, disarm or mode change. Arm/disarm from Apple Home (HomeKit bridge exposes it as a Security System) and the HA app |
+| Modes | `armed_away`, `armed_vacation`, `armed_night`: exit 0 s, entry 45 s, trigger time 600 s. `armed_home` disabled |
+| Sensors | `binary_sensor.security_hallway_motion_no_dreame` (motion, away/vacation/night, **uses the entry delay**). `binary_sensor.security_bedroom_motion_no_dreame` (motion, away/vacation, instant) |
+
+The Dreame-filtered sensors are template helpers: the Hue motion sensor is `on` **and** the X40 is
+`docked`/`idle`/`unavailable`/`unknown` **and** it has not changed state for 5 min. This is the same rule as
+`frigate_motion_away`.
+
+| Automation | Does |
+|---|---|
+| `security_arm_disarm` | Nobody home 5 min → `armed_away`; 36 h → `armed_vacation`. Disarm on arrival, when someone is < 500 m and `towards` (Proximity; arrival grace that beats the 45 s entry delay), or on the push's **Disarm** action (`ALARMO_DISARM`). |
+| `security_extra_triggers` | While armed away/vacation: Frigate review alert with `person` or glass/shatter/smash/breaking audio, any Hue button/dimmer press, or the TV / Apple TV / JBL turning on with no HA user/parent context → `alarm_trigger`. |
+| `security_alarm_response` | `pending` → time-sensitive push with Disarm. `triggered` → **critical** push to both phones (Disarm button, live camera), all Hue rooms 100 %, Govee bars red, JBL at 60 % with a TTS warning. Second critical push after 3 min if still triggered. |
+| (restore) | `security_alarm_response` also snapshots the lights and the JBL when the alarm fires (`scene.alarm_restore`), and restores them on `triggered → disarmed`. |
+| `security_tamper_health` | Time-sensitive to Mateusz: Z2M permit join open 15 min (T4), HA failed login (`http-login` notification, H1), any new device registered (H3). |
+
+Dashboard: Home → "Security" section (alarmo-card plus a 48 h security logbook).
+
+**Walk test 2026-12-02** (Mateusz only, one person home): armed by hand, Hue button → critical push, lights 100 %,
+Govee red, disarm from Apple Home. All worked, except: the JBL only chimed, because IoT → HA TCP 80 was blocked.
+Fixed with `IoT-JBL-cast-to-HA-allow` (`network/unifi/notes.md`), and the TTS was re-tested OK. Lights did not
+restore on disarm, so restore-on-disarm was added. The Disarm button is in the push (long-press to see it).
+
+**Not built yet:**
+- ntfy fallback channel (needs an ntfy topic/token: secret, user step)
+- `armed_night` auto-arming (only manual for now, from Apple Home)
+- camera-offline critical when armed (`frigate_camera_offline_away` is still time-sensitive)
+- I6 temperature-drop heuristic (heating already pauses on it, but there is no alarm)
+- IP ban (HA UI → Network → HTTP: login attempts threshold, user step)
+- vacation presence simulation
+- the hardware in section 5
 
 ## 5. Hardware worth adding (by value per złoty)
 
