@@ -55,6 +55,10 @@ devices:
     friendly_name: living_room_blind_right
   '0x6ce4a4fffeb1b00c':
     friendly_name: living_room_router
+  '0x54ef4410016d2ace':
+    friendly_name: '0x54ef4410016d2ace'
+  '0x54ef44100171ca6d':
+    friendly_name: '0x54ef44100171ca6d'
 availability:
   enabled: true
   active:

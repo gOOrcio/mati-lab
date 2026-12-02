@@ -315,3 +315,48 @@ broker starts with no retained messages, so HA showed Zigbee/Govee entities unkn
 `home-assistant` MCP server (HTTP, `https://ha.mati-lab.online/api/mcp`, long-lived token header). Only
 entities exposed under Settings → Voice assistants → Expose are visible. The claude.ai web connector would
 need a public, path-limited Cloudflare Tunnel route; deferred.
+
+## Notifications, watchdog, Dreame, weather (2026-12-02)
+
+**Notification policy**
+- `notify.family` is a group of both iPhones (`configuration.yaml` `notify:` platform group).
+- Interruption levels:
+  - **critical**: alarm, camera intrusion, smoke
+  - **time-sensitive**: needs action soon (failed to arm, watchdog, tamper, health, extreme weather, window open
+    when leaving)
+  - **passive**: information (18:00 digest, waste reminder, armed/disarmed confirmations, Dreame notes)
+- Presence routing: the waste reminder only goes to people who are home.
+- No second channel (ntfy) for now, by decision.
+- Actionable: alarm **Disarm** (`ALARMO_DISARM`), Klarta water **Remind me in 1 h** (`KLARTA_SNOOZE`, handler
+  `klarta_water_snooze`).
+- Cooldowns: heating health 30 min; tamper 10 min (failed logins always notify); weather 12 h per warning.
+
+**Alarm extras:** `security_confirmations` sends passive armed/disarmed pushes, plus a time-sensitive push when
+Alarmo refuses to arm (`alarmo_failed_to_arm`: reason plus the blocking sensors). `security_test_reminder` fires at
+10:00 on 1 Mar/Jun/Sep/Dec. Night mode: not automated, by decision.
+
+**Watchdog (`automation_watchdog`)**, time-sensitive to Mateusz, when:
+- a security/heating/Frigate automation is off or unavailable for 5 min
+- one of them logs an ERROR (`system_log: fire_event: true` in `configuration.yaml`)
+- there has been no successful automatic backup for 48 h (checked 09:00/21:00)
+
+HA-down monitoring from outside is Uptime Kuma (already in place).
+
+**18:00 digest** also lists **offline devices across all integrations**: a device counts as offline only when *all*
+its relevant entities (not update/button/select/number/switch/image/event/scene/text/time/camera) have been
+unavailable for over 1 h, so partially unavailable devices like the Dreame, Daikin and Frigate don't false-alarm.
+The LG TV is ignored.
+
+**Dreame**
+- The 03:00 (vacuum/CleanGenius) and 11:00 (Master Bedroom) schedules stay in the **Dreame app**.
+- `dreame_away_guard`: if the robot starts while nobody is home and HA didn't start it
+  (`input_boolean.dreame_ha_run` off), it is sent back to the dock, with a passive note.
+- `dreame_clean_before_return`: at 03:00, if nobody is home and `input_datetime.heat_return_at` (the same
+  "Returning at" as heating) is within 24 h, run a full-house CleanGenius **deep** clean, then restore the
+  CleanGenius setting.
+
+**Weather:** `weather_extreme_alert` pushes to the family for **level 3 only**, from IMGW-PIB
+(`sensor.warszawa_weather_alert`) or the Burze.dzis.net forecast warnings (frost/heat/wind/rain/storm/tornado).
+
+**Leaving reminder:** `leaving_window_reminder` fires when the last person leaves while a T1-drop window flag is on.
+It only catches windows opened shortly before leaving; contact sensors would fix that.

@@ -35,3 +35,17 @@ rest_command:
     url: !secret kuma_push_frigate_feed
     method: get
     timeout: 10
+
+# One target for both phones (notify.family). Critical/actionable alerts that must
+# reach a specific person still call notify.mobile_app_* directly.
+notify:
+  - platform: group
+    name: family
+    services:
+      - service: mobile_app_iphone_mateusz
+      - service: mobile_app_iphone_kinga
+
+# Fire system_log_event so automation_watchdog can alert on errors in critical
+# automations (security, heating, Frigate).
+system_log:
+  fire_event: true
