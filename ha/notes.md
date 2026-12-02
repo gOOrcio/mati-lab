@@ -388,3 +388,33 @@ It only catches windows opened shortly before leaving; contact sensors would fix
     motion while it is on (+1 min), because a lamp switching in the camera's view looks like motion.
 - Homebridge is decommissioned (followup HA.6 lists the owner steps left). The pulled Homebridge SD (rollback R1) is
   no longer a fallback; the HA restore path is in `nas/disaster-rebuild.md`.
+
+## Trips vs. being out + "Near home" zone + automation audit fixes (2026-12-03)
+
+Principle: **how long nobody has been home** decides "real trip" behaviour; **distance** only decides "how fast can we
+be home" (pre-heat) and "who is around" (reminders). A first version used a 20 km Warszawa zone for trips, but it
+classed a family visit in Wola Gołkowska (~25 km, near Piaseczno) as "out of town", so it was replaced the same day.
+
+- **Zone "Near home"** (`zone.warszawa`, the entity id kept from the first version): centred on home, **30 km**, not
+  passive. It covers Warsaw, Piaseczno and the family. A person in it shows state `Near home`.
+- **Dreame** (`script.dreame_clean`, `dreame_away_guard`): skipped or stopped **only on a real trip**, i.e. nobody
+  home for **> 20 h** or Alarmo `armed_vacation`. Cleaning while you are out (town, family) works, including the 11:00
+  bedroom clean and remote starts from the app.
+- **Heating and alarm vacation**: back to **36 h nobody home** only (no distance trigger).
+- **Presence simulation** (`presence_simulation_vacation`): any evening while Alarmo is armed (away or vacation) and
+  nobody has been home for **3 h+**. Each delayed step re-checks this.
+- **Pre-heat**: unchanged (within 12 km and `towards`, arrival, or return-at − 3 h).
+- **Waste reminder**: goes to whoever is home or `Near home`.
+
+**Audit fixes**
+- `movie_mode` restores the pre-movie scene only if that TV session actually dimmed something
+  (`input_boolean.movie_mode_dimmed`) and someone is home. Previously "everyone left → TV off" re-lit the lamp and
+  kitchen in an empty flat, and a daytime TV session could restore a stale scene.
+- `safety_off_2am` also clears the AC-boost flags (it switches the Salon AC off).
+- `frigate_camera_offline_away` stays quiet while Alarmo is armed; `security_camera_offline_armed` sends the critical
+  alert then.
+- `hallway_motion_light` and `night_path_light_bedroom_motion` require someone home (no lights for the Dreame or an
+  empty flat).
+- `mateusz_leaves_office_off` needs 2 min away and a real state (not `unknown`/`unavailable`).
+- Startup `'value_json' is undefined` template errors at 12:44 on 2026-12-02 came from the plug rename (old retained
+  Z2M topics cleared with empty payloads). One-off.
