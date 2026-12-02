@@ -166,8 +166,16 @@ pre-heat leads.
 ## 10. Build order
 
 1. ~~Gate test (section 2)~~ → done; Better Thermostat live for all three rooms.
-2. Helpers + target template sensors + apply automation, with mode fixed to `auto`. Replaces the three draft heating
-   automations, which get deleted.
+2. ~~Helpers + target template sensors + apply automation~~ → **live 2026-12-02**:
+   - Helpers: `input_number.heat_<room>_{comfort,setback}`, `input_datetime.heat_<room>_comfort_{start,end}`
+     (the pre-heat lead is folded into the start time: bedroom 19:00, bathroom 19:15),
+     `input_number.heat_{away,vacation,away_short_delta}` and `input_select.heat_mode` (auto/away_short/away/vacation/off).
+   - Template helpers `sensor.heat_target_<room>`.
+   - Automation `heating_apply_targets` sends targets to `climate.<room>_heating` on a room's target change, on a mode
+     change and on HA start. It sends only when the difference is ≥ 0.5, and has no hourly resend, so a manual change
+     holds until that room's next block (the section 4 override requirement is met without extra helpers).
+   - The three draft heating automations are deleted.
+   - Dashboard: "Heating schedule" section on the Climate view.
 3. Override detection.
 4. Presence tiers + Proximity.
 5. Window T1-drop.
