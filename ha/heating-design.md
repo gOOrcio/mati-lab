@@ -1,14 +1,14 @@
 # Heating design: W600 thermostats + Aqara T1 + Daikin boost
 
-Status: **design agreed 2026-12-02, not built yet.** Decisions come from the Q&A with the owner, and
-section 2 is a gate that decides the regulation path.
+Status: **design agreed 2026-12-02. Regulation layer (Better Thermostat) is live; the schedule/away/window/AC
+engine (sections 3–7) is not built yet.** The gate in section 2 was run and the decision is Better Thermostat.
 
 ## 1. Decisions
 
 | Topic | Decision |
 |---|---|
 | Who decides what | **HA sends the setpoints.** It sends exact °C per room on every change, from helpers editable on the dashboard. Scheduler is optional; plain automations are fine where they can do more. |
-| Regulation input | **External T1 input on the W600**, *if* the gate in section 2 shows the valve really regulates on it. Otherwise **Better Thermostat**. |
+| Regulation input | **Better Thermostat** (decided 2026-12-02 after the gate test and research, section 2) |
 | Billing | Metered (heat meters / allocators), so setbacks are worth it |
 | Rhythm | Mostly working from home; presence handles the days out |
 | Away | Tiered, with pre-heat when heading home (section 5) |
@@ -16,22 +16,55 @@ section 2 is a gate that decides the regulation path.
 | Manual change (knob / Apple Home) | Wins **until the next scheduled block** |
 | Daikin AC | **Boost only**, and only when outdoor ≥ **+3 °C** (no condensate/base-pan heater outside) |
 
-## 2. Gate: does the W600 really regulate on the external temperature?
+## 2. Gate result: Better Thermostat, not the W600 external input
 
-An earlier session reported that the W600 firmware ignored the external sensor. Prove it before building on it.
+**Research (2026-12-02):**
+- The W600 external temperature input is **unreliable on firmware `0.0.0_2848`**, which all four of ours run.
+  [Z2M #33267](https://github.com/Koenkk/zigbee2mqtt/issues/33267) (open) reports that the display shows the
+  external value while the valve keeps regulating on the internal probe.
+- The 2848 arming fix ([ZHC PR #13244](https://github.com/Koenkk/zigbee-herdsman-converters/pull/13244), merged
+  Sep 2026) helped some users, not all. Aqara said "looking into it" on 2026-10-28, with no fix date.
+- The valve **is proportional** (0–100 %, a PI controller per Aqara), not binary. But `position` reporting is unreliable:
+  values over 100 % have been seen, it does not always update on its own, and it can lag what the radiator does.
+  Use it only as a rough indicator.
+- `local_temperature_calibration` sync is the common workaround. It is limited to ±5 °C, and frequent writes may
+  wear the flash.
 
-1. Pick **one** room, the bedroom. Set `sensor: external` and start forwarding the bedroom T1 to
-   `external_temperature_input`.
-2. Setpoint 21. Then send a **fake** external value 2 °C above the setpoint (23), while the real room is about 21.
-   - **Pass:** within about 10 min `position` (valve opening) drops toward 0 and `running_state` goes `idle`.
-   - Then send a fake 2 °C below (19). **Pass:** the valve opens (`position` rises) and `running_state` goes `heat`.
-3. Check `local_temperature` follows the forwarded value, and `external_temperature_problem` stays off for 2 h with
-   the keep-alive running.
-4. **Pass** → roll out to all four W600s. **Fail** (the valve ignores the input) → Better Thermostat with the T1 as its
-   sensor, valve calibration mode "target temperature based", window logic in BT.
+**Bedroom test (2026-12-02, 09:27–10:00):**
+- The first `external_temperature_input` write was rejected because it was sent before `sensor: external` had applied.
+  Send the mode, then the value, a few seconds apart.
+- With 20.7–20.8 fed in (setpoint 22), the valve reported 0 % / idle for about 15 min. It then reported about 20 %
+  heating, while the radiator stayed hot the whole time.
+- So the result is inconclusive, and the reported position did not match what the radiator was doing.
 
-Forwarding (external path): the T1 value is sent **on every change and as a 30-min keep-alive** (the W600 falls back to
-internal after 75 min without fresh data). The living room T1 feeds both living-room valves (L and R).
+**Decision:** Better Thermostat for all rooms. All four W600s are back on `sensor: internal`, with
+`local_temperature_calibration: 0` and `window_detection: OFF`. Retest the external input on one valve if Aqara
+ships a fixed firmware.
+
+### Better Thermostat setup (live 2026-12-02, BT 2.0.0)
+
+| BT entity | TRVs | Room sensor | Window flag |
+|---|---|---|---|
+| `climate.living_room_heating` | living_room_thermostat_left + _right | `sensor.living_room_sensor_temperature` (+ humidity) | `input_boolean.heat_living_room_window_open` |
+| `climate.bedroom_heating` | bedroom_thermostat | `sensor.bedroom_sensor_temperature` (+ humidity) | `input_boolean.heat_bedroom_window_open` |
+| `climate.bathroom_heating` | bathroom_thermostat | `sensor.bathroom_sensor_temperature` (+ humidity) | `input_boolean.heat_bathroom_window_open` |
+
+Common settings:
+- outdoor sensor = the Daikin outdoor unit, with `off_temperature` 18 (BT turns heating off above 18 °C outside)
+- `tolerance` 0.3
+- `target_temp_step` 0.5, no BT presets
+- window delays 0, because our T1-drop logic does the debouncing
+- per TRV: `calibration: target_temp_based`, which shifts the TRV setpoint, so no calibration writes and no flash wear
+- `calibration_mode: heating_power_calibration` (the BT 2.0 default, which learns heating power)
+- `protect_overheating` on
+
+Expect the raw TRV setpoints to look odd, for example 27–28 when heating hard, or 5–8.5 to close.
+
+**Everything sets the BT entities, never the raw `climate.*_thermostat`.** That covers the engine, Apple Home and
+the dashboard. The HomeKit bridge exposes the three `climate.*_heating` entities instead of the four raw TRVs. In the
+Home app they are new accessories ("Bathroom Heating", etc.) and need rooms assigned once.
+
+The window flags are plain helpers for now. Section 6 automations will set them.
 
 ## 3. Per-room targets (helpers, °C)
 
@@ -54,7 +87,7 @@ Rather than many small time-based automations:
 
 - A **template sensor per room**, `sensor.heat_target_<room>`. It computes the wanted setpoint from mode +
   time windows + window-open + manual-override state.
-- **One apply automation** sends `climate.set_temperature` when a target changes, **only if** it differs from the
+- **One apply automation** sends `climate.set_temperature` **to the BT entity** when a target changes, **only if** it differs from the
   valve's current setpoint by ≥ 0.5, plus a resend every hour. This keeps Zigbee traffic and battery use low.
 - Mode helper `input_select.heat_mode`: `auto` / `away_short` / `away` / `vacation` / `off`, set by presence logic or
   by hand from the dashboard and Apple Home. In Apple Home it can appear as switches on the HomeKit bridge.
@@ -110,8 +143,8 @@ has no radiator thermostat, so it stays out of this; it could get its own AC-onl
 | Setting | Value | Why |
 |---|---|---|
 | `system_mode` | heat | HA drives the setpoints; no on-device `auto` schedule |
-| `sensor` | external (after the gate) | Regulate on the room T1 |
-| `local_temperature_calibration` | 0 once external | The current +2/+3 offsets were for the internal sensor |
+| `sensor` | internal | BT handles the room sensor (section 2) |
+| `local_temperature_calibration` | 0 | BT target-temp mode compensates; set 2026-12-02 |
 | `window_detection` | off | HA T1-drop logic instead |
 | `child_lock` | off | Nobody to lock it against |
 | `anti_freeze_temperature` | 5 | Default; floor for the window-open action |
@@ -132,7 +165,7 @@ pre-heat leads.
 
 ## 10. Build order
 
-1. Gate test (section 2), bedroom only.
+1. ~~Gate test (section 2)~~ → done; Better Thermostat live for all three rooms.
 2. Helpers + target template sensors + apply automation, with mode fixed to `auto`. Replaces the three draft heating
    automations, which get deleted.
 3. Override detection.
