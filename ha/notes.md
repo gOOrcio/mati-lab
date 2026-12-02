@@ -95,8 +95,9 @@ areas, integrations and the HomeKit bridge live in HA's `.storage/` and are only
 | bedroom_blind_left | Bedroom Blind L | Roller Shade Driver E1 | Bedroom | 0x54ef441000c9bd8f |
 | living_room_blind_center | Living Room Blind Center | Roller Shade Driver E1 | Living Room | 0x54ef441000cd56fb |
 | living_room_blind_right | Living Room Blind R | Roller Shade Driver E1 | Living Room | 0x54ef441000cf9a3b |
+| living_room_router | Living Room Router | Sonoff Dongle Plus V2 (ZBDongle-E) with router firmware | Living Room | 0x6ce4a4fffeb1b00c |
 
-All are battery end devices; the coordinator is the only router. HA cover groups `cover.bedroom_blinds`
+All but `living_room_router` are battery end devices (see the mesh plan below for the router). HA cover groups `cover.bedroom_blinds`
 and `cover.living_room_blinds` exist in HA only (Apple Home groups are made in the Home app). Every
 device above except the groups is on the HASS Bridge (sensors: temperature + humidity only).
 Thermostat setpoints restored from Apple Home: bathroom 22.5, bedroom 21, living room 23.5/23.5 (heat).
@@ -170,6 +171,31 @@ devices are battery end devices and the coordinator is the only router, so nothi
   that don't.
 - **Done when:** the setpoint re-send test passes for all four W600s with the Pi in the closet, the Z2M
   network map shows the end devices under the routers, and LQI is compared to the baseline above.
+
+**Status 2026-12-02: the router is in and the W600s work from the closet.**
+
+- **Router:** the second Sonoff Dongle Plus V2 (ZBDongle-E, EFR32MG21, IEEE `0x6ce4a4fffeb1b00c`), flashed
+  on the dev PC from coordinator EZSP 7.4.4.0 to **Nerivec `sonoff_zbdonglee_zigbee_router_8.2.2.0_115200_sw_flow.gbl`**
+  (release `v2025.6.2-update1`, the latest stable with a ZBDongle-E router build; darkxst builds only NCP/RCP):
+  `uvx universal-silabs-flasher flash --device /dev/ttyUSB0 --firmware <gbl> --bootloader-reset rts_dtr`.
+  The first run left it in the Gecko bootloader; a second run with `--probe-methods bootloader:115200`
+  wrote the image, and sending `2` (run) at 115200 on the serial port started it. The dev PC user is not
+  in `dialout`: `sudo chmod a+rw /dev/ttyUSB0` for the session.
+- Joined on the first `permit_join`, no button press; Z2M model "Silabs series 2 router".
+- **Location: living room, permanently** (on a USB charger), not the study. From the study it did not
+  reach the living-room and bedroom W600s. Z2M name `living_room_router`, HA area Living Room.
+- **Lesson: an orphaned W600 stays silent until a router is in range AND it is woken.** The living room
+  L/R and bedroom W600s had been silent since 2026-12-01 13:28 / 22:56 / 13:41. Commands failed within
+  2–3 s (no route), a tap on its own did nothing, and it took the router in the living room plus a tap
+  for all three to rejoin within seconds.
+- **Results with the Pi in the closet:** a read (`local_temperature`) and a setpoint re-send
+  (`occupied_heating_setpoint`, same value) succeeded on all four W600s. LQI: living room L 160,
+  R 152, bedroom 152, bathroom 156. The living-room blinds route via the router (route records
+  show relay 36467 = the router, last-hop LQI 144–160).
+- The two Aqara SP-EUC01 plugs (living room, bedroom) are still planned, as extra routers and redundancy.
+- Living Room Blind R has a broken cable and does not respond (hardware, not the mesh).
+- **Z2M log gotcha:** `ha apps logs` returns only the last 100 lines. With debug logging that is about
+  1 minute, so check `/share/zigbee2mqtt/log/<run>/log.log` instead.
 
 ## HomeKit Bridge (Phase 6, 2026-12-01)
 

@@ -187,7 +187,7 @@ Plan: `ha/migration-plan.html`. Runbook: `ha/notes.md`.
 
 | # | Item | Origin | Source |
 |---|---|---|---|
-| HA.1 | **Zigbee routers** so the Pi can live in the corridor closet: Sonoff dongle flashed as router in the study + 2× Aqara SP-EUC01 (living room, bedroom); coordinator on a short USB 2 extension. Done when all four W600s accept commands from the closet. | Phase 7 | notes "Zigbee mesh plan" |
+| HA.1 | ~~**Zigbee routers** so the Pi can live in the corridor closet.~~ **Core DONE 2026-12-02:** a Sonoff dongle flashed as a router sits in the **living room** (not the study, which was out of range), and all four W600s accept commands from the closet. Remaining, optional: 2× Aqara SP-EUC01 (living room, bedroom) as extra routers. | Phase 7 | notes "Zigbee mesh plan" |
 | HA.2 | **Automations into HA** (Phase 8): rebuild Apple Home / Aqara automations from screenshots; disable the Apple versions the same day. | Phase 8 | plan Phase 8 |
 | HA.3 | ✅ 2026-12-01 — reinstalled; **Mosquitto `addons` MQTT password exposed** in a session log on 2026-12-01. A restart does **not** rotate it (hash unchanged); **reinstall the Mosquitto app** in a quiet moment so it issues new service credentials, then confirm Z2M, govee2mqtt and the HA MQTT integration reconnect. | Phase 7 | notes |
 | HA.4 | **Session cleanup:** revoke the `claude-migration` HA token and `rm -rf ~/.config/ha` on the dev PC (token + decrypted Homebridge config). | Phase 5 | — |
