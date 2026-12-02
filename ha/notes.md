@@ -377,3 +377,14 @@ main dashboard.
 
 **Leaving reminder:** `leaving_window_reminder` fires when the last person leaves while a T1-drop window flag is on.
 It only catches windows opened shortly before leaving; contact sensors would fix that.
+
+## Security additions + Homebridge decommission (2026-12-02, later)
+
+- `security_camera_offline_armed`: Alarmo armed and the G5 Flex fps < 1 for 2 min or unavailable for 3 min →
+  **critical** push to Mateusz only. The ntfy/Kuma heartbeat remains the outside-HA path.
+- `presence_simulation_vacation`: only while Alarmo is `armed_vacation`. At sunset+0–40 min, living room Lampa
+  + kitchen on; about 21:00–22:00 living room off, bedroom on; about 22:45–23:45 all off.
+  - Every switch raises `input_boolean.presence_sim_quiet` for about 2 min, and `frigate_motion_away` now ignores
+    motion while it is on (+1 min), because a lamp switching in the camera's view looks like motion.
+- Homebridge is decommissioned (followup HA.6 lists the owner steps left). The pulled Homebridge SD (rollback R1) is
+  no longer a fallback; the HA restore path is in `nas/disaster-rebuild.md`.

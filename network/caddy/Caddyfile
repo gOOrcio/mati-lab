@@ -154,26 +154,6 @@
 		}
 	}
 
-	@homebridge host homebridge.mati-lab.online
-	handle @homebridge {
-		@homebridge_health path /health
-		handle @homebridge_health {
-			reverse_proxy http://192.168.1.155:8581
-		}
-
-		handle {
-			forward_auth http://authelia:9091 {
-				uri /api/authz/forward-auth
-				copy_headers Remote-User Remote-Groups Remote-Name Remote-Email
-			}
-			reverse_proxy http://192.168.1.155:8581 {
-				header_up Host {host}
-				header_up X-Forwarded-Proto https
-				header_up X-Forwarded-Ssl on
-			}
-		}
-	}
-
 	@homeassistant host ha.mati-lab.online
 	handle @homeassistant {
 		# Home Assistant OS on the Pi 4 (192.168.1.155, port 80), replacing Homebridge.

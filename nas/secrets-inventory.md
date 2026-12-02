@@ -176,13 +176,14 @@ See [`litellm/notes.md`](litellm/notes.md) for `/key/generate`, `/key/regenerate
 | **Syncthing GUI password** | Syncthing config (in-app) | `homelab/syncthing/gui` | Syncthing web UI (LAN bypass; Authelia 2FA externally). | UI → Settings → GUI → set password. | 2026-04-29 |
 | **Setup URI (per-device)** | Per device — pasted into obsidian-livesync settings | `homelab/obsidian/setup-uri-<device>` | The CouchDB `livesync` password is *embedded* in this URI. | Regenerate when livesync password rotates. | (continuous) |
 
-## Homebridge
+## Homebridge (decommissioned 2026-12-02)
 
-| Role | File on disk | PM label | Dependents | Procedure | Last rotated |
-|---|---|---|---|---|---|
-| **UI admin password** | Homebridge UI in-app users DB on Pi 4 (in the backup tar.gz as `auth.json`) | `homelab/homebridge/admin` | Homebridge UI login + the `homebridge-backup.sh` cron (uses these creds to mint a JWT and pull the backup endpoint). | (1) Homebridge UI → Users → Edit → set new password. (2) Update `HOMEBRIDGE_PASSWORD=` in NAS `/root/.backup-env`. (3) Verify with `midclt cronjob.run <id>` of the homebridge-backup cron. (4) PM. | 2026-05-04 (issued at install) |
-| **`HOMEBRIDGE_USERNAME` / `HOMEBRIDGE_PASSWORD` env** | NAS `/root/.backup-env` (root:root 0600) | (cleartext copies of the same `homelab/homebridge/admin` PM row) | `homebridge-backup.sh`. | Co-rotate with the UI password row above. | 2026-05-04 |
-| **Homepage dashboard user** | `network/.env` on Pi (`HOMEBRIDGE_USERNAME=` / `HOMEBRIDGE_PASSWORD=`); referenced by `widgets.yaml` homebridge block via `HOMEPAGE_VAR_HOMEBRIDGE_*` | `homelab/homebridge/homepage` | Homepage Homebridge widget (accessory state). Separate from the admin/backup user above to keep blast radius minimal. Read-only role if Homebridge supports it; standard user otherwise. | (1) Homebridge UI → Manage Users → Add `homepage` user. (2) Edit `network/.env` on Pi. (3) `make deploy-homepage`. (4) PM. | pending mint (afternoon 2026-05-06) |
+The Pi 4 runs HAOS since 2026-12-01. Homebridge, its Caddy vhost, the NAS backup cron (21, deleted) and the drift check
+are gone. **Leftover secrets to clean up, by the owner:** `HOMEBRIDGE_USERNAME`/`HOMEBRIDGE_PASSWORD` and
+`KUMA_URL_HOMEBRIDGE` lines in NAS `/root/.backup-env`; `HOMEBRIDGE_*` in `network/.env` (Pi) and
+`network/homepage/.env` (dev PC); PM rows `homelab/homebridge/*` and `homelab/uptime-kuma/push-homebridge-backup`
+(archive or delete). The Govee and Daikin credentials reused in HA are tracked under Home Assistant (rotation:
+followup HA.5).
 
 ## Home Assistant
 
@@ -274,7 +275,6 @@ All of these are generated on the NAS by `nas/budget/init-secrets.sh` (hex value
 |---|---|---|---|---|---|
 | **Backup encryption passphrase** | NAS `/mnt/bulk/backups/.secrets/dump-passphrase` (root:root 600) | `homelab/backups/dump-passphrase` | Every cron under `nas/backup-jobs/*.sh` (`gpg --symmetric --passphrase-file ...`), now including `arr-config-backup.sh`. **Loss = unrecoverable backups (intentional security property — encryption is meaningful precisely because the only key holder is the password manager).** | (1) `openssl rand -base64 48` for new value. (2) **Decrypt + re-encrypt every existing dump under `bulk/backups/{gitea,litellm,hermes,arr,vaultwarden}*` with the new passphrase** — they were written under the old one. (3) Re-stage via `bash nas/backup-jobs/stage-passphrase.sh` (silent prompt + stdin pipe). (4) Update PM. | 2026-04-30 (issued at Phase 8 install) |
 | **Kuma push URL — `arr-config-backup`** | NAS `/root/.backup-env` (`KUMA_URL_ARR_CONFIG=`, root:root 600) | `homelab/uptime-kuma/push-arr-config-backup` | `arr-config-backup.sh` weekly heartbeat. | Mint a new push monitor in Kuma UI; copy the bare URL (strip query string per `feedback_kuma_push_url_query_string`). Stage via `read -rs URL && ssh truenas_admin@nas "sudo tee -a /root/.backup-env <<<\"KUMA_URL_ARR_CONFIG=$URL\""`. PM. | 2026-05-01 (issued at install) |
-| **Kuma push URL — `homebridge-backup`** | NAS `/root/.backup-env` (`KUMA_URL_HOMEBRIDGE=`, root:root 600) | `homelab/uptime-kuma/push-homebridge-backup` | `homebridge-backup.sh` weekly heartbeat. | Same shape as `arr-config-backup`. | 2026-05-04 (issued at install) |
 | **Kuma push URL — `dev-pc-restic`** | Dev PC `~/.config/restic/kuma-push-url` (mode 0600) | `homelab/uptime-kuma/push-dev-pc-restic` | `restic-backup.sh` (dev PC, daily heartbeat). | Mint push monitor in Kuma UI (interval 86400s); paste bare URL into the file via `compute/dev_pc/backup/install.sh`. PM. | 2026-05-04 (issued at install) |
 
 ## Cross-references

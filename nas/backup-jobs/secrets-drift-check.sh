@@ -39,12 +39,6 @@ C=$(http_code -H "Authorization: Bearer ${NTFY_CRON_TOKEN:-missing}" "$NTFY_URL/
 C=$(http_code -u "${COUCHDB_ADMIN_USER:-x}:${COUCHDB_ADMIN_PASSWORD:-x}" http://127.0.0.1:30015/_up)
 [ "$C" = "200" ] && ok "couchdb admin" || fail "couchdb admin (HTTP $C)"
 
-# --- Homebridge UI creds (homebridge-backup cron) ---
-C=$(http_code -X POST http://192.168.1.155:8581/api/auth/login \
-  -H 'Content-Type: application/json' \
-  -d "$(printf '{"username":"%s","password":"%s","otp":""}' "${HOMEBRIDGE_USERNAME:-x}" "${HOMEBRIDGE_PASSWORD:-x}")")
-[ "$C" = "201" ] || [ "$C" = "200" ] && ok "homebridge login" || fail "homebridge login (HTTP $C)"
-
 # --- *arr API keys (arr-config-backup + recyclarr) ---
 for spec in "sonarr:30026:v3:${SONARR_API_KEY:-}" "radarr:30027:v3:${RADARR_API_KEY:-}" \
             "prowlarr:30025:v1:${PROWLARR_API_KEY:-}"; do
