@@ -251,6 +251,41 @@
         },
         {
           "type": "grid",
+          "column_span": 2,
+          "cards": [
+            {
+              "type": "heading",
+              "heading": "Security",
+              "icon": "mdi:shield-home"
+            },
+            {
+              "type": "custom:alarmo-card",
+              "entity": "alarm_control_panel.alarmo",
+              "grid_options": {
+                "columns": 6
+              }
+            },
+            {
+              "type": "logbook",
+              "title": "Security events",
+              "hours_to_show": 48,
+              "grid_options": {
+                "columns": 6
+              },
+              "target": {
+                "entity_id": [
+                  "alarm_control_panel.alarmo",
+                  "binary_sensor.security_hallway_motion_no_dreame",
+                  "binary_sensor.security_bedroom_motion_no_dreame",
+                  "automation.security_extra_intrusion_triggers_while_armed_frigate_buttons_tv",
+                  "automation.security_auto_arm_disarm_by_presence_alarmo"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "type": "grid",
           "column_span": 1,
           "cards": [
             {
