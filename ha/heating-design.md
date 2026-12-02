@@ -1,7 +1,6 @@
 # Heating design: W600 thermostats + Aqara T1 + Daikin boost
 
-Status: **design agreed 2026-12-02. Regulation layer (Better Thermostat) is live; the schedule/away/window/AC
-engine (sections 3–7) is not built yet.** The gate in section 2 was run and the decision is Better Thermostat.
+Status: **all of it live 2026-12-02** (Better Thermostat + engine steps 2–7). Tuning follows from the charts. The gate in section 2 was run and the decision is Better Thermostat.
 
 ## 1. Decisions
 
@@ -176,8 +175,36 @@ pre-heat leads.
      holds until that room's next block (the section 4 override requirement is met without extra helpers).
    - The three draft heating automations are deleted.
    - Dashboard: "Heating schedule" section on the Climate view.
-3. Override detection.
-4. Presence tiers + Proximity.
-5. Window T1-drop.
-6. AC boost.
-7. Device config sweep (section 8), monitoring, dashboard.
+3. ~~Override detection~~ → not needed; the apply automation only sends on block changes (see step 2).
+4. ~~Presence tiers + Proximity~~ → **live**:
+   - Proximity integration (zone Home, both persons, tolerance 50 m) gives
+     `sensor.home_<person>_{distance,direction_of_travel}`.
+   - Automation `heating_presence_mode`: away_short after 30 min, away after 3 h, vacation after 36 h. Back to auto on
+     arrival, on someone `towards` within 12 km, or 3 h before `input_datetime.heat_return_at`.
+   - It never touches mode `off`. The tiers don't fire while someone is approaching.
+5. ~~Window T1-drop~~ → **live**:
+   - Statistics helpers `sensor.heat_<room>_temp_change_5min` (characteristic `change`, max age 5 min).
+   - Automation `heating_window_t1_drop`: change < −1.0 sets `input_boolean.heat_<room>_window_open`, and BT turns the
+     room off. The flag clears when T1 is back to the trigger value +0.5 or after 20 min.
+   - Logbook entries are named "Heating".
+6. ~~AC boost~~ → **live**: automation `heating_ac_boost`, every 5 min, for the living room (`climate.salon`) and the
+   bedroom (`climate.sypialnia`).
+   - Start when all hold: T1 ≤ target − 2, outdoor ≥ +3, mode auto, window closed, AC currently off (a manually used AC
+     is never touched), and for the bedroom not 22:00–08:00.
+   - Stop (only ACs it started, tracked by `input_boolean.heat_<room>_ac_boost`) at T1 ≥ target − 0.5, outdoor < +3,
+     window open, mode change, bedroom night, or after 90 min.
+   - The AC setpoint is the room target, at least the unit's min (18 for Sypialnia).
+7. ~~Device config, monitoring, dashboard~~ → **live**:
+   - All W600s: `temperature_control_abnormal_notification` ON, child lock off, anti-freeze 5. The calibrate button was
+     not run, because they already report `calibrated: ready`.
+   - Automation `heating_health_alert` sends a time-sensitive push to Mateusz on a valve alarm, a W600 or BT entity
+     unavailable for 30 min, or a room ≥ 2 °C below target for 2 h (mode auto, window closed).
+   - Dashboard Climate view, section "Heating – live": mode, return-at, proximity, window and boost flags, outdoor
+     temperature, and per-room 24 h charts of target vs T1 vs valve position.
+
+### Open / tune later
+
+- Pre-heat leads (bedroom 19:00, bathroom 19:15): adjust from the charts.
+- The 12 km pre-heat radius and the −1 °C/5 min window threshold: watch the Heating logbook for false positives.
+- The bathroom T1 sits in a humid room. Check showers don't cause odd drops.
+- Daikin Salon has shown cloud-offline spells (HA.7). The boost simply won't start then.

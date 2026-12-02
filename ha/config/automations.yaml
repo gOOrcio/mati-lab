@@ -817,3 +817,355 @@
                 temperature: '{{ target }}'
   mode: queued
   max: 10
+- id: heating_presence_mode
+  alias: Heating – presence tiers (away short / away / vacation, pre-heat when heading
+    home)
+  description: Engine step 4. Nobody home 30 min → away_short (−delta), 3 h → away
+    (18), 36 h → vacation (14). Back to auto when someone is heading home within 12
+    km (Proximity), when someone arrives, or 3 h before input_datetime.heat_return_at.
+    Never overrides mode 'off'.
+  triggers:
+  - trigger: numeric_state
+    entity_id: zone.home
+    below: 1
+    for: 00:30:00
+    id: away_short
+  - trigger: numeric_state
+    entity_id: zone.home
+    below: 1
+    for: 03:00:00
+    id: away
+  - trigger: numeric_state
+    entity_id: zone.home
+    below: 1
+    for: '36:00:00'
+    id: vacation
+  - trigger: numeric_state
+    entity_id: zone.home
+    above: 0
+    id: home
+  - trigger: state
+    entity_id:
+    - sensor.home_mateusz_goral_direction_of_travel
+    - sensor.home_kinga_grabowska_direction_of_travel
+    to: towards
+    id: approach
+  - trigger: numeric_state
+    entity_id:
+    - sensor.home_mateusz_goral_distance
+    - sensor.home_kinga_grabowska_distance
+    below: 12000
+    id: approach
+  - trigger: time
+    at:
+      entity_id: input_datetime.heat_return_at
+      offset: -03:00:00
+    id: home
+  conditions:
+  - condition: not
+    conditions:
+    - condition: state
+      entity_id: input_select.heat_mode
+      state: 'off'
+  actions:
+  - choose:
+    - conditions:
+      - condition: trigger
+        id: away_short
+      - condition: state
+        entity_id: input_select.heat_mode
+        state: auto
+      - condition: template
+        value_template: '{{ not (expand([''person.mateusz_goral'',''person.kinga_grabowska''])
+          | selectattr(''state'',''ne'',''home'') | list | count > 0 and ((states(''sensor.home_mateusz_goral_distance'')|float(999999)
+          < 12000 and is_state(''sensor.home_mateusz_goral_direction_of_travel'',''towards''))
+          or (states(''sensor.home_kinga_grabowska_distance'')|float(999999) < 12000
+          and is_state(''sensor.home_kinga_grabowska_direction_of_travel'',''towards''))))
+          }}'
+      sequence:
+      - action: input_select.select_option
+        target:
+          entity_id: input_select.heat_mode
+        data:
+          option: away_short
+    - conditions:
+      - condition: trigger
+        id: away
+      - condition: state
+        entity_id: input_select.heat_mode
+        state:
+        - auto
+        - away_short
+      - condition: template
+        value_template: '{{ not (expand([''person.mateusz_goral'',''person.kinga_grabowska''])
+          | selectattr(''state'',''ne'',''home'') | list | count > 0 and ((states(''sensor.home_mateusz_goral_distance'')|float(999999)
+          < 12000 and is_state(''sensor.home_mateusz_goral_direction_of_travel'',''towards''))
+          or (states(''sensor.home_kinga_grabowska_distance'')|float(999999) < 12000
+          and is_state(''sensor.home_kinga_grabowska_direction_of_travel'',''towards''))))
+          }}'
+      sequence:
+      - action: input_select.select_option
+        target:
+          entity_id: input_select.heat_mode
+        data:
+          option: away
+    - conditions:
+      - condition: trigger
+        id: vacation
+      - condition: state
+        entity_id: input_select.heat_mode
+        state:
+        - auto
+        - away_short
+        - away
+      - condition: template
+        value_template: '{{ not (expand([''person.mateusz_goral'',''person.kinga_grabowska''])
+          | selectattr(''state'',''ne'',''home'') | list | count > 0 and ((states(''sensor.home_mateusz_goral_distance'')|float(999999)
+          < 12000 and is_state(''sensor.home_mateusz_goral_direction_of_travel'',''towards''))
+          or (states(''sensor.home_kinga_grabowska_distance'')|float(999999) < 12000
+          and is_state(''sensor.home_kinga_grabowska_direction_of_travel'',''towards''))))
+          }}'
+      sequence:
+      - action: input_select.select_option
+        target:
+          entity_id: input_select.heat_mode
+        data:
+          option: vacation
+    - conditions:
+      - condition: trigger
+        id: home
+      - condition: state
+        entity_id: input_select.heat_mode
+        state:
+        - away_short
+        - away
+        - vacation
+      sequence:
+      - action: input_select.select_option
+        target:
+          entity_id: input_select.heat_mode
+        data:
+          option: auto
+    - conditions:
+      - condition: trigger
+        id: approach
+      - condition: state
+        entity_id: input_select.heat_mode
+        state:
+        - away_short
+        - away
+        - vacation
+      - condition: template
+        value_template: '{{ expand([''person.mateusz_goral'',''person.kinga_grabowska''])
+          | selectattr(''state'',''ne'',''home'') | list | count > 0 and ((states(''sensor.home_mateusz_goral_distance'')|float(999999)
+          < 12000 and is_state(''sensor.home_mateusz_goral_direction_of_travel'',''towards''))
+          or (states(''sensor.home_kinga_grabowska_distance'')|float(999999) < 12000
+          and is_state(''sensor.home_kinga_grabowska_direction_of_travel'',''towards'')))
+          }}'
+      sequence:
+      - action: input_select.select_option
+        target:
+          entity_id: input_select.heat_mode
+        data:
+          option: auto
+      - action: logbook.log
+        data:
+          name: Heating
+          message: 'pre-heat: someone is heading home within 12 km'
+  mode: queued
+- id: heating_window_t1_drop
+  alias: Heating – window open by T1 drop (room off up to 20 min)
+  description: Engine step 5. Room T1 falls ≥1.0 °C within 5 min → input_boolean.heat_<room>_window_open
+    on; Better Thermostat turns that room off. Back on when T1 recovers 0.5 °C above
+    the trigger value or after 20 min.
+  triggers:
+  - trigger: numeric_state
+    entity_id: sensor.heat_living_room_temp_change_5min
+    below: -1.0
+    id: living_room
+  - trigger: numeric_state
+    entity_id: sensor.heat_bedroom_temp_change_5min
+    below: -1.0
+    id: bedroom
+  - trigger: numeric_state
+    entity_id: sensor.heat_bathroom_temp_change_5min
+    below: -1.0
+    id: bathroom
+  conditions:
+  - condition: not
+    conditions:
+    - condition: state
+      entity_id: input_select.heat_mode
+      state: 'off'
+  - condition: template
+    value_template: '{{ is_state(''input_boolean.heat_'' ~ trigger.id ~ ''_window_open'',''off'')
+      }}'
+  actions:
+  - variables:
+      flag: input_boolean.heat_{{ trigger.id }}_window_open
+      t1: sensor.{{ trigger.id }}_sensor_temperature
+      t0: '{{ states(''sensor.'' ~ trigger.id ~ ''_sensor_temperature'') | float(0)
+        }}'
+  - action: input_boolean.turn_on
+    target:
+      entity_id: '{{ flag }}'
+  - action: logbook.log
+    data:
+      name: Heating
+      message: '{{ trigger.id }}: window open suspected (T1 {{ t0 }} °C, −1 °C in
+        5 min), heating paused'
+  - wait_template: '{{ states(t1) | float(0) >= t0 + 0.5 }}'
+    timeout: 00:20:00
+    continue_on_timeout: true
+  - action: input_boolean.turn_off
+    target:
+      entity_id: '{{ flag }}'
+  mode: parallel
+  max: 3
+- id: heating_ac_boost
+  alias: Heating – Daikin AC boost (living room, bedroom; outdoor ≥ +3 °C)
+  description: 'Engine step 6. Every 5 min per room: start AC heat when T1 ≤ target
+    − 2, outdoor ≥ +3 °C (Daikin outdoor sensor; unit has no condensate heater), mode
+    auto, window closed, AC off, bedroom not 22:00–08:00. Stop (only ACs it started,
+    tracked by input_boolean.heat_<room>_ac_boost) at T1 ≥ target − 0.5, outdoor <
+    +3, window, mode change, bedroom night or after 90 min.'
+  triggers:
+  - trigger: time_pattern
+    minutes: /5
+  - trigger: state
+    entity_id:
+    - input_select.heat_mode
+    - input_boolean.heat_living_room_window_open
+    - input_boolean.heat_bedroom_window_open
+  conditions: []
+  actions:
+  - repeat:
+      for_each:
+      - room: living_room
+        ac: climate.salon
+        night: false
+      - room: bedroom
+        ac: climate.sypialnia
+        night: true
+      sequence:
+      - variables:
+          r: '{{ repeat.item.room }}'
+          ac: '{{ repeat.item.ac }}'
+          flag: input_boolean.heat_{{ repeat.item.room }}_ac_boost
+          t1: '{{ states(''sensor.'' ~ repeat.item.room ~ ''_sensor_temperature'')
+            | float(99) }}'
+          target: '{{ states(''sensor.heat_target_'' ~ repeat.item.room) | float(0)
+            }}'
+          outdoor: '{{ states(''sensor.living_room_salon_climatecontrol_outdoor_temperature'')
+            | float(-99) }}'
+          quiet: '{{ repeat.item.night and (now().hour >= 22 or now().hour < 8) }}'
+          window: '{{ is_state(''input_boolean.heat_'' ~ repeat.item.room ~ ''_window_open'',''on'')
+            }}'
+          mode: '{{ states(''input_select.heat_mode'') }}'
+      - choose:
+        - conditions:
+          - condition: template
+            value_template: '{{ is_state(flag,''on'') and (t1 >= target - 0.5 or outdoor
+              < 3 or window or mode != ''auto'' or quiet or (now() - states[flag].last_changed).total_seconds()
+              > 5400) }}'
+          sequence:
+          - action: climate.set_hvac_mode
+            target:
+              entity_id: '{{ ac }}'
+            data:
+              hvac_mode: 'off'
+          - action: input_boolean.turn_off
+            target:
+              entity_id: '{{ flag }}'
+          - action: logbook.log
+            data:
+              name: Heating
+              message: '{{ r }}: AC boost off (T1 {{ t1 }}, target {{ target }}, outdoor
+                {{ outdoor }})'
+        - conditions:
+          - condition: template
+            value_template: '{{ is_state(flag,''off'') and is_state(ac,''off'') and
+              mode == ''auto'' and not window and not quiet and outdoor >= 3 and t1
+              <= target - 2 }}'
+          sequence:
+          - action: climate.set_hvac_mode
+            target:
+              entity_id: '{{ ac }}'
+            data:
+              hvac_mode: heat
+          - action: climate.set_temperature
+            target:
+              entity_id: '{{ ac }}'
+            data:
+              temperature: '{{ [target, state_attr(ac,''min_temp'') | float(18)] |
+                max }}'
+          - action: input_boolean.turn_on
+            target:
+              entity_id: '{{ flag }}'
+          - action: logbook.log
+            data:
+              name: Heating
+              message: '{{ r }}: AC boost on (T1 {{ t1 }}, target {{ target }}, outdoor
+                {{ outdoor }})'
+  mode: single
+- id: heating_health_alert
+  alias: Heating – health alert (valve alarm, unreachable, room cold 2 h)
+  description: Engine step 7. Push (time-sensitive) to Mateusz on a W600 valve alarm,
+    a W600/BT entity unavailable 30 min (mesh), or a room ≥2 °C below its target for
+    2 h in mode auto with the window closed.
+  triggers:
+  - trigger: state
+    entity_id:
+    - binary_sensor.bedroom_thermostat_valve_alarm
+    - binary_sensor.living_room_thermostat_left_valve_alarm
+    - binary_sensor.living_room_thermostat_right_valve_alarm
+    - binary_sensor.bathroom_thermostat_valve_alarm
+    to: 'on'
+    id: valve
+  - trigger: state
+    entity_id:
+    - climate.bedroom_thermostat
+    - climate.living_room_thermostat_left
+    - climate.living_room_thermostat_right
+    - climate.bathroom_thermostat
+    - climate.living_room_heating
+    - climate.bedroom_heating
+    - climate.bathroom_heating
+    to: unavailable
+    for: 00:30:00
+    id: unavail
+  - trigger: template
+    value_template: '{{ is_state(''input_select.heat_mode'',''auto'') and is_state(''input_boolean.heat_living_room_window_open'',''off'')
+      and states(''sensor.living_room_sensor_temperature'')|float(99) <= states(''sensor.heat_target_living_room'')|float(0)
+      - 2 }}'
+    for: 02:00:00
+    id: cold_living_room
+  - trigger: template
+    value_template: '{{ is_state(''input_select.heat_mode'',''auto'') and is_state(''input_boolean.heat_bedroom_window_open'',''off'')
+      and states(''sensor.bedroom_sensor_temperature'')|float(99) <= states(''sensor.heat_target_bedroom'')|float(0)
+      - 2 }}'
+    for: 02:00:00
+    id: cold_bedroom
+  - trigger: template
+    value_template: '{{ is_state(''input_select.heat_mode'',''auto'') and is_state(''input_boolean.heat_bathroom_window_open'',''off'')
+      and states(''sensor.bathroom_sensor_temperature'')|float(99) <= states(''sensor.heat_target_bathroom'')|float(0)
+      - 2 }}'
+    for: 02:00:00
+    id: cold_bathroom
+  conditions: []
+  actions:
+  - variables:
+      msg: '{% if trigger.id == ''valve'' %}Valve alarm: {{ trigger.to_state.name
+        }}{% elif trigger.id == ''unavail'' %}Unreachable for 30 min: {{ trigger.to_state.name
+        if trigger.to_state else trigger.entity_id }} (check Zigbee router / tap the
+        thermostat){% else %}{{ trigger.id[5:] | replace(''_'','' '') }} is ≥2 °C
+        below target for 2 h ({{ states(''sensor.'' ~ trigger.id[5:] ~ ''_sensor_temperature'')
+        }} vs {{ states(''sensor.heat_target_'' ~ trigger.id[5:]) }} °C){% endif %}'
+  - action: notify.mobile_app_iphone_mateusz
+    data:
+      title: "\U0001F525 Heating"
+      message: '{{ msg }}'
+      data:
+        push:
+          interruption-level: time-sensitive
+  mode: queued
