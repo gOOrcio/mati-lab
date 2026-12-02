@@ -60,9 +60,12 @@
       entity_id: cover.living_room_blinds
   mode: single
 - id: night_path_light_bedroom_motion
-  alias: Night – bedroom motion lights bathroom + kitchen at 1 % for 20 min
-  description: Sunset+2h until sunrise. Only switches off lights still at night-light
-    level (<= 4/255).
+  alias: Night – bedroom motion lights bathroom + kitchen at 1 % (23:00 → sunrise
+    − 1 h)
+  description: Active from 23:00 until 1 h before sunrise. Turns bathroom + kitchen
+    on at 1 % if off, unless that light was switched off manually (no HA parent context)
+    in the last 30 min – a manual off wins. Switches off 20 min after the last bedroom
+    motion, only lights still at night-light level (<= 4/255).
   triggers:
   - trigger: state
     entity_id: binary_sensor.bedroom_czujnik_sypialnia_motion
@@ -70,11 +73,11 @@
   conditions:
   - condition: or
     conditions:
-    - condition: sun
-      after: sunset
-      after_offset: 02:00:00
+    - condition: time
+      after: '23:00:00'
     - condition: sun
       before: sunrise
+      before_offset: -01:00:00
   actions:
   - repeat:
       for_each:
@@ -83,7 +86,9 @@
       sequence:
       - if:
         - condition: template
-          value_template: '{{ is_state(repeat.item, ''off'') }}'
+          value_template: '{% set s = states[repeat.item] %}{{ is_state(repeat.item,''off'')
+            and not (s.context.parent_id is none and (now() - s.last_changed).total_seconds()
+            < 1800) }}'
         then:
         - action: light.turn_on
           target:
@@ -2196,3 +2201,22 @@
           entity_id: input_boolean.presence_sim_quiet
   mode: parallel
   max: 3
+- id: ha_backup_kuma_push
+  alias: Backup – push to Uptime Kuma after each successful automatic backup
+  description: sensor.backup_last_successful_automatic_backup changes → rest_command.kuma_push_ha_backup
+    (Kuma push monitor backup-homeassistant, heartbeat ~26 h). Missing pushes = backups
+    stopped; detected outside HA. Also pushes at HA start if the last backup is <
+    26 h old.
+  triggers:
+  - trigger: state
+    entity_id: sensor.backup_last_successful_automatic_backup
+  - trigger: homeassistant
+    event: start
+  conditions:
+  - condition: template
+    value_template: '{% set b = states(''sensor.backup_last_successful_automatic_backup'')
+      %}{{ b not in [''unknown'',''unavailable''] and (now() - as_datetime(b)).total_seconds()
+      < 93600 }}'
+  actions:
+  - action: rest_command.kuma_push_ha_backup
+  mode: single
