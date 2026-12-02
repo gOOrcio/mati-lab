@@ -692,7 +692,9 @@
   alias: Kamera – ruch pod nieobecność (bez robota Dreame)
   description: Frigate motion on the G5 Flex while nobody is home -> CRITICAL push
     with the live camera to both iPhones. Suppressed while the Dreame X40 is out of
-    its dock and for 5 min after it last changed state. 10 min cooldown.
+    its dock and for 5 min after it last changed state. 10 min cooldown. Also suppressed
+    while input_boolean.presence_sim_quiet is on (vacation presence simulation switching
+    lights) and 1 min after.
   triggers:
   - trigger: state
     entity_id: binary_sensor.g5_flex_motion
@@ -705,6 +707,10 @@
     value_template: "{{ states('vacuum.x40_ultra') in ['docked', 'idle', 'unavailable',
       'unknown']\n   and (now() - states.vacuum.x40_ultra.last_changed).total_seconds()
       > 300 }}"
+  - condition: state
+    entity_id: input_boolean.presence_sim_quiet
+    state: 'off'
+    for: 00:01:00
   actions:
   - variables:
       payload:
@@ -2038,3 +2044,155 @@
         push:
           interruption-level: time-sensitive
   mode: single
+- id: security_camera_offline_armed
+  alias: Security – camera offline while armed (critical, Mateusz)
+  description: Alarmo armed_away/armed_vacation and the G5 Flex feed is gone (sensor.g5_flex_camera_fps_frigate
+    < 1 for 2 min or unavailable for 3 min) → CRITICAL push to Mateusz only. A cut
+    camera while nobody is home is itself an intrusion signal. Complements frigate_camera_offline_away
+    (time-sensitive) and the Kuma heartbeat (ntfy).
+  triggers:
+  - trigger: numeric_state
+    entity_id: sensor.g5_flex_camera_fps_frigate
+    below: 1
+    for: 00:02:00
+  - trigger: state
+    entity_id: sensor.g5_flex_camera_fps_frigate
+    to: unavailable
+    for: 00:03:00
+  - trigger: state
+    entity_id: alarm_control_panel.alarmo
+    to:
+    - armed_away
+    - armed_vacation
+    for: 00:03:00
+  conditions:
+  - condition: state
+    entity_id: alarm_control_panel.alarmo
+    state:
+    - armed_away
+    - armed_vacation
+    - pending
+    - triggered
+  - condition: template
+    value_template: '{{ states(''sensor.g5_flex_camera_fps_frigate'') in [''unavailable'',''unknown'']
+      or states(''sensor.g5_flex_camera_fps_frigate'') | float(0) < 1 }}'
+  actions:
+  - action: notify.mobile_app_iphone_mateusz
+    data:
+      title: "\U0001F6A8 Camera offline – alarm armed"
+      message: The G5 Flex feed is down while nobody is home ({{ states('sensor.g5_flex_camera_fps_frigate')
+        }} fps).
+      data:
+        push:
+          interruption-level: critical
+          sound:
+            name: default
+            critical: 1
+            volume: 1.0
+        url: /dashboard-info/home
+  mode: single
+- id: presence_simulation_vacation
+  alias: Vacation – presence simulation (evening lights)
+  description: 'Only while Alarmo is armed_vacation (36 h+ away). Each evening, with
+    random offsets: sunset+0–40 min living room Lampa 60 % + kitchen 40 %; ~21:30±30
+    min living room off, bedroom on 50 %; ~23:15±30 min bedroom off. Every switch
+    raises input_boolean.presence_sim_quiet for ~2 min so frigate_motion_away ignores
+    the light change. Logbook name ''Presence sim''.'
+  triggers:
+  - trigger: sun
+    event: sunset
+    id: evening
+  - trigger: time
+    at: '21:00:00'
+    id: late
+  - trigger: time
+    at: '22:45:00'
+    id: night
+  conditions:
+  - condition: state
+    entity_id: alarm_control_panel.alarmo
+    state: armed_vacation
+  actions:
+  - delay:
+      minutes: '{{ range(0,41) | random if trigger.id == ''evening'' else range(0,61)
+        | random }}'
+  - condition: state
+    entity_id: alarm_control_panel.alarmo
+    state: armed_vacation
+  - choose:
+    - conditions:
+      - condition: trigger
+        id: evening
+      sequence:
+      - action: input_boolean.turn_on
+        target:
+          entity_id: input_boolean.presence_sim_quiet
+      - delay: 00:00:05
+      - action: light.turn_on
+        target:
+          entity_id: light.salon_lampa
+        data:
+          brightness_pct: 60
+      - action: light.turn_on
+        target:
+          entity_id: light.kitchen_lights
+        data:
+          brightness_pct: 40
+      - action: logbook.log
+        data:
+          name: Presence sim
+          message: 'evening: living room + kitchen on'
+      - delay: 00:01:30
+      - action: input_boolean.turn_off
+        target:
+          entity_id: input_boolean.presence_sim_quiet
+    - conditions:
+      - condition: trigger
+        id: late
+      sequence:
+      - action: input_boolean.turn_on
+        target:
+          entity_id: input_boolean.presence_sim_quiet
+      - delay: 00:00:05
+      - action: light.turn_off
+        target:
+          entity_id:
+          - light.salon_lampa
+          - light.kitchen_lights
+      - action: light.turn_on
+        target:
+          entity_id: light.sypialnia_sypialnia
+        data:
+          brightness_pct: 50
+      - action: logbook.log
+        data:
+          name: Presence sim
+          message: 'late: living room off, bedroom on'
+      - delay: 00:01:30
+      - action: input_boolean.turn_off
+        target:
+          entity_id: input_boolean.presence_sim_quiet
+    - conditions:
+      - condition: trigger
+        id: night
+      sequence:
+      - action: input_boolean.turn_on
+        target:
+          entity_id: input_boolean.presence_sim_quiet
+      - delay: 00:00:05
+      - action: light.turn_off
+        target:
+          entity_id:
+          - light.sypialnia_sypialnia
+          - light.salon_lampa
+          - light.kitchen_lights
+      - action: logbook.log
+        data:
+          name: Presence sim
+          message: 'night: all simulated lights off'
+      - delay: 00:01:30
+      - action: input_boolean.turn_off
+        target:
+          entity_id: input_boolean.presence_sim_quiet
+  mode: parallel
+  max: 3

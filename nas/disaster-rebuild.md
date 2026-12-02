@@ -19,7 +19,7 @@ of this document is honest about what survives and what doesn't.
 | Phase docs + plans | `docs/superpowers/plans/*.md` are gitignored — local on dev box only | Dev box is a separate machine; **also captured nightly to NAS via dev-PC restic backup** (`compute/dev_pc/backup/`) |
 | Master plan (`docs/design/homelab-master-plan.md`) | Gitignored, dev-box-local | Same — separate machine + dev-PC restic |
 | Memory entries | `~/.claude/projects/-home-gooral-Projects-mati-lab/memory/*.md` on dev box | Separate machine + dev-PC restic |
-| Pi 4 Homebridge state | NAS `bulk/backups/homebridge/homebridge-*.tar.gz.gpg` (weekly) | Survives Pi 4 SD card death; lost only if the NAS is also gone |
+| Pi 4 Home Assistant (HAOS) | Daily encrypted HA backups on the NAS (`bulk/backups/homeassistant`, NFS mount `nas_backups`) + a local copy, 14-day retention | Key in PM `homelab/home-assistant/backup-encryption-key`; lost only if the NAS is also gone |
 
 If the dev box dies in the same incident (apartment fire), your last
 hope is: GitHub-mirrored repos + password manager (cloud-replicated).
@@ -256,18 +256,16 @@ Prowlarr (Custom App) deploys.
   `ha/config/automations.yaml`, the MQTT fps sensor and the `rest_command` in `configuration.yaml`.
   See `nas/frigate/notes.md`.
 
-### Pi 4 — Homebridge
+### Pi 4 — Home Assistant OS (replaced Homebridge 2026-12-01)
 
-- Reflash Homebridge OS to the Pi 4's SD card (or replacement Pi).
-- First-boot wizard: walk through with a placeholder admin password.
-- Decrypt the latest `bulk/backups/homebridge/homebridge-*.tar.gz.gpg`
-  from the dev box (NAS dataset survived per Phase 8 scope; if not,
-  Homebridge is gone — plugin list and accessory pairings are not
-  separately backed up).
-- Homebridge UI → Settings → Backup → Restore Backup → upload the
-  decrypted `.tar.gz`. UI restarts the bridge against the restored
-  data; original admin credentials from PM apply after restore.
-- See `nas/restore-drills/homebridge-restore.md` for the full flow.
+- Flash HAOS to a USB SSD (or SD card) for the Pi 4 and boot it. On the onboarding screen choose **Restore from
+  backup**, upload the latest backup from NAS `bulk/backups/homeassistant/` and enter the encryption key from PM
+  `homelab/home-assistant/backup-encryption-key`.
+- The backup includes the Zigbee2MQTT data (`share`, incl. the network key), so the Zigbee devices come back without
+  re-pairing as long as the same coordinator dongle is used.
+- Afterwards: re-check the NFS mount `nas_backups`, the HomeKit bridge pairing in Apple Home, and Caddy
+  `ha.mati-lab.online`. Runbook: `ha/notes.md`. Drill: followup HA.19.
+- The Homebridge restore path is retired (decommissioned 2026-12-02).
 
 ### Dev PC — restic restore
 

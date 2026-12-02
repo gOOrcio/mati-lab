@@ -101,7 +101,6 @@ container as `HOMEPAGE_VAR_*` — see `.env.example` for how each is minted.
 | Var | Source |
 |---|---|
 | `PROXMOX_HOMEPAGE_TOKEN_ID` / `_SECRET` | `homepage@pve!dashboard`, role PVEAuditor. Password manager: `homelab/proxmox/homepage-readonly` |
-| `HOMEBRIDGE_USERNAME` / `_PASSWORD` | Homebridge Config-UI-X user, created via the UI (that Pi has no SSH). Password manager: `homelab/homebridge/homepage` |
 
 An empty var breaks only its own widget; the rest of the dashboard is unaffected.
 

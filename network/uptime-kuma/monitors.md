@@ -110,7 +110,7 @@ and in `/root/.backup-env` on the NAS as `KUMA_URL_*`.
 | budget-export | 3600 | `KUMA_PUSH_URL` in `/mnt/fast/databases/budget/secrets/kuma.env`; pushed by budget-worker after every export (every 30 min). Added 2026-11-10 |
 | frigate-camera-feed | 180 | Pushed every minute by HA automation `frigate_feed_heartbeat` while Frigate gets frames from the G5 Flex (URL in HA `secrets.yaml` `kuma_push_frigate_feed`). Added 2026-12-02 |
 | backup-gitea-pgdump | 90000 | |
-| backup-homebridge-dump | 604800 | `KUMA_URL_HOMEBRIDGE` — **paused 2026-12-01** with NAS cron 21 (Homebridge gone); delete in HA Phase 9 |
+| backup-homebridge-dump | 604800 | **To delete (owner, Kuma UI)**: Homebridge decommissioned 2026-12-02, NAS cron 21 deleted |
 | backup-litellm-pgdump | 90000 | |
 | backup-paperless-dump | 90000 | `KUMA_URL_PAPERLESS_DUMP`, from `paperless-pgdump.sh` (NAS cron 79, 04:00 UTC). Added 2026-11-02 |
 | backup-recyclarr-sync | 604800 | `KUMA_URL_RECYCLARR_SYNC` |
