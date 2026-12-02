@@ -1,0 +1,175 @@
+# Heating design: W600 thermostats + Aqara T1 + Daikin boost
+
+Status: **design agreed 2026-12-02. Regulation layer (Better Thermostat) is live; the schedule/away/window/AC
+engine (sections 3–7) is not built yet.** The gate in section 2 was run and the decision is Better Thermostat.
+
+## 1. Decisions
+
+| Topic | Decision |
+|---|---|
+| Who decides what | **HA sends the setpoints.** It sends exact °C per room on every change, from helpers editable on the dashboard. Scheduler is optional; plain automations are fine where they can do more. |
+| Regulation input | **Better Thermostat** (decided 2026-12-02 after the gate test and research, section 2) |
+| Billing | Metered (heat meters / allocators), so setbacks are worth it |
+| Rhythm | Mostly working from home; presence handles the days out |
+| Away | Tiered, with pre-heat when heading home (section 5) |
+| Windows | Drop in the T1 temperature (section 6); the valves' built-in detection goes off |
+| Manual change (knob / Apple Home) | Wins **until the next scheduled block** |
+| Daikin AC | **Boost only**, and only when outdoor ≥ **+3 °C** (no condensate/base-pan heater outside) |
+
+## 2. Gate result: Better Thermostat, not the W600 external input
+
+**Research (2026-12-02):**
+- The W600 external temperature input is **unreliable on firmware `0.0.0_2848`**, which all four of ours run.
+  [Z2M #33267](https://github.com/Koenkk/zigbee2mqtt/issues/33267) (open) reports that the display shows the
+  external value while the valve keeps regulating on the internal probe.
+- The 2848 arming fix ([ZHC PR #13244](https://github.com/Koenkk/zigbee-herdsman-converters/pull/13244), merged
+  Sep 2026) helped some users, not all. Aqara said "looking into it" on 2026-10-28, with no fix date.
+- The valve **is proportional** (0–100 %, a PI controller per Aqara), not binary. But `position` reporting is unreliable:
+  values over 100 % have been seen, it does not always update on its own, and it can lag what the radiator does.
+  Use it only as a rough indicator.
+- `local_temperature_calibration` sync is the common workaround. It is limited to ±5 °C, and frequent writes may
+  wear the flash.
+
+**Bedroom test (2026-12-02, 09:27–10:00):**
+- The first `external_temperature_input` write was rejected because it was sent before `sensor: external` had applied.
+  Send the mode, then the value, a few seconds apart.
+- With 20.7–20.8 fed in (setpoint 22), the valve reported 0 % / idle for about 15 min. It then reported about 20 %
+  heating, while the radiator stayed hot the whole time.
+- So the result is inconclusive, and the reported position did not match what the radiator was doing.
+
+**Decision:** Better Thermostat for all rooms. All four W600s are back on `sensor: internal`, with
+`local_temperature_calibration: 0` and `window_detection: OFF`. Retest the external input on one valve if Aqara
+ships a fixed firmware.
+
+### Better Thermostat setup (live 2026-12-02, BT 2.0.0)
+
+| BT entity | TRVs | Room sensor | Window flag |
+|---|---|---|---|
+| `climate.living_room_heating` | living_room_thermostat_left + _right | `sensor.living_room_sensor_temperature` (+ humidity) | `input_boolean.heat_living_room_window_open` |
+| `climate.bedroom_heating` | bedroom_thermostat | `sensor.bedroom_sensor_temperature` (+ humidity) | `input_boolean.heat_bedroom_window_open` |
+| `climate.bathroom_heating` | bathroom_thermostat | `sensor.bathroom_sensor_temperature` (+ humidity) | `input_boolean.heat_bathroom_window_open` |
+
+Common settings:
+- outdoor sensor = the Daikin outdoor unit, with `off_temperature` 18 (BT turns heating off above 18 °C outside)
+- `tolerance` 0.3
+- `target_temp_step` 0.5, no BT presets
+- window delays 0, because our T1-drop logic does the debouncing
+- per TRV: `calibration: target_temp_based`, which shifts the TRV setpoint, so no calibration writes and no flash wear
+- `calibration_mode: heating_power_calibration` (the BT 2.0 default, which learns heating power)
+- `protect_overheating` on
+
+Expect the raw TRV setpoints to look odd, for example 27–28 when heating hard, or 5–8.5 to close.
+
+**Everything sets the BT entities, never the raw `climate.*_thermostat`.** That covers the engine, Apple Home and
+the dashboard. The HomeKit bridge exposes the three `climate.*_heating` entities instead of the four raw TRVs. In the
+Home app they are new accessories ("Bathroom Heating", etc.) and need rooms assigned once.
+
+The window flags are plain helpers for now. Section 6 automations will set them.
+
+## 3. Per-room targets (helpers, °C)
+
+| Room | Comfort | Setback | Time windows |
+|---|---|---|---|
+| Living room (L + R, always the same setpoint) | **22** | **19** | 22 from 07:30, 19 from 22:30 |
+| Bedroom (inverted: warm at night) | **21** (night) | **19** (day) | 21 by 20:00, so start ~19:00; 19 from 08:30 |
+| Bathroom | **24** | **21** | 24 from 20:00 to 22:00, so start ~19:15; 21 otherwise |
+| All, away tier 2 | 18 | | |
+| All, vacation | 14 | | |
+
+Helpers: `input_number.heat_<room>_comfort`, `_setback`, plus `input_number.heat_away`, `heat_vacation`,
+`heat_away_short_delta` (1.5). Times: `input_datetime.heat_<room>_comfort_start` and `_end`, so they can be edited
+on the dashboard without editing automations. The pre-heat lead (~60 min bedroom, ~45 min bathroom) is a helper too.
+Once a week of data exists, it gets tuned from the measured warm-up rate.
+
+## 4. Engine: one "compute + apply" automation
+
+Rather than many small time-based automations:
+
+- A **template sensor per room**, `sensor.heat_target_<room>`. It computes the wanted setpoint from mode +
+  time windows + window-open + manual-override state.
+- **One apply automation** sends `climate.set_temperature` **to the BT entity** when a target changes, **only if** it differs from the
+  valve's current setpoint by ≥ 0.5, plus a resend every hour. This keeps Zigbee traffic and battery use low.
+- Mode helper `input_select.heat_mode`: `auto` / `away_short` / `away` / `vacation` / `off`, set by presence logic or
+  by hand from the dashboard and Apple Home. In Apple Home it can appear as switches on the HomeKit bridge.
+
+### Manual override = until the next block
+
+If a valve's setpoint changes and the context is **not** the apply automation, set
+`input_boolean.heat_<room>_override` on. The room target then holds the manual value. The override is cleared at the
+next comfort↔setback boundary for that room, or on any mode change (away, vacation).
+
+## 5. Presence: tiered away
+
+| Condition | Mode |
+|---|---|
+| `zone.home` = 0 for 30 min | `away_short` (each room's normal target **−1.5 °C**) |
+| `zone.home` = 0 for 3 h | `away` (all rooms **18**) |
+| `zone.home` = 0 for 36 h | `vacation` (all rooms **14**) |
+| Someone heading home (Proximity: **approaching**, distance **< 12 km**) or first person home | back to `auto` (pre-heat) |
+
+- Needs the **Proximity** integration (zone Home, both persons, tolerance about 50 m).
+- Pre-heat at 12 km gives roughly 15–25 min in Warsaw traffic. The AC boost (section 7) covers the rest of the
+  recovery in the living room and bedroom.
+- From `vacation`, the 12 km trigger is late. Allow a manual "returning at ..." `input_datetime` that starts heating
+  3 h before.
+
+## 6. Windows: T1 drop
+
+- Per room: if the T1 drops **≥ 1.0 °C in 5 min** (derivative or a statistics `change` sensor) while heating, set
+  `input_boolean.heat_<room>_window` on. The room target becomes **anti-freeze (5)**, so the valve closes.
+- Back to normal when the T1 recovers by 0.5 °C or after 20 min, whichever comes first.
+- The W600 built-in `window_detection` is set **off** on all four, so the two methods don't fight. Today it is on for
+  living room L/R and the bathroom, and off for the bedroom.
+- Bathroom caveat: showers *raise* the temperature and humidity, so no false positives in that direction. Opening the
+  window after a shower is exactly the case to catch.
+
+## 7. Daikin AC boost
+
+Rooms: **living room** (`climate.salon`) and **bedroom** (`climate.sypialnia`). The office (`climate.gabinet`)
+has no radiator thermostat, so it stays out of this; it could get its own AC-only schedule later.
+
+- **On** when all of these hold:
+  - room T1 is **≥ 2.0 °C below target**
+  - outdoor temperature (`sensor.living_room_salon_climatecontrol_outdoor_temperature`) **≥ +3 °C**
+  - someone is home or the flat is in pre-heat
+  - it is not night in the bedroom (noise; decide when building)
+- AC set to heat at the room target, fan auto.
+- **Off** when the T1 reaches target −0.5, when the outdoor temperature drops below +3 °C (hard stop), or after 90 min
+  at most.
+- Never in `away` or `vacation`, and never while the room's window flag is on.
+
+## 8. Device configuration (all four W600s)
+
+| Setting | Value | Why |
+|---|---|---|
+| `system_mode` | heat | HA drives the setpoints; no on-device `auto` schedule |
+| `sensor` | internal | BT handles the room sensor (section 2) |
+| `local_temperature_calibration` | 0 | BT target-temp mode compensates; set 2026-12-02 |
+| `window_detection` | off | HA T1-drop logic instead |
+| `child_lock` | off | Nobody to lock it against |
+| `anti_freeze_temperature` | 5 | Default; floor for the window-open action |
+| `temperature_control_abnormal_notification` | on | Surfaces valve problems |
+| Weekly schedule on the device | cleared | Avoids a hidden second schedule |
+| Calibration | run `calibrate` once per valve after rollout | Valve stroke learning |
+
+## 9. Monitoring
+
+Added to the 18:00 maintenance digest:
+- any `external_temperature_problem`
+- any valve `valve_alarm`
+- a room more than 2 °C below target for over 2 h while the mode is `auto`
+- a W600 not seen for over 2 h (mesh)
+
+Dashboard "Climate" view: per room, target vs T1 vs valve `position` over 24 h. That is the data for tuning the
+pre-heat leads.
+
+## 10. Build order
+
+1. ~~Gate test (section 2)~~ → done; Better Thermostat live for all three rooms.
+2. Helpers + target template sensors + apply automation, with mode fixed to `auto`. Replaces the three draft heating
+   automations, which get deleted.
+3. Override detection.
+4. Presence tiers + Proximity.
+5. Window T1-drop.
+6. AC boost.
+7. Device config sweep (section 8), monitoring, dashboard.
