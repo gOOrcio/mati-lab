@@ -241,6 +241,21 @@ Prowlarr (Custom App) deploys.
 - vzdump destination = NAS NFS again (Phase 7 setup applies).
 - LiteLLM virtual keys re-issued per Phase 3 above.
 
+### Frigate NVR (camera)
+
+- Datasets `fast/databases/frigate` (snapshot task: daily, 90 d) and `bulk/frigate`
+  (recordsize 1M, quota 1 TiB, not snapshotted: lost recordings are accepted).
+- Secrets: recreate `/home/truenas_admin/.deploy/frigate-secrets/values.conf` (600) from the
+  `homelab/frigate/*` PM items. If the UDR/Protect was rebuilt too, create new RTSPS
+  stream aliases (Protect integration API) and store them as the `protect-alias-*` items.
+- Model: rebuild `yolov9-s-320.onnx` with `nas/frigate/model-export/Dockerfile` on the dev PC.
+- `MODEL=<path> nas/frigate/deploy.sh create`, then `deploy.sh config`. Frigate's DB comes back
+  from the snapshot (events, users); otherwise reset the admin password with
+  `auth.reset_admin_password: true` (it lands in the log/Loki: rotate it at once).
+- HA side: Mosquitto login `frigate`, Frigate integration, the `frigate_*` automations in
+  `ha/config/automations.yaml`, the MQTT fps sensor and the `rest_command` in `configuration.yaml`.
+  See `nas/frigate/notes.md`.
+
 ### Pi 4 — Homebridge
 
 - Reflash Homebridge OS to the Pi 4's SD card (or replacement Pi).

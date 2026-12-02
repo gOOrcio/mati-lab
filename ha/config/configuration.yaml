@@ -27,3 +27,11 @@ mqtt:
       state_class: measurement
       expire_after: 180
       availability_topic: frigate/available
+
+# Uptime Kuma push for the Frigate camera-feed heartbeat (automation
+# frigate_feed_heartbeat). The push token is a secret: secrets.yaml.
+rest_command:
+  kuma_push_frigate_feed:
+    url: !secret kuma_push_frigate_feed
+    method: get
+    timeout: 10

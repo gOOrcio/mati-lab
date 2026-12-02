@@ -23,6 +23,7 @@ backups end up.
 | qdrant | `qdrant.mati-lab.online` (LAN/VPN, Authelia) | `fast/qdrant-data` | Phase 6; vector store for RAG. See [qdrant/notes.md](qdrant/notes.md) |
 | rag-watcher | (background daemon) | `/mnt/fast/databases/rag-watcher/.env` | Phase 6; tails `bulk/obsidian-vault`, embeds via LiteLLM, upserts to Qdrant. See [rag-watcher/notes.md](rag-watcher/notes.md) |
 | alloy | (background daemon) | `/mnt/fast/databases/alloy/` | Ships every NAS container's logs to Loki on Pi (`192.168.1.252:3100`); replaced Promtail 2026-10-29. See [alloy/notes.md](alloy/notes.md) |
+| Frigate | `frigate.mati-lab.online` (LAN/VPN, Authelia 2FA + Frigate login) | `fast/databases/frigate` (config, DB, model) + `bulk/frigate` (recordings, 1 TiB quota) | NVR for the G5 Flex via the Protect relay; OpenVINO CPU + YOLOv9-s, VAAPI decode; HA integration + away-mode alerts. See [frigate/notes.md](frigate/notes.md) |
 | litellm-postgres | (sidecar to litellm; not exposed) | `/mnt/fast/databases/litellm-pgdata` | Phase 7; backs LiteLLM's virtual-keys store. See [litellm/notes.md](litellm/notes.md) "Architecture" |
 
 Future phases will add: LiteLLM, OpenClaw, Gitea, CouchDB, file watcher

@@ -14,7 +14,7 @@ UI: `https://frigate.mati-lab.online` (Authelia 2FA, then Frigate's own login). 
 | Web/API (authenticated, plain HTTP, TLS off in config) | host `30193` → container `8971` |
 | Unauthenticated port 5000, RTSP restream, WebRTC, go2rtc API | **not published** (`bind_mode: ""`) |
 | Config + DB + model cache | `/mnt/fast/databases/frigate` → `/config` (root-owned; Frigate runs as root) |
-| Recordings, clips, snapshots | `/mnt/bulk/frigate` → `/media/frigate` |
+| Recordings, clips, snapshots | `/mnt/bulk/frigate` → `/media/frigate` (recordsize 1M, quota 1 TiB, so Frigate's own low-space cleanup kicks in before the pool fills) |
 | Cache | tmpfs 1 GB; `/dev/shm` 256 MB |
 | iGPU (VAAPI decode) | `/dev/dri/renderD128`, `LIBVA_DRIVER_NAME=radeonsi` |
 | Secrets | `/home/truenas_admin/.deploy/frigate-secrets/values.conf`, see `../secrets-inventory.md` → Frigate |
@@ -116,3 +116,37 @@ on the Radeon at about 1 % GPU.
   unavailable for 3 min, while away → time-sensitive push to **Mateusz only**.
 
 Retention: motion 14 d, alerts 60 d, detections 14 d, snapshots 30 d (quality 85). Birdseye off.
+
+**Alerts need recording on.** Frigate only creates review items (and therefore the
+`frigate/reviews` MQTT messages the alert automation listens to) while recording is enabled.
+Privacy mode turns recording off when someone is home, so nothing alerts then; it turns back on
+when the house is empty. Verified 2026-12-02 with a walk test: person 0.90–0.93, review
+`severity: alert` created, HA `sensor.g5_flex_review_status` = ALERT within 1 s. The push itself
+was correctly blocked (`zone.home` = 1).
+
+## Monitoring
+
+| Where | What | Catches |
+|---|---|---|
+| Kuma `camera-g5-flex` (existing) | Ping `192.168.40.243` | camera down, `Infra-to-Cameras-allow` lost |
+| Kuma `frigate` | HTTP `http://192.168.1.65:30193/api/version`, **accepted status 401** | Frigate down. 401 = nginx's auth subrequest reached the backend; a dead backend gives 502. Unauthenticated `/api/*` is always 401 on this port |
+| Kuma `protect-rtsps-relay` | TCP port `192.168.1.1:7441` | Protect app stopped or uninstalled on the UDR (relay gone) |
+| Kuma `frigate-camera-feed` | **Push**, heartbeat interval 180 s | No frames reaching Frigate, at any time: camera, relay, Frigate, MQTT or HA down. Pushed every minute by HA automation `frigate_feed_heartbeat` while `sensor.g5_flex_camera_fps_frigate` ≥ 1 |
+| HA `frigate_camera_offline_away` | fps < 1 for 2 min while away | the same, as a phone push to Mateusz |
+| Loki | `{host="nas",container="ix-frigate-frigate-1"}` | logs (ffmpeg/go2rtc errors) |
+
+Push URL wiring: the token lives in HA `secrets.yaml` as `kuma_push_frigate_feed`
+(`https://uptime-kuma.mati-lab.online/api/push/<token>?status=up&msg=OK`, a path that bypasses Authelia in
+Caddy). It is used by `rest_command.kuma_push_frigate_feed` in `configuration.yaml`. After
+changing the secret, **restart HA** (`rest_command` has no reload), then turn on
+`automation.kamera_heartbeat_do_uptime_kuma_obraz_ok`. It stays off until then so a placeholder
+URL doesn't log a failure every minute.
+
+## Upgrades
+
+TrueNAS catalogue app, so upgrades are manual (Apps → frigate → Upgrade). Before a Frigate
+**minor** jump (0.18 → 0.19), read the release notes for config migrations: Frigate rewrites
+`config.yml` in place on upgrade, so diff it against the repo afterwards with
+`scp truenas_admin@192.168.1.65:/mnt/fast/databases/frigate/config.yml -`
+(root-owned 644, readable). Re-check masks, `record.*` and `audio.*` keys, and that the
+OpenVINO model still loads (look for `Loading OpenVINO model` in Loki).

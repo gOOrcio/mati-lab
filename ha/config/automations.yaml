@@ -1247,3 +1247,19 @@
           name: Klarta
           message: 'on: bedroom {{ h }} % < target {{ t }} − 3'
   mode: single
+- id: frigate_feed_heartbeat
+  alias: Kamera – heartbeat do Uptime Kuma (obraz OK)
+  description: Every minute, while Frigate receives frames from the G5 Flex (MQTT fps
+    sensor >= 1), push to the Uptime Kuma push monitor frigate-camera-feed. No push
+    -> Kuma alerts 24/7 (camera, Protect relay, Frigate, MQTT or HA down). Push URL
+    in secrets.yaml kuma_push_frigate_feed (rest_command in configuration.yaml).
+  triggers:
+  - trigger: time_pattern
+    minutes: /1
+  conditions:
+  - condition: numeric_state
+    entity_id: sensor.g5_flex_camera_fps_frigate
+    above: 0.9
+  actions:
+  - action: rest_command.kuma_push_frigate_feed
+  mode: single

@@ -287,7 +287,7 @@ Matt's Office. The Hue integration had created Polish duplicates (Salon, Sypialn
 | Spook (`frenck/spook`) | integration | configured; flags references to missing entities/blueprints. First run: no automation issues; 3 unused default blueprints deleted |
 | Waste Collection Schedule (`mampfes/hacs_waste_collection_schedule`) | integration | configured (warszawa19115, by the user). `calendar.global_waste_collection_schedule_warsaw` drives the 19:00 evening-before reminder to both phones (calendar trigger, offset −5 h on the 00:00 all-day events); per-type sensors on the Home dashboard |
 | Better Thermostat | integration | **live 2026-12-02**: `climate.{living_room,bedroom,bathroom}_heating` regulate the W600s on the room T1 (target-temp-based). The W600 external input is unreliable on FW 2848. See `heating-design.md` section 2. |
-| Frigate (`blakeblackshear/frigate-hass-integration`) | integration | installed, not configured — client for a future Frigate NVR on the NAS (camera moves off UniFi Protect; followup HA.15) |
+| Frigate (`blakeblackshear/frigate-hass-integration`) | integration | **configured 2026-12-01** → `http://192.168.1.65:30193`, Frigate user `homeassistant`. Camera `camera.g5_flex` + switches/sensors; automations `frigate_*` (away alerts, privacy mode, camera offline, Kuma heartbeat). See `nas/frigate/notes.md` |
 | mini-graph-card, battery-state-card, Bubble Card, gauge-card-pro | dashboard cards | mini-graph (24 h temp/humidity per room) and battery-state-card are on the Home dashboard |
 | pyscript | integration | **removed** (unused; deprecated-constant warning) |
 
