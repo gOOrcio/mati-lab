@@ -627,44 +627,6 @@
           "cards": [
             {
               "type": "heading",
-              "heading": "Dreame",
-              "icon": "mdi:robot-vacuum"
-            },
-            {
-              "type": "custom:xiaomi-vacuum-map-card",
-              "entity": "vacuum.x40_ultra",
-              "vacuum_platform": "Tasshack/dreame-vacuum",
-              "map_source": {
-                "camera": "camera.x40_ultra_map"
-              },
-              "calibration_source": {
-                "camera": true
-              }
-            },
-            {
-              "type": "tile",
-              "entity": "sensor.x40_ultra_status",
-              "name": "Status",
-              "grid_options": {
-                "columns": 6
-              }
-            },
-            {
-              "type": "tile",
-              "entity": "sensor.x40_ultra_cleaned_area",
-              "name": "Last clean",
-              "grid_options": {
-                "columns": 6
-              }
-            }
-          ]
-        },
-        {
-          "type": "grid",
-          "column_span": 2,
-          "cards": [
-            {
-              "type": "heading",
               "heading": "Waste",
               "icon": "mdi:recycle"
             },
@@ -1825,38 +1787,6 @@
             },
             {
               "type": "tile",
-              "entity": "sensor.x40_ultra_main_brush_left",
-              "grid_options": {
-                "columns": 6
-              },
-              "name": "Dreame main brush"
-            },
-            {
-              "type": "tile",
-              "entity": "sensor.x40_ultra_side_brush_left",
-              "grid_options": {
-                "columns": 6
-              },
-              "name": "Dreame side brush"
-            },
-            {
-              "type": "tile",
-              "entity": "sensor.x40_ultra_filter_left",
-              "grid_options": {
-                "columns": 6
-              },
-              "name": "Dreame filter"
-            },
-            {
-              "type": "tile",
-              "entity": "sensor.x40_ultra_sensor_dirty_left",
-              "grid_options": {
-                "columns": 6
-              },
-              "name": "Dreame sensors"
-            },
-            {
-              "type": "tile",
               "entity": "sensor.bedroom_klarta_humea_water_level",
               "grid_options": {
                 "columns": 6
@@ -1870,22 +1800,6 @@
                 "columns": 6
               },
               "name": "Klarta filter"
-            },
-            {
-              "type": "tile",
-              "entity": "sensor.x40_ultra_total_cleaned_area",
-              "grid_options": {
-                "columns": 6
-              },
-              "name": "Dreame total area"
-            },
-            {
-              "type": "tile",
-              "entity": "sensor.x40_ultra_total_cleaning_time",
-              "grid_options": {
-                "columns": 6
-              },
-              "name": "Dreame total time"
             }
           ],
           "column_span": 2

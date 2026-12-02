@@ -1,0 +1,126 @@
+dreame_clean:
+  alias: Dreame – clean (rooms + mode)
+  icon: mdi:robot-vacuum
+  description: 'Used by the Scheduler entries on the Dreame dashboard. rooms: all_but_master
+    (segments 1–9) | master (10) | all (1–10). mode: custom (CleanGenius off, per-room
+    customized settings) | cleangenius (routine) | deep (CleanGenius deep). Skips
+    when nobody is home unless force: true. Sets input_boolean.dreame_ha_run so dreame_away_guard
+    lets it through.'
+  fields:
+    rooms:
+      name: Rooms
+      default: all_but_master
+      selector:
+        select:
+          options:
+          - all_but_master
+          - master
+          - all
+    mode:
+      name: Mode
+      default: custom
+      selector:
+        select:
+          options:
+          - custom
+          - cleangenius
+          - deep
+    force:
+      name: Run even if nobody is home
+      default: false
+      selector:
+        boolean: {}
+  sequence:
+  - variables:
+      segs: '{{ {''all_but_master'':[1,2,3,4,5,6,7,8,9],''master'':[10],''all'':[1,2,3,4,5,6,7,8,9,10]}[rooms
+        | default(''all_but_master'')] }}'
+  - if:
+    - condition: template
+      value_template: '{{ not (force | default(false)) and states(''zone.home'') |
+        int(0) == 0 }}'
+    then:
+    - action: logbook.log
+      data:
+        name: Dreame
+        message: scheduled clean ({{ rooms }}, {{ mode }}) skipped – nobody home
+    - stop: nobody home
+  - if:
+    - condition: not
+      conditions:
+      - condition: state
+        entity_id: vacuum.x40_ultra
+        state:
+        - docked
+        - idle
+    then:
+    - action: logbook.log
+      data:
+        name: Dreame
+        message: scheduled clean skipped – robot busy ({{ states('vacuum.x40_ultra')
+          }})
+    - stop: busy
+  - action: input_boolean.turn_on
+    target:
+      entity_id: input_boolean.dreame_ha_run
+  - variables:
+      prev_cg: '{{ states(''select.x40_ultra_cleangenius'') }}'
+  - choose:
+    - conditions:
+      - condition: template
+        value_template: '{{ mode == ''custom'' }}'
+      sequence:
+      - action: select.select_option
+        target:
+          entity_id: select.x40_ultra_cleangenius
+        data:
+          option: 'off'
+      - delay: 00:00:05
+      - action: switch.turn_on
+        target:
+          entity_id: switch.x40_ultra_customized_cleaning
+        continue_on_error: true
+    - conditions:
+      - condition: template
+        value_template: '{{ mode == ''deep'' }}'
+      sequence:
+      - action: select.select_option
+        target:
+          entity_id: select.x40_ultra_cleangenius
+        data:
+          option: deep_cleaning
+    default:
+    - action: select.select_option
+      target:
+        entity_id: select.x40_ultra_cleangenius
+      data:
+        option: routine_cleaning
+  - delay: 00:00:03
+  - action: dreame_vacuum.vacuum_clean_segment
+    target:
+      entity_id: vacuum.x40_ultra
+    data:
+      segments: '{{ segs }}'
+  - wait_template: '{{ is_state(''vacuum.x40_ultra'',''cleaning'') }}'
+    timeout: 00:05:00
+    continue_on_timeout: true
+  - wait_template: '{{ is_state(''vacuum.x40_ultra'',''docked'') }}'
+    timeout: 05:00:00
+    continue_on_timeout: true
+  - if:
+    - condition: template
+      value_template: '{{ mode == ''deep'' }}'
+    then:
+    - action: select.select_option
+      target:
+        entity_id: select.x40_ultra_cleangenius
+      data:
+        option: '{{ prev_cg if prev_cg in [''off'',''routine_cleaning'',''deep_cleaning'']
+          else ''routine_cleaning'' }}'
+  - action: input_boolean.turn_off
+    target:
+      entity_id: input_boolean.dreame_ha_run
+  - action: logbook.log
+    data:
+      name: Dreame
+      message: clean finished ({{ rooms }}, {{ mode }})
+  mode: single

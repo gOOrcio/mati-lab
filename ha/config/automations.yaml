@@ -1986,9 +1986,8 @@
 - id: dreame_clean_before_return
   alias: Dreame – full-house deep clean the night before you return
   description: At 03:00, if nobody is home and input_datetime.heat_return_at is within
-    the next 24 h, run a full-house CleanGenius deep clean (allowed past the away
-    guard via input_boolean.dreame_ha_run), then restore the CleanGenius setting.
-    Passive push when done.
+    the next 24 h, run script.dreame_clean (all rooms, CleanGenius deep, force) –
+    it restores the CleanGenius setting afterwards. Passive push when done.
   triggers:
   - trigger: time
     at: 03:00:00
@@ -2000,36 +1999,15 @@
     value_template: '{% set r = states(''input_datetime.heat_return_at'') | as_datetime
       %}{{ r is not none and 0 < (r | as_local - now()).total_seconds() <= 86400 }}'
   actions:
-  - variables:
-      prev: '{{ states(''select.x40_ultra_cleangenius'') }}'
-  - action: input_boolean.turn_on
-    target:
-      entity_id: input_boolean.dreame_ha_run
-  - action: select.select_option
-    target:
-      entity_id: select.x40_ultra_cleangenius
+  - action: script.dreame_clean
     data:
-      option: deep_cleaning
-  - action: vacuum.start
-    target:
-      entity_id: vacuum.x40_ultra
-  - wait_template: '{{ is_state(''vacuum.x40_ultra'',''cleaning'') }}'
-    timeout: 00:05:00
-  - wait_template: '{{ is_state(''vacuum.x40_ultra'',''docked'') }}'
-    timeout: 04:00:00
-  - action: select.select_option
-    target:
-      entity_id: select.x40_ultra_cleangenius
-    data:
-      option: '{{ prev if prev in [''off'',''routine_cleaning'',''deep_cleaning'']
-        else ''routine_cleaning'' }}'
-  - action: input_boolean.turn_off
-    target:
-      entity_id: input_boolean.dreame_ha_run
+      rooms: all
+      mode: deep
+      force: true
   - action: notify.mobile_app_iphone_mateusz
     data:
       title: "\U0001F916 Dreame"
-      message: Full-house clean done before your return.
+      message: Full-house deep clean done before your return.
       data:
         push:
           interruption-level: passive

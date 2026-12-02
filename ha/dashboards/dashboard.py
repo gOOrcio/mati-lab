@@ -3,6 +3,7 @@
 
     python3 dashboards/dashboard.py pull   # HA -> dashboards/dashboard-info.json
     python3 dashboards/dashboard.py push   # dashboards/dashboard-info.json -> HA
+    HA_DASHBOARD=dashboard-dreame python3 dashboards/dashboard.py pull   # the Dreame dashboard
 
 HA is the source of truth (edit in the UI, then pull). The token is read from $HA_TOKEN_FILE
 (default ~/.config/ha/claude-token) - a long-lived HA access token, never committed.
@@ -16,7 +17,7 @@ import sys
 import websockets
 
 URL = os.environ.get("HA_WS", "wss://ha.mati-lab.online/api/websocket")  # via Caddy TLS; never send the token over plain ws://
-URL_PATH = "dashboard-info"
+URL_PATH = os.environ.get("HA_DASHBOARD", "dashboard-info")   # also: dashboard-dreame
 FILE = pathlib.Path(__file__).with_name(f"{URL_PATH}.json")
 
 

@@ -355,6 +355,23 @@ The LG TV is ignored.
   "Returning at" as heating) is within 24 h, run a full-house CleanGenius **deep** clean, then restore the
   CleanGenius setting.
 
+**Dreame dashboard** (`/dashboard-dreame`, snapshot `dashboards/dashboard-dreame.json`, `make pull-dashboard` pulls
+both): map, status, station, schedules, away/return, consumables, history. The Dreame parts were removed from the
+main dashboard.
+
+**Dreame schedules moved to HA (2026-12-02)**
+- `script.dreame_clean` takes `rooms` = `all_but_master` (segments 1–9) | `master` (10) | `all`, and `mode` =
+  `custom` (CleanGenius off + customized per-room settings) | `cleangenius` (routine) | `deep`.
+- It skips when nobody is home (unless `force`) or when the robot is busy, and sets `dreame_ha_run` for the guard.
+- Segment ids come from `vacuum.x40_ultra.rooms`. The numbers on the map are the *cleaning order*, not the ids.
+- Four Scheduler entries mirror the app schedules:
+  - 03:00 Mon/Wed/Fri rooms custom
+  - 03:00 Sun/Tue/Thu/Sat rooms CleanGenius
+  - 11:00 Mon/Wed/Fri Master Bedroom CleanGenius
+  - 11:00 Tue/Thu Master Bedroom custom
+- The rooms for the two CleanGenius app entries were not visible in the app and are assumed.
+- The entries were created **off**. Turn them on after the app schedules are disabled; otherwise both fire.
+
 **Weather:** `weather_extreme_alert` pushes to the family for **level 3 only**, from IMGW-PIB
 (`sensor.warszawa_weather_alert`) or the Burze.dzis.net forecast warnings (frost/heat/wind/rain/storm/tornado).
 
