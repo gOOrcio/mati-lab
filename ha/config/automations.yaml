@@ -1587,7 +1587,6 @@
           - light.korytarz_korytarz
           - light.sypialnia_sypialnia
           - light.lazienka_lazienka_2
-          - light.toilet_toilet
           - light.rgbic_gaming_light_bars
           - light.rgbic_tv_light_bars
           - light.rgbic_tv_backlight
@@ -1637,7 +1636,6 @@
           - light.korytarz_korytarz
           - light.sypialnia_sypialnia
           - light.lazienka_lazienka_2
-          - light.toilet_toilet
         data:
           brightness_pct: 100
         continue_on_error: true
