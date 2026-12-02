@@ -233,6 +233,8 @@
   mode: single
 - id: klarta_evening_turbo
   alias: Klarta – 20:00 on, turbo, target 75 % (if someone is home)
+  description: 'Turns the Klarta on only if the bedroom T1 humidity is below target
+    − 3 (heating-style hold: klarta_humidity_hold).'
   triggers:
   - trigger: time
     at: '20:00:00'
@@ -241,9 +243,14 @@
     entity_id: zone.home
     above: 0
   actions:
-  - action: humidifier.turn_on
-    target:
-      entity_id: humidifier.bedroom_klarta_humea
+  - if:
+    - condition: template
+      value_template: '{{ states(''sensor.bedroom_sensor_humidity'')|float(0) < states(''input_number.bedroom_humidity_target'')|float(45)
+        - 3 }}'
+    then:
+    - action: humidifier.turn_on
+      target:
+        entity_id: humidifier.bedroom_klarta_humea
   - action: humidifier.set_mode
     target:
       entity_id: humidifier.bedroom_klarta_humea
@@ -274,6 +281,8 @@
   mode: single
 - id: klarta_night_mode
   alias: Klarta – 21:00 on + night mode, target 75 % (if someone is home)
+  description: 'Turns the Klarta on only if the bedroom T1 humidity is below target
+    − 3 (heating-style hold: klarta_humidity_hold).'
   triggers:
   - trigger: time
     at: '21:00:00'
@@ -282,9 +291,14 @@
     entity_id: zone.home
     above: 0
   actions:
-  - action: humidifier.turn_on
-    target:
-      entity_id: humidifier.bedroom_klarta_humea
+  - if:
+    - condition: template
+      value_template: '{{ states(''sensor.bedroom_sensor_humidity'')|float(0) < states(''input_number.bedroom_humidity_target'')|float(45)
+        - 3 }}'
+    then:
+    - action: humidifier.turn_on
+      target:
+        entity_id: humidifier.bedroom_klarta_humea
   - action: humidifier.set_humidity
     target:
       entity_id: humidifier.bedroom_klarta_humea
@@ -1169,3 +1183,67 @@
         push:
           interruption-level: time-sensitive
   mode: queued
+- id: klarta_humidity_hold
+  alias: Klarta – hold bedroom humidity on the T1 sensor (20:00–09:00, someone home)
+  description: Regulates on sensor.bedroom_sensor_humidity (Aqara T1) instead of the
+    Klarta's own sensor, which sits next to the unit and reads ~26 %. On below target
+    − 3, off above target + 2. Target input_number.bedroom_humidity_target (45 % default;
+    >50 % risks window condensation in frost). The Klarta's own target stays 75 (max)
+    so it never stops itself. Only turns on 20:00–09:00 with someone home and water
+    present (DP101 = 1).
+  triggers:
+  - trigger: state
+    entity_id: sensor.bedroom_sensor_humidity
+  - trigger: state
+    entity_id: input_number.bedroom_humidity_target
+  - trigger: time_pattern
+    minutes: /10
+  conditions:
+  - condition: time
+    after: '20:00:00'
+    before: 09:00:00
+  actions:
+  - variables:
+      h: '{{ states(''sensor.bedroom_sensor_humidity'')|float(0) }}'
+      t: '{{ states(''input_number.bedroom_humidity_target'')|float(45) }}'
+  - choose:
+    - conditions:
+      - condition: template
+        value_template: '{{ h > t + 2 }}'
+      - condition: state
+        entity_id: humidifier.bedroom_klarta_humea
+        state: 'on'
+      sequence:
+      - action: humidifier.turn_off
+        target:
+          entity_id: humidifier.bedroom_klarta_humea
+      - action: logbook.log
+        data:
+          name: Klarta
+          message: 'off: bedroom {{ h }} % > target {{ t }} + 2'
+    - conditions:
+      - condition: template
+        value_template: '{{ h > 0 and h < t - 3 }}'
+      - condition: state
+        entity_id: humidifier.bedroom_klarta_humea
+        state: 'off'
+      - condition: numeric_state
+        entity_id: zone.home
+        above: 0
+      - condition: state
+        entity_id: sensor.bedroom_klarta_humea_water_level
+        state: '1'
+      sequence:
+      - action: humidifier.turn_on
+        target:
+          entity_id: humidifier.bedroom_klarta_humea
+      - action: humidifier.set_humidity
+        target:
+          entity_id: humidifier.bedroom_klarta_humea
+        data:
+          humidity: 75
+      - action: logbook.log
+        data:
+          name: Klarta
+          message: 'on: bedroom {{ h }} % < target {{ t }} − 3'
+  mode: single

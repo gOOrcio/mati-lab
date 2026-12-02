@@ -244,6 +244,18 @@ Matt's Office. The Hue integration had created Polish duplicates (Salon, Sypialn
   Snapshot in `dashboards/dashboard-info.json`: edit in the UI, then `make pull-dashboard`
   (`make push-dashboard` restores it). `dashboards/generator.py` is the v1 generator, kept for the
   card patterns only. TrashCard needs explicit Polish `pattern`s; the English defaults match nothing.
+  **Layout 2026-12-02:** Home has one section per room side by side (Living Room, Bedroom, Bathroom,
+  Matt's Office), with temperature, humidity, the Better Thermostat zone, the AC, the blinds and the
+  room's devices. Climate has a "Heating" column (mode, return-at, proximity, window and boost flags, away
+  targets), then one column per room: the schedule helpers and charts of room vs target vs radiator,
+  valve, and humidity. The scheduler-card section was dropped because heating uses its own engine
+  (`heating-design.md`). System cards are `grid_options.columns: full`. A card in a span-2 section
+  otherwise only fills half of it.
+- **Klarta regulates on the bedroom T1** (`klarta_humidity_hold`, 2026-12-02). From 20:00 to 09:00 with
+  someone home it turns on below `input_number.bedroom_humidity_target` − 3 (default 45 %) and off
+  above target + 2. The Klarta's own target stays at 75 (max), because its sensor sits next to the unit
+  and reads about 26 %. The 20:00 turbo and 21:00 night-mode automations only turn it on when the room
+  is below target − 3. Keep the target ≤ 50 % in frost to avoid condensation on the windows.
 - **Areas fixed:** Govee bars → Matt's Office; TV backlight, LG TV, JBL → Living Room.
 - **Consumables at audit time:** Dyson HEPA + carbon 25 % (order), Klarta filter reads 0 (unclear if
   supported). **Klarta water level** (tuya-local DP 101, unmapped): `1` = water present, `0` = empty

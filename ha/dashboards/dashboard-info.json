@@ -140,262 +140,6 @@
           "cards": [
             {
               "type": "heading",
-              "heading": "Rooms now",
-              "icon": "mdi:home-thermometer"
-            },
-            {
-              "type": "tile",
-              "entity": "sensor.living_room_sensor_temperature",
-              "grid_options": {
-                "columns": 4
-              },
-              "name": "Living Room"
-            },
-            {
-              "type": "tile",
-              "entity": "sensor.living_room_sensor_humidity",
-              "grid_options": {
-                "columns": 4
-              },
-              "name": "Humidity"
-            },
-            {
-              "type": "tile",
-              "entity": "sensor.living_room_comfort_dew_point_perception",
-              "grid_options": {
-                "columns": 4
-              },
-              "name": "Air"
-            },
-            {
-              "type": "tile",
-              "entity": "sensor.bedroom_sensor_temperature",
-              "grid_options": {
-                "columns": 4
-              },
-              "name": "Bedroom"
-            },
-            {
-              "type": "tile",
-              "entity": "sensor.bedroom_sensor_humidity",
-              "grid_options": {
-                "columns": 4
-              },
-              "name": "Humidity"
-            },
-            {
-              "type": "tile",
-              "entity": "sensor.bedroom_comfort_dew_point_perception",
-              "grid_options": {
-                "columns": 4
-              },
-              "name": "Air"
-            },
-            {
-              "type": "tile",
-              "entity": "sensor.bathroom_sensor_temperature",
-              "grid_options": {
-                "columns": 4
-              },
-              "name": "Bathroom"
-            },
-            {
-              "type": "tile",
-              "entity": "sensor.bathroom_sensor_humidity",
-              "grid_options": {
-                "columns": 4
-              },
-              "name": "Humidity"
-            },
-            {
-              "type": "tile",
-              "entity": "sensor.bathroom_comfort_dew_point_perception",
-              "grid_options": {
-                "columns": 4
-              },
-              "name": "Air"
-            },
-            {
-              "type": "tile",
-              "entity": "sensor.study_gabinet_climatecontrol_room_temperature",
-              "grid_options": {
-                "columns": 4
-              },
-              "name": "Matt's Office"
-            },
-            {
-              "type": "tile",
-              "entity": "sensor.bedroom_dyson_pm_2_5",
-              "grid_options": {
-                "columns": 4
-              },
-              "name": "PM2.5 (bedroom)"
-            },
-            {
-              "type": "tile",
-              "entity": "sensor.bedroom_dyson_volatile_organic_compounds_index",
-              "grid_options": {
-                "columns": 4
-              },
-              "name": "VOC"
-            }
-          ],
-          "column_span": 2
-        },
-        {
-          "type": "grid",
-          "cards": [
-            {
-              "type": "heading",
-              "heading": "Last 24 h",
-              "icon": "mdi:chart-line"
-            },
-            {
-              "type": "custom:mini-graph-card",
-              "hours_to_show": 24,
-              "points_per_hour": 2,
-              "line_width": 2,
-              "smoothing": true,
-              "show": {
-                "labels": true,
-                "legend": true,
-                "fill": false,
-                "name": true,
-                "icon": false,
-                "state": false
-              },
-              "entities": [
-                {
-                  "entity": "sensor.living_room_sensor_temperature",
-                  "name": "Living Room",
-                  "color": "#e8a33d"
-                },
-                {
-                  "entity": "sensor.bedroom_sensor_temperature",
-                  "name": "Bedroom",
-                  "color": "#5b8def"
-                },
-                {
-                  "entity": "sensor.bathroom_sensor_temperature",
-                  "name": "Bathroom",
-                  "color": "#3fb6a8"
-                },
-                {
-                  "entity": "sensor.living_room_salon_climatecontrol_outdoor_temperature",
-                  "name": "Outside",
-                  "color": "#9aa0a6",
-                  "y_axis": "secondary",
-                  "show_fill": false
-                }
-              ],
-              "name": "Temperature °C"
-            },
-            {
-              "type": "custom:mini-graph-card",
-              "hours_to_show": 24,
-              "points_per_hour": 2,
-              "line_width": 2,
-              "smoothing": true,
-              "show": {
-                "labels": true,
-                "legend": true,
-                "fill": false,
-                "name": true,
-                "icon": false,
-                "state": false
-              },
-              "entities": [
-                {
-                  "entity": "sensor.living_room_sensor_humidity",
-                  "name": "Living Room",
-                  "color": "#e8a33d"
-                },
-                {
-                  "entity": "sensor.bedroom_sensor_humidity",
-                  "name": "Bedroom",
-                  "color": "#5b8def"
-                },
-                {
-                  "entity": "sensor.bathroom_sensor_humidity",
-                  "name": "Bathroom",
-                  "color": "#3fb6a8"
-                }
-              ],
-              "name": "Humidity %",
-              "lower_bound": 15,
-              "upper_bound": 70
-            }
-          ],
-          "column_span": 2
-        },
-        {
-          "type": "grid",
-          "cards": [
-            {
-              "type": "heading",
-              "heading": "Heating & cooling",
-              "icon": "mdi:radiator"
-            },
-            {
-              "type": "tile",
-              "entity": "climate.living_room_thermostat_left",
-              "grid_options": {
-                "columns": 6
-              }
-            },
-            {
-              "type": "tile",
-              "entity": "climate.living_room_thermostat_right",
-              "grid_options": {
-                "columns": 6
-              }
-            },
-            {
-              "type": "tile",
-              "entity": "climate.bedroom_thermostat",
-              "grid_options": {
-                "columns": 6
-              }
-            },
-            {
-              "type": "tile",
-              "entity": "climate.bathroom_thermostat",
-              "grid_options": {
-                "columns": 6
-              }
-            },
-            {
-              "type": "tile",
-              "entity": "climate.salon",
-              "grid_options": {
-                "columns": 4
-              },
-              "name": "AC Salon"
-            },
-            {
-              "type": "tile",
-              "entity": "climate.sypialnia",
-              "grid_options": {
-                "columns": 4
-              },
-              "name": "AC Sypialnia"
-            },
-            {
-              "type": "tile",
-              "entity": "climate.gabinet",
-              "grid_options": {
-                "columns": 4
-              },
-              "name": "AC Gabinet"
-            }
-          ],
-          "column_span": 2
-        },
-        {
-          "type": "grid",
-          "cards": [
-            {
-              "type": "heading",
               "heading": "What's on",
               "icon": "mdi:lightbulb-group"
             },
@@ -507,6 +251,343 @@
         },
         {
           "type": "grid",
+          "column_span": 1,
+          "cards": [
+            {
+              "type": "heading",
+              "heading": "Living Room",
+              "icon": "mdi:sofa"
+            },
+            {
+              "type": "tile",
+              "entity": "sensor.living_room_sensor_temperature",
+              "name": "Temperature",
+              "grid_options": {
+                "columns": 6
+              }
+            },
+            {
+              "type": "tile",
+              "entity": "sensor.living_room_sensor_humidity",
+              "name": "Humidity",
+              "grid_options": {
+                "columns": 6
+              }
+            },
+            {
+              "type": "tile",
+              "entity": "climate.living_room_heating",
+              "name": "Heating",
+              "grid_options": {
+                "columns": "full"
+              },
+              "features": [
+                {
+                  "type": "target-temperature"
+                }
+              ]
+            },
+            {
+              "type": "tile",
+              "entity": "sensor.living_room_comfort_dew_point_perception",
+              "name": "Air feel",
+              "grid_options": {
+                "columns": "full"
+              }
+            },
+            {
+              "type": "tile",
+              "entity": "climate.salon",
+              "name": "AC",
+              "grid_options": {
+                "columns": 6
+              }
+            },
+            {
+              "type": "tile",
+              "entity": "cover.living_room_blinds",
+              "name": "Blinds",
+              "grid_options": {
+                "columns": 6
+              }
+            }
+          ]
+        },
+        {
+          "type": "grid",
+          "column_span": 1,
+          "cards": [
+            {
+              "type": "heading",
+              "heading": "Bedroom",
+              "icon": "mdi:bed"
+            },
+            {
+              "type": "tile",
+              "entity": "sensor.bedroom_sensor_temperature",
+              "name": "Temperature",
+              "grid_options": {
+                "columns": 6
+              }
+            },
+            {
+              "type": "tile",
+              "entity": "sensor.bedroom_sensor_humidity",
+              "name": "Humidity",
+              "grid_options": {
+                "columns": 6
+              }
+            },
+            {
+              "type": "tile",
+              "entity": "climate.bedroom_heating",
+              "name": "Heating",
+              "grid_options": {
+                "columns": "full"
+              },
+              "features": [
+                {
+                  "type": "target-temperature"
+                }
+              ]
+            },
+            {
+              "type": "tile",
+              "entity": "humidifier.bedroom_klarta_humea",
+              "name": "Klarta",
+              "grid_options": {
+                "columns": 6
+              }
+            },
+            {
+              "type": "tile",
+              "entity": "input_number.bedroom_humidity_target",
+              "name": "Humidity target",
+              "grid_options": {
+                "columns": 6
+              }
+            },
+            {
+              "type": "tile",
+              "entity": "sensor.bedroom_dyson_pm_2_5",
+              "name": "PM2.5",
+              "grid_options": {
+                "columns": 6
+              }
+            },
+            {
+              "type": "tile",
+              "entity": "sensor.bedroom_dyson_volatile_organic_compounds_index",
+              "name": "VOC",
+              "grid_options": {
+                "columns": 6
+              }
+            },
+            {
+              "type": "tile",
+              "entity": "sensor.bedroom_comfort_dew_point_perception",
+              "name": "Air feel",
+              "grid_options": {
+                "columns": 6
+              }
+            },
+            {
+              "type": "tile",
+              "entity": "cover.bedroom_blinds",
+              "name": "Blinds",
+              "grid_options": {
+                "columns": 6
+              }
+            },
+            {
+              "type": "tile",
+              "entity": "climate.sypialnia",
+              "name": "AC",
+              "grid_options": {
+                "columns": "full"
+              }
+            }
+          ]
+        },
+        {
+          "type": "grid",
+          "column_span": 1,
+          "cards": [
+            {
+              "type": "heading",
+              "heading": "Bathroom",
+              "icon": "mdi:shower"
+            },
+            {
+              "type": "tile",
+              "entity": "sensor.bathroom_sensor_temperature",
+              "name": "Temperature",
+              "grid_options": {
+                "columns": 6
+              }
+            },
+            {
+              "type": "tile",
+              "entity": "sensor.bathroom_sensor_humidity",
+              "name": "Humidity",
+              "grid_options": {
+                "columns": 6
+              }
+            },
+            {
+              "type": "tile",
+              "entity": "climate.bathroom_heating",
+              "name": "Heating",
+              "grid_options": {
+                "columns": "full"
+              },
+              "features": [
+                {
+                  "type": "target-temperature"
+                }
+              ]
+            },
+            {
+              "type": "tile",
+              "entity": "sensor.bathroom_comfort_dew_point_perception",
+              "name": "Air feel",
+              "grid_options": {
+                "columns": "full"
+              }
+            }
+          ]
+        },
+        {
+          "type": "grid",
+          "column_span": 1,
+          "cards": [
+            {
+              "type": "heading",
+              "heading": "Matt's Office",
+              "icon": "mdi:desk"
+            },
+            {
+              "type": "tile",
+              "entity": "sensor.study_gabinet_climatecontrol_room_temperature",
+              "name": "Temperature (AC)",
+              "grid_options": {
+                "columns": "full"
+              }
+            },
+            {
+              "type": "tile",
+              "entity": "climate.gabinet",
+              "name": "AC",
+              "grid_options": {
+                "columns": "full"
+              }
+            },
+            {
+              "type": "tile",
+              "entity": "light.rgbic_gaming_light_bars",
+              "name": "Gaming bars",
+              "grid_options": {
+                "columns": 6
+              }
+            },
+            {
+              "type": "tile",
+              "entity": "light.rgbic_tv_light_bars",
+              "name": "TV bars",
+              "grid_options": {
+                "columns": 6
+              }
+            }
+          ]
+        },
+        {
+          "type": "grid",
+          "cards": [
+            {
+              "type": "heading",
+              "heading": "Last 24 h",
+              "icon": "mdi:chart-line"
+            },
+            {
+              "type": "custom:mini-graph-card",
+              "hours_to_show": 24,
+              "points_per_hour": 2,
+              "line_width": 2,
+              "smoothing": true,
+              "show": {
+                "labels": true,
+                "legend": true,
+                "fill": false,
+                "name": true,
+                "icon": false,
+                "state": false
+              },
+              "entities": [
+                {
+                  "entity": "sensor.living_room_sensor_temperature",
+                  "name": "Living Room",
+                  "color": "#e8a33d"
+                },
+                {
+                  "entity": "sensor.bedroom_sensor_temperature",
+                  "name": "Bedroom",
+                  "color": "#5b8def"
+                },
+                {
+                  "entity": "sensor.bathroom_sensor_temperature",
+                  "name": "Bathroom",
+                  "color": "#3fb6a8"
+                },
+                {
+                  "entity": "sensor.living_room_salon_climatecontrol_outdoor_temperature",
+                  "name": "Outside",
+                  "color": "#9aa0a6",
+                  "y_axis": "secondary",
+                  "show_fill": false
+                }
+              ],
+              "name": "Temperature °C"
+            },
+            {
+              "type": "custom:mini-graph-card",
+              "hours_to_show": 24,
+              "points_per_hour": 2,
+              "line_width": 2,
+              "smoothing": true,
+              "show": {
+                "labels": true,
+                "legend": true,
+                "fill": false,
+                "name": true,
+                "icon": false,
+                "state": false
+              },
+              "entities": [
+                {
+                  "entity": "sensor.living_room_sensor_humidity",
+                  "name": "Living Room",
+                  "color": "#e8a33d"
+                },
+                {
+                  "entity": "sensor.bedroom_sensor_humidity",
+                  "name": "Bedroom",
+                  "color": "#5b8def"
+                },
+                {
+                  "entity": "sensor.bathroom_sensor_humidity",
+                  "name": "Bathroom",
+                  "color": "#3fb6a8"
+                }
+              ],
+              "name": "Humidity %",
+              "lower_bound": 15,
+              "upper_bound": 70
+            }
+          ],
+          "column_span": 2
+        },
+        {
+          "type": "grid",
           "column_span": 2,
           "cards": [
             {
@@ -608,136 +689,15 @@
       "sections": [
         {
           "type": "grid",
+          "column_span": 1,
           "cards": [
             {
               "type": "heading",
-              "heading": "Heating schedule",
+              "heading": "Heating",
               "icon": "mdi:radiator"
             },
             {
               "type": "entities",
-              "show_header_toggle": false,
-              "state_color": true,
-              "entities": [
-                {
-                  "entity": "input_select.heat_mode",
-                  "name": "Mode"
-                },
-                {
-                  "type": "section",
-                  "label": "Living room"
-                },
-                {
-                  "entity": "sensor.heat_target_living_room",
-                  "name": "Target now"
-                },
-                {
-                  "entity": "climate.living_room_heating",
-                  "name": "Better Thermostat"
-                },
-                {
-                  "entity": "input_number.heat_living_room_comfort",
-                  "name": "Comfort °C"
-                },
-                {
-                  "entity": "input_number.heat_living_room_setback",
-                  "name": "Setback °C"
-                },
-                {
-                  "entity": "input_datetime.heat_living_room_comfort_start",
-                  "name": "Comfort from"
-                },
-                {
-                  "entity": "input_datetime.heat_living_room_comfort_end",
-                  "name": "Comfort until"
-                },
-                {
-                  "type": "section",
-                  "label": "Bedroom (warm at night)"
-                },
-                {
-                  "entity": "sensor.heat_target_bedroom",
-                  "name": "Target now"
-                },
-                {
-                  "entity": "climate.bedroom_heating",
-                  "name": "Better Thermostat"
-                },
-                {
-                  "entity": "input_number.heat_bedroom_comfort",
-                  "name": "Comfort °C"
-                },
-                {
-                  "entity": "input_number.heat_bedroom_setback",
-                  "name": "Setback °C"
-                },
-                {
-                  "entity": "input_datetime.heat_bedroom_comfort_start",
-                  "name": "Comfort from"
-                },
-                {
-                  "entity": "input_datetime.heat_bedroom_comfort_end",
-                  "name": "Comfort until"
-                },
-                {
-                  "type": "section",
-                  "label": "Bathroom"
-                },
-                {
-                  "entity": "sensor.heat_target_bathroom",
-                  "name": "Target now"
-                },
-                {
-                  "entity": "climate.bathroom_heating",
-                  "name": "Better Thermostat"
-                },
-                {
-                  "entity": "input_number.heat_bathroom_comfort",
-                  "name": "Comfort °C"
-                },
-                {
-                  "entity": "input_number.heat_bathroom_setback",
-                  "name": "Setback °C"
-                },
-                {
-                  "entity": "input_datetime.heat_bathroom_comfort_start",
-                  "name": "Comfort from"
-                },
-                {
-                  "entity": "input_datetime.heat_bathroom_comfort_end",
-                  "name": "Comfort until"
-                },
-                {
-                  "type": "section",
-                  "label": "Away"
-                },
-                {
-                  "entity": "input_number.heat_away_short_delta",
-                  "name": "Short away −°C"
-                },
-                {
-                  "entity": "input_number.heat_away",
-                  "name": "Away °C"
-                },
-                {
-                  "entity": "input_number.heat_vacation",
-                  "name": "Vacation °C"
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "type": "grid",
-          "cards": [
-            {
-              "type": "heading",
-              "heading": "Heating – live",
-              "icon": "mdi:chart-line"
-            },
-            {
-              "type": "entities",
-              "title": "Heating status",
               "show_header_toggle": false,
               "state_color": true,
               "entities": [
@@ -785,67 +745,22 @@
                 {
                   "entity": "sensor.living_room_salon_climatecontrol_outdoor_temperature",
                   "name": "Outdoor (Daikin)"
-                }
-              ]
-            },
-            {
-              "type": "history-graph",
-              "title": "Living room",
-              "hours_to_show": 24,
-              "entities": [
-                {
-                  "entity": "sensor.heat_target_living_room",
-                  "name": "Target"
                 },
                 {
-                  "entity": "sensor.living_room_sensor_temperature",
-                  "name": "Room (T1)"
+                  "type": "section",
+                  "label": "Away targets"
                 },
                 {
-                  "entity": "sensor.living_room_thermostat_left_position",
-                  "name": "Valve left"
+                  "entity": "input_number.heat_away_short_delta",
+                  "name": "Short away −°C"
                 },
                 {
-                  "entity": "sensor.living_room_thermostat_right_position",
-                  "name": "Valve right"
-                }
-              ]
-            },
-            {
-              "type": "history-graph",
-              "title": "Bedroom",
-              "hours_to_show": 24,
-              "entities": [
-                {
-                  "entity": "sensor.heat_target_bedroom",
-                  "name": "Target"
+                  "entity": "input_number.heat_away",
+                  "name": "Away °C"
                 },
                 {
-                  "entity": "sensor.bedroom_sensor_temperature",
-                  "name": "Room (T1)"
-                },
-                {
-                  "entity": "sensor.bedroom_thermostat_position",
-                  "name": "Valve"
-                }
-              ]
-            },
-            {
-              "type": "history-graph",
-              "title": "Bathroom",
-              "hours_to_show": 24,
-              "entities": [
-                {
-                  "entity": "sensor.heat_target_bathroom",
-                  "name": "Target"
-                },
-                {
-                  "entity": "sensor.bathroom_sensor_temperature",
-                  "name": "Room (T1)"
-                },
-                {
-                  "entity": "sensor.bathroom_thermostat_position",
-                  "name": "Valve"
+                  "entity": "input_number.heat_vacation",
+                  "name": "Vacation °C"
                 }
               ]
             }
@@ -858,6 +773,37 @@
               "type": "heading",
               "heading": "Living Room",
               "icon": "mdi:thermometer"
+            },
+            {
+              "type": "entities",
+              "show_header_toggle": false,
+              "state_color": true,
+              "entities": [
+                {
+                  "entity": "climate.living_room_heating",
+                  "name": "Better Thermostat"
+                },
+                {
+                  "entity": "sensor.heat_target_living_room",
+                  "name": "Target now"
+                },
+                {
+                  "entity": "input_number.heat_living_room_comfort",
+                  "name": "Comfort °C"
+                },
+                {
+                  "entity": "input_number.heat_living_room_setback",
+                  "name": "Setback °C"
+                },
+                {
+                  "entity": "input_datetime.heat_living_room_comfort_start",
+                  "name": "Comfort from"
+                },
+                {
+                  "entity": "input_datetime.heat_living_room_comfort_end",
+                  "name": "Comfort until"
+                }
+              ]
             },
             {
               "type": "custom:mini-graph-card",
@@ -880,9 +826,8 @@
                   "color": "#e8a33d"
                 },
                 {
-                  "entity": "climate.living_room_thermostat_left",
-                  "attribute": "temperature",
-                  "name": "Setpoint L",
+                  "entity": "sensor.heat_target_living_room",
+                  "name": "Target",
                   "color": "#e05252",
                   "show_fill": false
                 },
@@ -892,19 +837,12 @@
                   "show_fill": false
                 },
                 {
-                  "entity": "climate.living_room_thermostat_right",
-                  "attribute": "temperature",
-                  "name": "Setpoint R",
-                  "color": "#e05252",
-                  "show_fill": false
-                },
-                {
                   "entity": "sensor.living_room_thermostat_right_local_temperature",
                   "name": "At radiator R",
                   "show_fill": false
                 }
               ],
-              "name": "Room vs setpoint vs radiator"
+              "name": "Room vs target vs radiator"
             },
             {
               "type": "custom:mini-graph-card",
@@ -975,7 +913,8 @@
                 "change"
               ]
             }
-          ]
+          ],
+          "column_span": 1
         },
         {
           "type": "grid",
@@ -984,6 +923,37 @@
               "type": "heading",
               "heading": "Bedroom",
               "icon": "mdi:thermometer"
+            },
+            {
+              "type": "entities",
+              "show_header_toggle": false,
+              "state_color": true,
+              "entities": [
+                {
+                  "entity": "climate.bedroom_heating",
+                  "name": "Better Thermostat"
+                },
+                {
+                  "entity": "sensor.heat_target_bedroom",
+                  "name": "Target now"
+                },
+                {
+                  "entity": "input_number.heat_bedroom_comfort",
+                  "name": "Comfort °C"
+                },
+                {
+                  "entity": "input_number.heat_bedroom_setback",
+                  "name": "Setback °C"
+                },
+                {
+                  "entity": "input_datetime.heat_bedroom_comfort_start",
+                  "name": "Comfort from"
+                },
+                {
+                  "entity": "input_datetime.heat_bedroom_comfort_end",
+                  "name": "Comfort until"
+                }
+              ]
             },
             {
               "type": "custom:mini-graph-card",
@@ -1006,9 +976,8 @@
                   "color": "#5b8def"
                 },
                 {
-                  "entity": "climate.bedroom_thermostat",
-                  "attribute": "temperature",
-                  "name": "Setpoint",
+                  "entity": "sensor.heat_target_bedroom",
+                  "name": "Target",
                   "color": "#e05252",
                   "show_fill": false
                 },
@@ -1018,7 +987,7 @@
                   "show_fill": false
                 }
               ],
-              "name": "Room vs setpoint vs radiator"
+              "name": "Room vs target vs radiator"
             },
             {
               "type": "custom:mini-graph-card",
@@ -1085,7 +1054,8 @@
                 "change"
               ]
             }
-          ]
+          ],
+          "column_span": 1
         },
         {
           "type": "grid",
@@ -1094,6 +1064,37 @@
               "type": "heading",
               "heading": "Bathroom",
               "icon": "mdi:thermometer"
+            },
+            {
+              "type": "entities",
+              "show_header_toggle": false,
+              "state_color": true,
+              "entities": [
+                {
+                  "entity": "climate.bathroom_heating",
+                  "name": "Better Thermostat"
+                },
+                {
+                  "entity": "sensor.heat_target_bathroom",
+                  "name": "Target now"
+                },
+                {
+                  "entity": "input_number.heat_bathroom_comfort",
+                  "name": "Comfort °C"
+                },
+                {
+                  "entity": "input_number.heat_bathroom_setback",
+                  "name": "Setback °C"
+                },
+                {
+                  "entity": "input_datetime.heat_bathroom_comfort_start",
+                  "name": "Comfort from"
+                },
+                {
+                  "entity": "input_datetime.heat_bathroom_comfort_end",
+                  "name": "Comfort until"
+                }
+              ]
             },
             {
               "type": "custom:mini-graph-card",
@@ -1116,9 +1117,8 @@
                   "color": "#3fb6a8"
                 },
                 {
-                  "entity": "climate.bathroom_thermostat",
-                  "attribute": "temperature",
-                  "name": "Setpoint",
+                  "entity": "sensor.heat_target_bathroom",
+                  "name": "Target",
                   "color": "#e05252",
                   "show_fill": false
                 },
@@ -1128,7 +1128,7 @@
                   "show_fill": false
                 }
               ],
-              "name": "Room vs setpoint vs radiator"
+              "name": "Room vs target vs radiator"
             },
             {
               "type": "custom:mini-graph-card",
@@ -1181,7 +1181,8 @@
               ],
               "name": "Humidity & dew point"
             }
-          ]
+          ],
+          "column_span": 1
         },
         {
           "type": "grid",
@@ -1234,22 +1235,8 @@
                 "change"
               ]
             }
-          ]
-        },
-        {
-          "type": "grid",
-          "column_span": 2,
-          "cards": [
-            {
-              "type": "heading",
-              "heading": "Schedules",
-              "icon": "mdi:calendar-clock"
-            },
-            {
-              "type": "custom:scheduler-card",
-              "title": false
-            }
-          ]
+          ],
+          "column_span": 1
         }
       ]
     },
@@ -1345,6 +1332,28 @@
               "type": "heading",
               "heading": "Bedroom devices now",
               "icon": "mdi:air-humidifier"
+            },
+            {
+              "type": "tile",
+              "entity": "input_number.bedroom_humidity_target",
+              "name": "Humidity target (T1)",
+              "grid_options": {
+                "columns": "full"
+              },
+              "features": [
+                {
+                  "type": "numeric-input",
+                  "style": "buttons"
+                }
+              ]
+            },
+            {
+              "type": "tile",
+              "entity": "sensor.bedroom_sensor_humidity",
+              "name": "Bedroom humidity (T1)",
+              "grid_options": {
+                "columns": "full"
+              }
             },
             {
               "type": "tile",
@@ -1747,7 +1756,10 @@
                   "from": "Czujnik - ",
                   "to": "Motion "
                 }
-              ]
+              ],
+              "grid_options": {
+                "columns": "full"
+              }
             }
           ],
           "column_span": 2
@@ -1877,7 +1889,10 @@
                   "entity": "binary_sensor.raspberry_pi_power_status",
                   "name": "Pi power supply"
                 }
-              ]
+              ],
+              "grid_options": {
+                "columns": "full"
+              }
             },
             {
               "type": "entity-filter",
@@ -1940,7 +1955,10 @@
                   "state": "on"
                 }
               ],
-              "show_empty": false
+              "show_empty": false,
+              "grid_options": {
+                "columns": "full"
+              }
             }
           ],
           "column_span": 2
@@ -2041,7 +2059,10 @@
                   "entity": "automation.waste_19_00_reminder_the_evening_before_pickup_both_phones",
                   "secondary_info": "last-triggered"
                 }
-              ]
+              ],
+              "grid_options": {
+                "columns": "full"
+              }
             }
           ],
           "column_span": 2
