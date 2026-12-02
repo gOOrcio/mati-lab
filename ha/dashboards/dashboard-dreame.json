@@ -1,0 +1,408 @@
+{
+  "title": "Dreame",
+  "views": [
+    {
+      "title": "Dreame",
+      "path": "dreame",
+      "icon": "mdi:robot-vacuum",
+      "type": "sections",
+      "max_columns": 4,
+      "sections": [
+        {
+          "type": "grid",
+          "column_span": 2,
+          "cards": [
+            {
+              "type": "heading",
+              "heading": "Map",
+              "icon": "mdi:map"
+            },
+            {
+              "type": "custom:xiaomi-vacuum-map-card",
+              "entity": "vacuum.x40_ultra",
+              "vacuum_platform": "Tasshack/dreame-vacuum",
+              "map_source": {
+                "camera": "camera.x40_ultra_map"
+              },
+              "calibration_source": {
+                "camera": true
+              },
+              "grid_options": {
+                "columns": "full"
+              }
+            }
+          ]
+        },
+        {
+          "type": "grid",
+          "column_span": 1,
+          "cards": [
+            {
+              "type": "heading",
+              "heading": "Now",
+              "icon": "mdi:robot-vacuum"
+            },
+            {
+              "type": "tile",
+              "entity": "vacuum.x40_ultra",
+              "name": "Robot",
+              "grid_options": {
+                "columns": "full"
+              },
+              "features": [
+                {
+                  "type": "vacuum-commands",
+                  "commands": [
+                    "start_pause",
+                    "stop",
+                    "return_home",
+                    "locate"
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "tile",
+              "entity": "sensor.x40_ultra_status",
+              "name": "Status",
+              "grid_options": {
+                "columns": 6
+              }
+            },
+            {
+              "type": "tile",
+              "entity": "sensor.x40_ultra_battery_level",
+              "name": "Battery",
+              "grid_options": {
+                "columns": 6
+              }
+            },
+            {
+              "type": "tile",
+              "entity": "sensor.x40_ultra_current_room",
+              "name": "Room",
+              "grid_options": {
+                "columns": 6
+              }
+            },
+            {
+              "type": "tile",
+              "entity": "sensor.x40_ultra_task_status",
+              "name": "Task",
+              "grid_options": {
+                "columns": 6
+              }
+            },
+            {
+              "type": "tile",
+              "entity": "sensor.x40_ultra_cleaned_area",
+              "name": "Last area",
+              "grid_options": {
+                "columns": 6
+              }
+            },
+            {
+              "type": "tile",
+              "entity": "sensor.x40_ultra_cleaning_time",
+              "name": "Last time",
+              "grid_options": {
+                "columns": 6
+              }
+            },
+            {
+              "type": "tile",
+              "entity": "select.x40_ultra_cleangenius",
+              "name": "CleanGenius",
+              "grid_options": {
+                "columns": 6
+              }
+            },
+            {
+              "type": "tile",
+              "entity": "select.x40_ultra_cleangenius_mode",
+              "name": "CG mode",
+              "grid_options": {
+                "columns": 6
+              }
+            },
+            {
+              "type": "tile",
+              "entity": "sensor.x40_ultra_error",
+              "name": "Error",
+              "grid_options": {
+                "columns": 6
+              }
+            },
+            {
+              "type": "tile",
+              "entity": "binary_sensor.x40_ultra_problem",
+              "name": "Problem",
+              "grid_options": {
+                "columns": 6
+              }
+            }
+          ]
+        },
+        {
+          "type": "grid",
+          "column_span": 1,
+          "cards": [
+            {
+              "type": "heading",
+              "heading": "Station",
+              "icon": "mdi:home-flood"
+            },
+            {
+              "type": "tile",
+              "entity": "sensor.x40_ultra_self_wash_base_status",
+              "name": "Base",
+              "grid_options": {
+                "columns": 6
+              }
+            },
+            {
+              "type": "tile",
+              "entity": "sensor.x40_ultra_drying_left",
+              "name": "Drying left",
+              "grid_options": {
+                "columns": 6
+              }
+            },
+            {
+              "type": "tile",
+              "entity": "sensor.x40_ultra_clean_water_tank_status",
+              "name": "Clean water",
+              "grid_options": {
+                "columns": 6
+              }
+            },
+            {
+              "type": "tile",
+              "entity": "sensor.x40_ultra_dirty_water_tank_status",
+              "name": "Dirty water",
+              "grid_options": {
+                "columns": 6
+              }
+            },
+            {
+              "type": "tile",
+              "entity": "sensor.x40_ultra_low_water_warning",
+              "name": "Water warning",
+              "grid_options": {
+                "columns": 6
+              }
+            },
+            {
+              "type": "tile",
+              "entity": "sensor.x40_ultra_dust_bag_status",
+              "name": "Dust bag",
+              "grid_options": {
+                "columns": 6
+              }
+            },
+            {
+              "type": "tile",
+              "entity": "sensor.x40_ultra_detergent_status",
+              "name": "Detergent",
+              "grid_options": {
+                "columns": 6
+              }
+            },
+            {
+              "type": "tile",
+              "entity": "sensor.x40_ultra_mop_pad",
+              "name": "Mop pad",
+              "grid_options": {
+                "columns": 6
+              }
+            }
+          ]
+        },
+        {
+          "type": "grid",
+          "column_span": 2,
+          "cards": [
+            {
+              "type": "heading",
+              "heading": "Schedules",
+              "icon": "mdi:calendar-clock"
+            },
+            {
+              "type": "custom:scheduler-card",
+              "title": false,
+              "discover_existing": false,
+              "include": [
+                "script.dreame_clean"
+              ],
+              "show_header_toggle": false,
+              "grid_options": {
+                "columns": "full"
+              }
+            },
+            {
+              "type": "markdown",
+              "content": "**Rooms:** `all_but_master` = everything except Master Bedroom (segments 1–9), `master` = Master Bedroom (10).\n**Mode:** `custom` = per-room settings (CleanGenius off), `cleangenius` = routine, `deep` = CleanGenius deep.\nSchedules call `script.dreame_clean`, which **skips when nobody is home**.",
+              "grid_options": {
+                "columns": "full"
+              }
+            }
+          ]
+        },
+        {
+          "type": "grid",
+          "column_span": 1,
+          "cards": [
+            {
+              "type": "heading",
+              "heading": "Away & return",
+              "icon": "mdi:home-export-outline"
+            },
+            {
+              "type": "entities",
+              "show_header_toggle": false,
+              "state_color": true,
+              "entities": [
+                {
+                  "entity": "automation.dreame_don_t_clean_while_nobody_is_home_stops_app_schedules",
+                  "name": "Block starts when nobody is home"
+                },
+                {
+                  "entity": "automation.dreame_full_house_deep_clean_the_night_before_you_return",
+                  "name": "Deep clean the night before return"
+                },
+                {
+                  "entity": "input_datetime.heat_return_at",
+                  "name": "Returning at (shared with heating)"
+                },
+                {
+                  "entity": "input_boolean.dreame_ha_run",
+                  "name": "HA-started run in progress"
+                },
+                {
+                  "entity": "script.dreame_clean",
+                  "name": "Run a clean now"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "grid",
+          "column_span": 1,
+          "cards": [
+            {
+              "type": "heading",
+              "heading": "Consumables",
+              "icon": "mdi:tools"
+            },
+            {
+              "type": "tile",
+              "entity": "sensor.x40_ultra_main_brush_left",
+              "name": "Main brush",
+              "grid_options": {
+                "columns": 6
+              }
+            },
+            {
+              "type": "tile",
+              "entity": "sensor.x40_ultra_side_brush_left",
+              "name": "Side brush",
+              "grid_options": {
+                "columns": 6
+              }
+            },
+            {
+              "type": "tile",
+              "entity": "sensor.x40_ultra_filter_left",
+              "name": "Filter",
+              "grid_options": {
+                "columns": 6
+              }
+            },
+            {
+              "type": "tile",
+              "entity": "sensor.x40_ultra_sensor_dirty_left",
+              "name": "Sensors",
+              "grid_options": {
+                "columns": 6
+              }
+            },
+            {
+              "type": "tile",
+              "entity": "sensor.x40_ultra_silver_ion_left",
+              "name": "Silver ion",
+              "grid_options": {
+                "columns": 6
+              }
+            },
+            {
+              "type": "tile",
+              "entity": "binary_sensor.x40_ultra_maintenance",
+              "name": "Maintenance",
+              "grid_options": {
+                "columns": 6
+              }
+            }
+          ]
+        },
+        {
+          "type": "grid",
+          "column_span": 1,
+          "cards": [
+            {
+              "type": "heading",
+              "heading": "History",
+              "icon": "mdi:history"
+            },
+            {
+              "type": "tile",
+              "entity": "sensor.x40_ultra_cleaning_count",
+              "name": "Cleans",
+              "grid_options": {
+                "columns": 6
+              }
+            },
+            {
+              "type": "tile",
+              "entity": "sensor.x40_ultra_total_cleaned_area",
+              "name": "Total area",
+              "grid_options": {
+                "columns": 6
+              }
+            },
+            {
+              "type": "tile",
+              "entity": "sensor.x40_ultra_total_cleaning_time",
+              "name": "Total time",
+              "grid_options": {
+                "columns": 6
+              }
+            },
+            {
+              "type": "tile",
+              "entity": "sensor.x40_ultra_cleaning_history",
+              "name": "Last clean",
+              "grid_options": {
+                "columns": 6
+              }
+            },
+            {
+              "type": "logbook",
+              "hours_to_show": 72,
+              "target": {
+                "entity_id": [
+                  "vacuum.x40_ultra",
+                  "script.dreame_clean",
+                  "automation.dreame_don_t_clean_while_nobody_is_home_stops_app_schedules"
+                ]
+              },
+              "grid_options": {
+                "columns": "full"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

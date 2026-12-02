@@ -328,6 +328,10 @@
     data:
       title: Klarta
       message: Water tank is empty – refill it.
+      data:
+        actions:
+        - action: KLARTA_SNOOZE
+          title: Remind me in 1 h
   mode: single
 - id: dyson_day_air_quality
   alias: 'Dyson – day: Auto when PM2.5 > 25 (09:00–21:00, someone home)'
@@ -563,10 +567,12 @@
       hvac_mode: 'off'
   mode: single
 - id: maintenance_daily_check
-  alias: Maintenance – daily 18:00 digest (batteries, filters, brushes, offline Zigbee)
+  alias: Maintenance – daily 18:00 digest (batteries, filters, brushes, offline devices)
   description: 'One notification only when something needs attention. Thresholds:
     battery < 25 %, Dyson filters <= 10 %, Dreame brushes/filter <= 10 %, Dreame sensors
-    <= 5 %.'
+    <= 5 %. Offline devices: a device whose relevant entities (not update/button/select/number/switch/image/event/scene/text/time/camera)
+    are ALL unavailable for over 1 h; the LG TV is ignored (unavailable when off).
+    Delivered passive.'
   triggers:
   - trigger: time
     at: '18:00:00'
@@ -578,6 +584,9 @@
     data:
       title: Home maintenance
       message: '{{ issues | join(''\n'') }}'
+      data:
+        push:
+          interruption-level: passive
   mode: single
   variables:
     issues: "{% set ns = namespace(l=[]) %}\n{% for s in states.sensor | selectattr('attributes.device_class',
@@ -590,25 +599,45 @@
       10), ('sensor.x40_ultra_side_brush_left', 10), ('sensor.x40_ultra_filter_left',
       10), ('sensor.x40_ultra_sensor_dirty_left', 5)] %}\n  {% if states(e) | is_number
       and states(e) | float <= lim %}{% set ns.l = ns.l + [state_attr(e, 'friendly_name')
-      ~ ': ' ~ states(e) ~ ' %'] %}{% endif %}\n{% endfor %}\n{{ ns.l }}"
+      ~ ': ' ~ states(e) ~ ' %'] %}{% endif %}\n{% endfor %}\n{% set skip = ['update','button','select','number','switch','image','event','scene','text','time','camera','automation']
+      %}\n{% set ns2 = namespace(d=[], seen=[]) %}\n{% for s in states | selectattr('state','eq','unavailable')
+      | rejectattr('domain','in',skip) | rejectattr('entity_id','search','lg_webos')
+      %}\n  {% set dev = device_id(s.entity_id) %}\n  {% if dev and dev not in ns2.seen
+      %}{% set ns2.seen = ns2.seen + [dev] %}\n    {% set rel = device_entities(dev)
+      | reject('match','(' ~ skip | join('|') ~ ')\\\\.') | list %}\n    {% set up
+      = rel | reject('is_state','unavailable') | list %}\n    {% if rel | count >
+      0 and up | count == 0 and (now() - s.last_changed).total_seconds() > 3600 %}{%
+      set ns2.d = ns2.d + [device_attr(dev,'name_by_user') or device_attr(dev,'name')]
+      %}{% endif %}\n  {% endif %}\n{% endfor %}\n{% for n in ns2.d %}{% set ns.l
+      = ns.l + [n ~ ': offline'] %}{% endfor %}\n{{ ns.l }}"
 - id: waste_reminder
-  alias: Waste – 19:00 reminder the evening before pickup (both phones)
+  alias: Waste – 19:00 reminder the evening before pickup (whoever is home)
   description: Calendar all-day events start at 00:00; -5 h offset = 19:00 the day
-    before. One notification per collection type.
+    before. Sent passive, only to people who are home (nobody home = no reminder).
   triggers:
   - trigger: calendar
     event: start
     entity_id: calendar.global_waste_collection_schedule_warsaw
     offset: '-5:00:00'
   actions:
-  - action: notify.mobile_app_iphone_mateusz
-    data:
-      title: "\U0001F5D1️ Jutro wywóz"
-      message: '{{ trigger.calendar_event.summary }} – wystaw dziś wieczorem.'
-  - action: notify.mobile_app_iphone_kinga
-    data:
-      title: "\U0001F5D1️ Jutro wywóz"
-      message: '{{ trigger.calendar_event.summary }} – wystaw dziś wieczorem.'
+  - repeat:
+      for_each:
+      - p: person.mateusz_goral
+        n: notify.mobile_app_iphone_mateusz
+      - p: person.kinga_grabowska
+        n: notify.mobile_app_iphone_kinga
+      sequence:
+      - if:
+        - condition: template
+          value_template: '{{ is_state(repeat.item.p,''home'') }}'
+        then:
+        - action: '{{ repeat.item.n }}'
+          data:
+            title: "\U0001F5D1️ Jutro wywóz"
+            message: '{{ trigger.calendar_event.summary }} – wystaw dziś wieczorem.'
+            data:
+              push:
+                interruption-level: passive
   mode: queued
 - id: frigate_alert_notify
   alias: Kamera – alarm krytyczny (osoba / tłuczone szkło / dym)
@@ -1128,7 +1157,8 @@
     is unavailable 30 min (mesh) or a room is ≥2 °C below its target for 2 h in mode
     auto with the window closed. No valve_alarm trigger: on the W600 it mirrors ''temperature
     control abnormal notification'', which false-alarms under Better Thermostat (it
-    sets 5 °C to close the valve) – that notification is OFF on all W600s.'
+    sets 5 °C to close the valve) – that notification is OFF on all W600s. Cooldown
+    30 min between pushes.'
   triggers:
   - trigger: state
     entity_id:
@@ -1160,11 +1190,13 @@
       - 2 }}'
     for: 02:00:00
     id: cold_bathroom
-  conditions: []
+  conditions:
+  - condition: template
+    value_template: '{{ this.attributes.last_triggered is none or (now() - this.attributes.last_triggered).total_seconds()
+      > 1800 }}'
   actions:
   - variables:
-      msg: '{% if trigger.id == ''valve'' %}Valve alarm: {{ trigger.to_state.name
-        }}{% elif trigger.id == ''unavail'' %}Unreachable for 30 min: {{ trigger.to_state.name
+      msg: '{% if trigger.id == ''unavail'' %}Unreachable for 30 min: {{ trigger.to_state.name
         if trigger.to_state else trigger.entity_id }} (check Zigbee router / tap the
         thermostat){% else %}{{ trigger.id[5:] | replace(''_'','' '') }} is ≥2 °C
         below target for 2 h ({{ states(''sensor.'' ~ trigger.id[5:] ~ ''_sensor_temperature'')
@@ -1634,7 +1666,7 @@
   description: 'Time-sensitive push to Mateusz: Zigbee2MQTT permit_join on for 15
     min (open network invites rogue devices); HA failed login (persistent notification
     http-login); a new device registered in HA (device_registry_updated create). From
-    ha/security-automations.md T4, H1, H3.'
+    ha/security-automations.md T4, H1, H3. Cooldown 10 min (failed logins always notify).'
   triggers:
   - trigger: state
     entity_id: switch.zigbee2mqtt_bridge_permit_join
@@ -1651,7 +1683,10 @@
     event_data:
       action: create
     id: device
-  conditions: []
+  conditions:
+  - condition: template
+    value_template: '{{ trigger.id == ''login'' or this.attributes.last_triggered
+      is none or (now() - this.attributes.last_triggered).total_seconds() > 600 }}'
   actions:
   - variables:
       msg: '{% if trigger.id == ''permit'' %}Zigbee pairing (permit join) has been
@@ -1668,3 +1703,338 @@
         push:
           interruption-level: time-sensitive
   mode: queued
+- id: klarta_water_snooze
+  alias: Klarta – 'Remind me in 1 h' button on the water alert
+  description: 'Handles KLARTA_SNOOZE from the water-tank push: after 1 h, if the
+    tank still reads empty (DP101 = 0), notify again with the same button.'
+  triggers:
+  - trigger: event
+    event_type: mobile_app_notification_action
+    event_data:
+      action: KLARTA_SNOOZE
+  conditions: []
+  actions:
+  - delay: 01:00:00
+  - if:
+    - condition: state
+      entity_id: sensor.bedroom_klarta_humea_water_level
+      state: '0'
+    then:
+    - action: notify.mobile_app_iphone_mateusz
+      data:
+        title: Klarta
+        message: Water tank is still empty – refill it.
+        data:
+          actions:
+          - action: KLARTA_SNOOZE
+            title: Remind me in 1 h
+  mode: restart
+- id: security_confirmations
+  alias: Security – armed/disarmed confirmations, failed-to-arm alert
+  description: Passive push to both phones when Alarmo arms (away/vacation) or disarms
+    after being armed. Time-sensitive push when Alarmo refuses to arm (event alarmo_failed_to_arm,
+    e.g. a motion sensor active or unavailable).
+  triggers:
+  - trigger: state
+    entity_id: alarm_control_panel.alarmo
+    to:
+    - armed_away
+    - armed_vacation
+    id: armed
+  - trigger: state
+    entity_id: alarm_control_panel.alarmo
+    from:
+    - armed_away
+    - armed_vacation
+    - armed_night
+    - pending
+    - triggered
+    to: disarmed
+    id: disarmed
+  - trigger: event
+    event_type: alarmo_failed_to_arm
+    id: failed
+  conditions: []
+  actions:
+  - choose:
+    - conditions:
+      - condition: trigger
+        id: armed
+      sequence:
+      - action: notify.family
+        data:
+          title: "\U0001F6E1️ Alarm armed"
+          message: '{{ ''Vacation'' if trigger.to_state.state == ''armed_vacation''
+            else ''Away'' }} mode – nobody home.'
+          data:
+            push:
+              interruption-level: passive
+    - conditions:
+      - condition: trigger
+        id: disarmed
+      sequence:
+      - action: notify.family
+        data:
+          title: "\U0001F6E1️ Alarm disarmed"
+          message: Disarmed at {{ now().strftime('%H:%M') }}.
+          data:
+            push:
+              interruption-level: passive
+    - conditions:
+      - condition: trigger
+        id: failed
+      sequence:
+      - action: notify.family
+        data:
+          title: ⚠️ Alarm did NOT arm
+          message: 'Reason: {{ trigger.event.data.reason }}{% if trigger.event.data.sensors
+            is defined %} – {{ trigger.event.data.sensors | map(''state_attr'',''friendly_name'')
+            | join('', '') }}{% endif %}. Arm it from Apple Home once fixed.'
+          data:
+            push:
+              interruption-level: time-sensitive
+  mode: queued
+- id: security_test_reminder
+  alias: Security – quarterly alarm test reminder (1 Mar/Jun/Sep/Dec)
+  description: 'Reminds Mateusz every 3 months to run the walk test (ha/security-automations.md
+    §4b): arm by hand, press a Hue button, check critical push + lights + JBL, disarm,
+    lights restore.'
+  triggers:
+  - trigger: time
+    at: '10:00:00'
+  conditions:
+  - condition: template
+    value_template: '{{ now().day == 1 and now().month in [3,6,9,12] }}'
+  actions:
+  - action: notify.mobile_app_iphone_mateusz
+    data:
+      title: "\U0001F6E1️ Alarm test day"
+      message: 'Quarterly test: ask Claude to run the alarm walk test (Mateusz-only
+        pushes), or arm from Apple Home and press a Hue button.'
+      data:
+        push:
+          interruption-level: time-sensitive
+  mode: single
+- id: automation_watchdog
+  alias: Watchdog – critical automations off/erroring, backups stale
+  description: 'Time-sensitive push to Mateusz: a security/heating/Frigate automation
+    turned off or unavailable for 5 min, logs an ERROR (system_log_event, needs system_log.fire_event),
+    or no successful automatic backup for 48 h (checked 09:00 and 21:00). 30 min cooldown
+    per entity.'
+  triggers:
+  - trigger: state
+    entity_id:
+    - automation.kamera_powiadomienie_o_alercie_frigate_both_phones
+    - automation.kamera_ruch_pod_nieobecnosc_bez_robota_dreame
+    - automation.kamera_prywatnosc_gdy_ktos_w_domu_nagrywanie_detekcja_off
+    - automation.kamera_brak_obrazu_pod_nieobecnosc_mateusz
+    - automation.heating_apply_room_targets_to_better_thermostat
+    - automation.heating_presence_tiers_away_short_away_vacation_pre_heat_when_heading_home
+    - automation.heating_window_open_by_t1_drop_room_off_up_to_20_min
+    - automation.heating_daikin_ac_boost_living_room_bedroom_outdoor_3_degc
+    - automation.heating_health_alert_valve_alarm_unreachable_room_cold_2_h
+    - automation.security_auto_arm_disarm_by_presence_alarmo
+    - automation.security_extra_intrusion_triggers_while_armed_frigate_buttons_tv
+    - automation.security_alarm_response_critical_push_lights_sound_escalation
+    - automation.security_tamper_ha_account_alerts_permit_join_failed_login_new_device
+    to:
+    - 'off'
+    - unavailable
+    for: 00:05:00
+    id: 'off'
+  - trigger: event
+    event_type: system_log_event
+    event_data:
+      level: ERROR
+    id: error
+  - trigger: time
+    at: 09:00:00
+    id: backup
+  - trigger: time
+    at: '21:00:00'
+    id: backup
+  conditions: []
+  actions:
+  - variables:
+      crit:
+        frigate_alert_notify: automation.kamera_powiadomienie_o_alercie_frigate_both_phones
+        frigate_motion_away: automation.kamera_ruch_pod_nieobecnosc_bez_robota_dreame
+        frigate_privacy_home: automation.kamera_prywatnosc_gdy_ktos_w_domu_nagrywanie_detekcja_off
+        frigate_camera_offline_away: automation.kamera_brak_obrazu_pod_nieobecnosc_mateusz
+        heating_apply_targets: automation.heating_apply_room_targets_to_better_thermostat
+        heating_presence_mode: automation.heating_presence_tiers_away_short_away_vacation_pre_heat_when_heading_home
+        heating_window_t1_drop: automation.heating_window_open_by_t1_drop_room_off_up_to_20_min
+        heating_ac_boost: automation.heating_daikin_ac_boost_living_room_bedroom_outdoor_3_degc
+        heating_health_alert: automation.heating_health_alert_valve_alarm_unreachable_room_cold_2_h
+        security_arm_disarm: automation.security_auto_arm_disarm_by_presence_alarmo
+        security_extra_triggers: automation.security_extra_intrusion_triggers_while_armed_frigate_buttons_tv
+        security_alarm_response: automation.security_alarm_response_critical_push_lights_sound_escalation
+        security_tamper_health: automation.security_tamper_ha_account_alerts_permit_join_failed_login_new_device
+      err_auto: '{% if trigger.id == ''error'' %}{% set n = trigger.event.data.name
+        | default('''') %}{% set ns = namespace(x='''') %}{% for k in crit %}{% if
+        (''automation.'' ~ k) in n or (crit[k] | replace(''automation.'','''')) in
+        n or k in (trigger.event.data.message | default([]) | join('' '')) %}{% set
+        ns.x = k %}{% endif %}{% endfor %}{{ ns.x }}{% endif %}'
+      stale: '{% set b = states(''sensor.backup_last_successful_automatic_backup'')
+        %}{{ b in [''unknown'',''unavailable''] or (now() - as_datetime(b)).total_seconds()
+        > 172800 }}'
+  - choose:
+    - conditions:
+      - condition: trigger
+        id: 'off'
+      sequence:
+      - action: notify.mobile_app_iphone_mateusz
+        data:
+          title: "\U0001F436 Watchdog"
+          message: 'Critical automation is {{ trigger.to_state.state }}: {{ trigger.to_state.name
+            }}'
+          data:
+            push:
+              interruption-level: time-sensitive
+    - conditions:
+      - condition: trigger
+        id: error
+      - condition: template
+        value_template: '{{ err_auto != '''' }}'
+      sequence:
+      - action: notify.mobile_app_iphone_mateusz
+        data:
+          title: "\U0001F436 Watchdog"
+          message: 'Error in automation {{ err_auto }}: {{ (trigger.event.data.message
+            | default([''?'']))[0] | truncate(160) }}'
+          data:
+            push:
+              interruption-level: time-sensitive
+      - delay: 00:30:00
+    - conditions:
+      - condition: trigger
+        id: backup
+      - condition: template
+        value_template: '{{ stale }}'
+      sequence:
+      - action: notify.mobile_app_iphone_mateusz
+        data:
+          title: "\U0001F436 Watchdog"
+          message: 'No successful automatic HA backup for 48 h (last: {{ states(''sensor.backup_last_successful_automatic_backup'')
+            }}).'
+          data:
+            push:
+              interruption-level: time-sensitive
+  mode: queued
+  max: 5
+- id: weather_extreme_alert
+  alias: Weather – extreme warnings only (IMGW / Burze.dzis.net level 3)
+  description: Time-sensitive push to both phones only for the highest warning level
+    (3) from IMGW-PIB or Burze.dzis.net forecasts. One push per warning per 12 h.
+  triggers:
+  - trigger: state
+    entity_id:
+    - sensor.warszawa_weather_alert
+    - binary_sensor.global_burze_dzis_net_ostrzezenie_mroz
+    - binary_sensor.global_burze_dzis_net_ostrzezenie_upal
+    - binary_sensor.global_burze_dzis_net_ostrzezenie_wiatr
+    - binary_sensor.global_burze_dzis_net_ostrzezenie_opad
+    - binary_sensor.global_burze_dzis_net_ostrzezenie_burza
+    - binary_sensor.global_burze_dzis_net_ostrzezenie_traba
+  conditions:
+  - condition: template
+    value_template: '{{ trigger.to_state.state not in [''off'',''no_alert'',''unknown'',''unavailable'']
+      and (trigger.to_state.attributes.level | int(0)) >= 3 }}'
+  - condition: template
+    value_template: '{{ this.attributes.last_triggered is none or (now() - this.attributes.last_triggered).total_seconds()
+      > 43200 or trigger.from_state.state in [''off'',''no_alert''] }}'
+  actions:
+  - action: notify.family
+    data:
+      title: ⛈️ Extreme weather warning (level 3)
+      message: '{{ trigger.to_state.name }}: {{ trigger.to_state.state }}{% if trigger.to_state.attributes.description
+        is defined %} – {{ trigger.to_state.attributes.description | truncate(160)
+        }}{% endif %}'
+      data:
+        push:
+          interruption-level: time-sensitive
+  mode: queued
+- id: dreame_away_guard
+  alias: Dreame – don't clean while nobody is home (stops app schedules)
+  description: The 03:00 (vacuum/CleanGenius) and 11:00 (Master Bedroom) schedules
+    live in the Dreame app. If the robot starts while zone.home = 0 and HA didn't
+    start it (input_boolean.dreame_ha_run off), send it back to the dock. Passive
+    note to Mateusz.
+  triggers:
+  - trigger: state
+    entity_id: vacuum.x40_ultra
+    to: cleaning
+  conditions:
+  - condition: numeric_state
+    entity_id: zone.home
+    below: 1
+  - condition: state
+    entity_id: input_boolean.dreame_ha_run
+    state: 'off'
+  actions:
+  - action: vacuum.return_to_base
+    target:
+      entity_id: vacuum.x40_ultra
+  - action: notify.mobile_app_iphone_mateusz
+    data:
+      title: "\U0001F916 Dreame"
+      message: Scheduled clean skipped – nobody home.
+      data:
+        push:
+          interruption-level: passive
+  mode: single
+- id: dreame_clean_before_return
+  alias: Dreame – full-house deep clean the night before you return
+  description: At 03:00, if nobody is home and input_datetime.heat_return_at is within
+    the next 24 h, run script.dreame_clean (all rooms, CleanGenius deep, force) –
+    it restores the CleanGenius setting afterwards. Passive push when done.
+  triggers:
+  - trigger: time
+    at: 03:00:00
+  conditions:
+  - condition: numeric_state
+    entity_id: zone.home
+    below: 1
+  - condition: template
+    value_template: '{% set r = states(''input_datetime.heat_return_at'') | as_datetime
+      %}{{ r is not none and 0 < (r | as_local - now()).total_seconds() <= 86400 }}'
+  actions:
+  - action: script.dreame_clean
+    data:
+      rooms: all
+      mode: deep
+      force: true
+  - action: notify.mobile_app_iphone_mateusz
+    data:
+      title: "\U0001F916 Dreame"
+      message: Full-house deep clean done before your return.
+      data:
+        push:
+          interruption-level: passive
+  mode: single
+- id: leaving_window_reminder
+  alias: Presence – last person leaves with a window open (T1-drop flag)
+  description: When zone.home drops to 0 and any heat_<room>_window_open flag is on
+    (room temperature fell ≥1 °C in 5 min), time-sensitive push to both phones. Without
+    contact sensors this only catches windows opened shortly before leaving.
+  triggers:
+  - trigger: numeric_state
+    entity_id: zone.home
+    below: 1
+    for: 00:02:00
+  conditions:
+  - condition: template
+    value_template: '{{ (states.input_boolean | selectattr(''entity_id'',''search'',''^input_boolean.heat_.*_window_open$'')
+      | selectattr(''state'',''eq'',''on'') | list | count) > 0 }}'
+  actions:
+  - action: notify.family
+    data:
+      title: "\U0001FA9F Window open?"
+      message: You left and the {{ states.input_boolean | selectattr('entity_id','search','^input_boolean.heat_.*_window_open$')
+        | selectattr('state','eq','on') | map(attribute='entity_id') | map('replace','input_boolean.heat_','')
+        | map('replace','_window_open','') | map('replace','_',' ') | join(', ') }}
+        looks like it has a window open (temperature dropping fast).
+      data:
+        push:
+          interruption-level: time-sensitive
+  mode: single

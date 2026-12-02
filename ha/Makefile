@@ -12,6 +12,7 @@ pull: ## Copy HA YAML config (no secrets.yaml) + a redacted Zigbee2MQTT config i
 
 pull-dashboard: ## Pull the default 'Dashboard' (dashboard-info) Lovelace config into dashboards/
 	python3 dashboards/dashboard.py pull
+	HA_DASHBOARD=dashboard-dreame python3 dashboards/dashboard.py pull
 
 push-dashboard: ## Push dashboards/dashboard-info.json back to HA (overwrites UI edits!)
 	python3 dashboards/dashboard.py push
