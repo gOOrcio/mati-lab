@@ -147,7 +147,7 @@ has no radiator thermostat, so it stays out of this; it could get its own AC-onl
 | `window_detection` | off | HA T1-drop logic instead |
 | `child_lock` | off | Nobody to lock it against |
 | `anti_freeze_temperature` | 5 | Default; floor for the window-open action |
-| `temperature_control_abnormal_notification` | on | Surfaces valve problems |
+| `temperature_control_abnormal_notification` | **off** | Z2M's `valve_alarm` mirrors this alert. With Better Thermostat it false-alarms: BT sets 5 °C to close the valve, and the TRV reports "abnormal" when the room stays far above that (bathroom, 2026-12-02 11:06). |
 | Weekly schedule on the device | cleared | Avoids a hidden second schedule |
 | Calibration | run `calibrate` once per valve after rollout | Valve stroke learning |
 
@@ -195,10 +195,11 @@ pre-heat leads.
      window open, mode change, bedroom night, or after 90 min.
    - The AC setpoint is the room target, at least the unit's min (18 for Sypialnia).
 7. ~~Device config, monitoring, dashboard~~ → **live**:
-   - All W600s: `temperature_control_abnormal_notification` ON, child lock off, anti-freeze 5. The calibrate button was
+   - All W600s: child lock off, anti-freeze 5, `temperature_control_abnormal_notification` **OFF** (it false-alarmed under
+     BT, see section 8). The calibrate button was
      not run, because they already report `calibrated: ready`.
-   - Automation `heating_health_alert` sends a time-sensitive push to Mateusz on a valve alarm, a W600 or BT entity
-     unavailable for 30 min, or a room ≥ 2 °C below target for 2 h (mode auto, window closed).
+   - Automation `heating_health_alert` sends a time-sensitive push to Mateusz when a W600 or BT entity is unavailable
+     for 30 min, or a room ≥ 2 °C below target for 2 h (mode auto, window closed).
    - Dashboard Climate view, section "Heating – live": mode, return-at, proximity, window and boost flags, outdoor
      temperature, and per-room 24 h charts of target vs T1 vs valve position.
 
