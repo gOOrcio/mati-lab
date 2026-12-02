@@ -732,6 +732,130 @@
           "cards": [
             {
               "type": "heading",
+              "heading": "Heating – live",
+              "icon": "mdi:chart-line"
+            },
+            {
+              "type": "entities",
+              "title": "Heating status",
+              "show_header_toggle": false,
+              "state_color": true,
+              "entities": [
+                "input_select.heat_mode",
+                {
+                  "entity": "input_datetime.heat_return_at",
+                  "name": "Returning at (vacation pre-heat)"
+                },
+                {
+                  "entity": "sensor.home_nearest_distance",
+                  "name": "Nearest person"
+                },
+                {
+                  "entity": "sensor.home_nearest_direction_of_travel",
+                  "name": "Direction"
+                },
+                {
+                  "type": "section",
+                  "label": "Windows (T1 drop)"
+                },
+                {
+                  "entity": "input_boolean.heat_living_room_window_open",
+                  "name": "Living room"
+                },
+                {
+                  "entity": "input_boolean.heat_bedroom_window_open",
+                  "name": "Bedroom"
+                },
+                {
+                  "entity": "input_boolean.heat_bathroom_window_open",
+                  "name": "Bathroom"
+                },
+                {
+                  "type": "section",
+                  "label": "AC boost (outdoor ≥ +3 °C)"
+                },
+                {
+                  "entity": "input_boolean.heat_living_room_ac_boost",
+                  "name": "Living room"
+                },
+                {
+                  "entity": "input_boolean.heat_bedroom_ac_boost",
+                  "name": "Bedroom"
+                },
+                {
+                  "entity": "sensor.living_room_salon_climatecontrol_outdoor_temperature",
+                  "name": "Outdoor (Daikin)"
+                }
+              ]
+            },
+            {
+              "type": "history-graph",
+              "title": "Living room",
+              "hours_to_show": 24,
+              "entities": [
+                {
+                  "entity": "sensor.heat_target_living_room",
+                  "name": "Target"
+                },
+                {
+                  "entity": "sensor.living_room_sensor_temperature",
+                  "name": "Room (T1)"
+                },
+                {
+                  "entity": "sensor.living_room_thermostat_left_position",
+                  "name": "Valve left"
+                },
+                {
+                  "entity": "sensor.living_room_thermostat_right_position",
+                  "name": "Valve right"
+                }
+              ]
+            },
+            {
+              "type": "history-graph",
+              "title": "Bedroom",
+              "hours_to_show": 24,
+              "entities": [
+                {
+                  "entity": "sensor.heat_target_bedroom",
+                  "name": "Target"
+                },
+                {
+                  "entity": "sensor.bedroom_sensor_temperature",
+                  "name": "Room (T1)"
+                },
+                {
+                  "entity": "sensor.bedroom_thermostat_position",
+                  "name": "Valve"
+                }
+              ]
+            },
+            {
+              "type": "history-graph",
+              "title": "Bathroom",
+              "hours_to_show": 24,
+              "entities": [
+                {
+                  "entity": "sensor.heat_target_bathroom",
+                  "name": "Target"
+                },
+                {
+                  "entity": "sensor.bathroom_sensor_temperature",
+                  "name": "Room (T1)"
+                },
+                {
+                  "entity": "sensor.bathroom_thermostat_position",
+                  "name": "Valve"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "grid",
+          "cards": [
+            {
+              "type": "heading",
               "heading": "Living Room",
               "icon": "mdi:thermometer"
             },
