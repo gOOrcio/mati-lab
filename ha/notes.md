@@ -389,22 +389,22 @@ It only catches windows opened shortly before leaving; contact sensors would fix
 - Homebridge is decommissioned (followup HA.6 lists the owner steps left). The pulled Homebridge SD (rollback R1) is
   no longer a fallback; the HA restore path is in `nas/disaster-rebuild.md`.
 
-## Out of town (zone Warszawa) + automation audit fixes (2026-12-03)
+## Trips vs. being out + "Near home" zone + automation audit fixes (2026-12-03)
 
-- **Zone `zone.warszawa`**: centred on home, radius 20 km, not passive. A person in it shows state `Warszawa`
-  (home still wins inside the home zone).
-- **`binary_sensor.everyone_out_of_town`** (template helper): both persons in a state other than `home`, `Warszawa`,
-  `unknown` or `unavailable`. A GPS glitch never counts as out of town.
+Principle: **how long nobody has been home** decides "real trip" behaviour; **distance** only decides "how fast can we
+be home" (pre-heat) and "who is around" (reminders). A first version used a 20 km Warszawa zone for trips, but it
+classed a family visit in Wola Gołkowska (~25 km, near Piaseczno) as "out of town", so it was replaced the same day.
 
-**Uses of "out of town"**
-- **Dreame** (`script.dreame_clean`, `dreame_away_guard`): cleaning is skipped or stopped **only** when everyone has
-  been out of town for > 1 h, or Alarmo is `armed_vacation`. Cleaning while you are out in town works, including the
-  11:00 bedroom clean and remote starts from the app.
-- **Heating** `heating_presence_mode`: vacation after **12 h out of town** (or still 36 h nobody home). Entering
-  the Warszawa zone from outside → back to auto (earlier pre-heat after trips).
-- **Alarm** `security_arm_disarm`: `armed_vacation` after 12 h out of town (or 36 h), so presence simulation runs
-  from the first evening of a trip.
-- **Waste reminder**: goes to whoever is home or in the Warszawa zone.
+- **Zone "Near home"** (`zone.warszawa`, the entity id kept from the first version): centred on home, **30 km**, not
+  passive. It covers Warsaw, Piaseczno and the family. A person in it shows state `Near home`.
+- **Dreame** (`script.dreame_clean`, `dreame_away_guard`): skipped or stopped **only on a real trip**, i.e. nobody
+  home for **> 20 h** or Alarmo `armed_vacation`. Cleaning while you are out (town, family) works, including the 11:00
+  bedroom clean and remote starts from the app.
+- **Heating and alarm vacation**: back to **36 h nobody home** only (no distance trigger).
+- **Presence simulation** (`presence_simulation_vacation`): any evening while Alarmo is armed (away or vacation) and
+  nobody has been home for **3 h+**. Each delayed step re-checks this.
+- **Pre-heat**: unchanged (within 12 km and `towards`, arrival, or return-at − 3 h).
+- **Waste reminder**: goes to whoever is home or `Near home`.
 
 **Audit fixes**
 - `movie_mode` restores the pre-movie scene only if that TV session actually dimmed something

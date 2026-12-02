@@ -663,8 +663,8 @@
 - id: waste_reminder
   alias: Waste – 19:00 reminder the evening before pickup (whoever is in town)
   description: Calendar all-day events start at 00:00; -5 h offset = 19:00 the day
-    before. Sent passive, to people at home or in zone Warszawa (nobody in town =
-    no reminder).
+    before. Sent passive, to people at home or in zone Near home (30 km) (nobody in
+    town = no reminder).
   triggers:
   - trigger: calendar
     event: start
@@ -680,7 +680,7 @@
       sequence:
       - if:
         - condition: template
-          value_template: '{{ states(repeat.item.p) in [''home'',''Warszawa''] }}'
+          value_template: '{{ states(repeat.item.p) in [''home'',''Near home''] }}'
         then:
         - action: '{{ repeat.item.n }}'
           data:
@@ -930,12 +930,10 @@
 - id: heating_presence_mode
   alias: Heating – presence tiers (away short / away / vacation, pre-heat when heading
     home)
-  description: 'Engine step 4. Nobody home 30 min → away_short (−delta), 3 h → away
+  description: Engine step 4. Nobody home 30 min → away_short (−delta), 3 h → away
     (18), 36 h → vacation (14). Back to auto when someone is heading home within 12
     km (Proximity), when someone arrives, or 3 h before input_datetime.heat_return_at.
-    Never overrides mode ''off''. Also: everyone out of town (outside zone Warszawa)
-    for 12 h → vacation; someone entering the Warszawa zone from outside → back to
-    auto (earlier pre-heat after trips).'
+    Never overrides mode 'off'.
   triggers:
   - trigger: numeric_state
     entity_id: zone.home
@@ -972,18 +970,6 @@
     at:
       entity_id: input_datetime.heat_return_at
       offset: -03:00:00
-    id: home
-  - trigger: state
-    entity_id: binary_sensor.everyone_out_of_town
-    to: 'on'
-    for: '12:00:00'
-    id: vacation
-  - trigger: state
-    entity_id:
-    - person.mateusz_goral
-    - person.kinga_grabowska
-    from: not_home
-    to: Warszawa
     id: home
   conditions:
   - condition: not
@@ -1375,8 +1361,7 @@
   description: Nobody home 5 min → armed_away; 36 h → armed_vacation. Disarm when
     someone arrives (zone.home > 0) or is within 500 m heading home (arrival grace,
     beats the 45 s hallway entry delay). Also handles the 'Disarm' button on alarm
-    pushes (action ALARMO_DISARM). No code (Apple Home + HA app). Also armed_vacation
-    after everyone has been out of town (outside zone Warszawa) for 12 h.
+    pushes (action ALARMO_DISARM). No code (Apple Home + HA app).
   triggers:
   - trigger: numeric_state
     entity_id: zone.home
@@ -1409,11 +1394,6 @@
     event_data:
       action: ALARMO_DISARM
     id: disarm
-  - trigger: state
-    entity_id: binary_sensor.everyone_out_of_town
-    to: 'on'
-    for: '12:00:00'
-    id: vacation
   conditions: []
   actions:
   - choose:
@@ -2042,10 +2022,10 @@
           interruption-level: time-sensitive
   mode: queued
 - id: dreame_away_guard
-  alias: Dreame – don't clean while out of town / vacation (blocks app starts)
-  description: If the robot starts while everyone has been out of town > 1 h or Alarmo
+  alias: Dreame – don't clean while away on a trip (blocks app starts)
+  description: If the robot starts while nobody has been home for over 20 h or Alarmo
     is armed_vacation, and HA didn't start it (input_boolean.dreame_ha_run off), send
-    it back to the dock. Starts while you are out in town are allowed.
+    it back to the dock. Starts while you are just out are allowed.
   triggers:
   - trigger: state
     entity_id: vacuum.x40_ultra
@@ -2053,8 +2033,8 @@
   conditions:
   - condition: template
     value_template: '{{ is_state(''alarm_control_panel.alarmo'',''armed_vacation'')
-      or is_state(''binary_sensor.everyone_out_of_town'',''on'') and (now() - states.binary_sensor.everyone_out_of_town.last_changed).total_seconds()
-      > 3600 }}'
+      or (is_state(''zone.home'',''0'') and (now() - states.zone.home.last_changed).total_seconds()
+      > 72000) }}'
   - condition: state
     entity_id: input_boolean.dreame_ha_run
     state: 'off'
@@ -2065,7 +2045,7 @@
   - action: notify.mobile_app_iphone_mateusz
     data:
       title: "\U0001F916 Dreame"
-      message: Clean stopped – you are out of town.
+      message: Clean stopped – you are away on a trip.
       data:
         push:
           interruption-level: passive
@@ -2173,12 +2153,13 @@
         url: /dashboard-info/home
   mode: single
 - id: presence_simulation_vacation
-  alias: Vacation – presence simulation (evening lights)
-  description: 'Only while Alarmo is armed_vacation (36 h+ away). Each evening, with
-    random offsets: sunset+0–40 min living room Lampa 60 % + kitchen 40 %; ~21:30±30
-    min living room off, bedroom on 50 %; ~23:15±30 min bedroom off. Every switch
-    raises input_boolean.presence_sim_quiet for ~2 min so frigate_motion_away ignores
-    the light change. Logbook name ''Presence sim''.'
+  alias: Away – presence simulation (evening lights when nobody home 3 h+)
+  description: 'While Alarmo is armed (away or vacation) and nobody has been home
+    for 3 h+ – evenings out, family visits, trips. Each evening, with random offsets:
+    sunset+0–40 min living room Lampa 60 % + kitchen 40 %; ~21:30±30 min living room
+    off, bedroom on 50 %; ~23:15±30 min bedroom off. Every switch raises input_boolean.presence_sim_quiet
+    for ~2 min so frigate_motion_away ignores the light change. Logbook name ''Presence
+    sim''.'
   triggers:
   - trigger: sun
     event: sunset
@@ -2190,16 +2171,18 @@
     at: '22:45:00'
     id: night
   conditions:
-  - condition: state
-    entity_id: alarm_control_panel.alarmo
-    state: armed_vacation
+  - condition: template
+    value_template: '{{ states(''alarm_control_panel.alarmo'') in [''armed_away'',''armed_vacation'']
+      and is_state(''zone.home'',''0'') and (now() - states.zone.home.last_changed).total_seconds()
+      >= 10800 }}'
   actions:
   - delay:
       minutes: '{{ range(0,41) | random if trigger.id == ''evening'' else range(0,61)
         | random }}'
-  - condition: state
-    entity_id: alarm_control_panel.alarmo
-    state: armed_vacation
+  - condition: template
+    value_template: '{{ states(''alarm_control_panel.alarmo'') in [''armed_away'',''armed_vacation'']
+      and is_state(''zone.home'',''0'') and (now() - states.zone.home.last_changed).total_seconds()
+      >= 10800 }}'
   - choose:
     - conditions:
       - condition: trigger

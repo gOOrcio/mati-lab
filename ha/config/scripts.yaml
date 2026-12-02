@@ -4,10 +4,8 @@ dreame_clean:
   description: 'Used by the Scheduler entries on the Dreame dashboard. rooms: all_but_master
     (segments 1–9) | master (10) | all (1–10). mode: custom (CleanGenius off, per-room
     customized settings) | cleangenius (routine) | deep (CleanGenius deep). Skips
-    only when everyone has been out of town (outside zone Warszawa, binary_sensor.everyone_out_of_town)
-    for over 1 h, or Alarmo is armed_vacation – unless force: true. Cleaning while
-    you are out in town is fine. Sets input_boolean.dreame_ha_run so dreame_away_guard
-    lets it through.'
+    only on a real trip: nobody home for over 20 h, or Alarmo armed_vacation – unless
+    force: true. Cleaning while you are out (town, family) is fine.'
   fields:
     rooms:
       name: Rooms
@@ -28,7 +26,7 @@ dreame_clean:
           - cleangenius
           - deep
     force:
-      name: Run even when out of town / vacation
+      name: Run even on a trip / vacation
       default: false
       selector:
         boolean: {}
@@ -39,15 +37,14 @@ dreame_clean:
   - if:
     - condition: template
       value_template: '{{ not (force | default(false)) and (is_state(''alarm_control_panel.alarmo'',''armed_vacation'')
-        or is_state(''binary_sensor.everyone_out_of_town'',''on'') and (now() - states.binary_sensor.everyone_out_of_town.last_changed).total_seconds()
-        > 3600) }}'
+        or (is_state(''zone.home'',''0'') and (now() - states.zone.home.last_changed).total_seconds()
+        > 72000)) }}'
     then:
     - action: logbook.log
       data:
         name: Dreame
-        message: scheduled clean ({{ rooms }}, {{ mode }}) skipped – out of town /
-          vacation
-    - stop: out of town
+        message: scheduled clean ({{ rooms }}, {{ mode }}) skipped – away on a trip
+    - stop: trip
   - if:
     - condition: not
       conditions:
