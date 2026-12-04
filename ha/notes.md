@@ -455,6 +455,8 @@ Hue app** and the device disappears from HA by itself.
 - The 18:21 restart was the Daikin Onecta update. It deleted the `*_indoorunit_firmware_update` entities
   and two `*_gateway_ratelimit_remaining_day` sensors. Spook repairs fixed: dashboard-info references
   removed, orphaned statistics cleared.
-- **Open:** `camera.g5_flex` HA stream points at Frigate's RTSP restream `192.168.1.65:8554`, which is
-  deliberately unpublished. Opening the live camera from a push starts HA's stream worker, which then retries
-  every ~5 min ("Connection refused") until a restart. Live view in alarm pushes does not work; snapshots do.
+- **Fixed (same evening):** `camera.g5_flex` HA stream pointed at Frigate's RTSP restream `192.168.1.65:8554`,
+  which is deliberately unpublished. So live view in pushes failed, and the stream worker retried every ~5 min
+  until a restart. The Frigate integration option **RTSP URL template** (needs Advanced mode) is now
+  `rtsps://192.168.1.1:7441/<medium alias>?enableSrtp`, the UniFi Protect relay. The alias lives only in HA's
+  config entry, never in the repo. Verified: HLS 720p HEVC + audio (iOS fine; desktop Chrome may only show stills).
