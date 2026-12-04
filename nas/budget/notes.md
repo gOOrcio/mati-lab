@@ -288,6 +288,7 @@ to the consent log.
 | Date linked | Accounts | valid_until |
 |---|---|---|
 | 2026-11-10 | osobiste, karta, oszczędności, mBiznes JDG | ≤ 2027-02-08 (90 d; confirm in mBank → Usługi zewnętrzne) |
+| 2026-12-04 | osobiste, karta, oszczędności, mBiznes JDG (reauthorized; the 11-10 consent ended early: `ITEM_LOGIN_REQUIRED` from 2026-12-03 21:20) | ≤ 2027-03-04 (90 d; confirm in mBank → Usługi zewnętrzne) |
 
 ## CSV import (history, fallback)
 
