@@ -322,11 +322,13 @@ general_settings:
   # land in LiteLLM_Config and OVERLAY this file at startup.
   store_model_in_db: true
   background_health_checks: true
-  # 300s, not 30: every probe is a real completion on each deployment
-  # (local GPU load + paid Anthropic/DeepSeek tokens). Failed requests still
-  # cool a deployment down immediately; this only bounds how long a dead
-  # deployment (e.g. dev PC off) is tried before the probe notices.
-  health_check_interval: 300
+  # 1800s (was 300, before that 30): every probe is a real, paid completion
+  # on each deployment, and LiteLLM logs it as $0, so the provider budget
+  # never sees it. At 300s the 7 Claude deployments made ~2,000 calls/day,
+  # about $0.50/day of Anthropic credit (found 2026-12-04). Failed requests
+  # still cool a deployment down immediately; this only bounds how long a
+  # dead deployment (e.g. dev PC off) is tried before the probe notices.
+  health_check_interval: 1800
   enable_health_check_routing: true
   # Admit a forwarded LLM-provider auth header (Claude Code's subscription
   # OAuth) to the upstream. Only takes effect for aliases in the
