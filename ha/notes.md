@@ -425,3 +425,20 @@ The toilet Hue bulb was removed. The empty Hue room "Toilet" left `light.toilet_
 the 18:00 digest. Removed from `security_alarm_response` (lights + restore snapshot) and the dashboard; its two entities
 are disabled and the `toilet` HA area is deleted. HA can't delete Hue devices: **delete the empty "Toilet" room in the
 Hue app** and the device disappears from HA by itself.
+
+## Movie mode switch + automation categories (2026-12-04)
+
+- **HA 2026.12.0** auto-updated 2026-12-04 14:23; automations paused for the ~75 s restart only.
+- **Movie mode** had been disabled since 2026-12-02 (the "empty flat re-lit" incident). It is back on and reworked:
+  - `input_boolean.movie_mode` ("Movie mode") is the user-facing switch: on → snapshot, **Lampa off**,
+    kitchen to 20 % (if on), **living-room blinds down** if not already closed (blinds are not reopened); off → restore if this session dimmed something
+    and someone is home (`input_boolean.movie_mode_dimmed` is still the internal flag).
+  - Auto-on only when the TV turns on after dark **and** (Kinga is not home **or** it is 22:00–05:00).
+    A 22:00 trigger also kicks in if the TV is already on. TV off → switch off → restore.
+  - The switch is on the HomeKit bridge (`input_boolean` domain + entity added to the include list),
+    so it works from the Apple Home tile, Siri ("turn on Movie mode"), Apple Home scenes and the HA app.
+- **Automation categories** (Settings → Automations → filter by category): Lights, Presence, Heating,
+  Air (Klarta, Dyson), Security, Camera, Dreame, Monitoring & reminders. All 46 are assigned. Categories
+  live in the HA registries (not in `automations.yaml`), so re-assign any new automation in the UI.
+- Pattern for future "shortcut" actions: logic stays in HA automations, and a HomeKit-exposed
+  `input_boolean` (or script) is the trigger. Apple Home scenes and Siri just flip it.

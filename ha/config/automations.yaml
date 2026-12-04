@@ -78,7 +78,10 @@
       after: '23:00:00'
     - condition: sun
       before: sunrise
-      before_offset: -01:00:00
+      before_offset:
+        hours: 0
+        minutes: -30
+        seconds: 0
   - condition: numeric_state
     entity_id: zone.home
     above: 0
@@ -510,29 +513,72 @@
     - light.rgbic_gaming_light_bars
     - light.rgbic_tv_light_bars
 - id: movie_mode
-  alias: 'Living Room – movie mode: TV on after dark dims Lampa + kitchen to 20 %,
-    TV off restores'
-  description: Only dims lights that are already on; on TV off restores the snapshot
-    – but only if this TV session actually dimmed something (input_boolean.movie_mode_dimmed)
-    and someone is home, so 'everyone left → TV off' or a daytime TV session never
-    re-lights an old scene.
+  alias: Living Room – movie mode (switch / Siri; auto on TV after dark when Mateusz
+    alone or after 22:00)
+  description: 'input_boolean.movie_mode is the user-facing switch (Apple Home / Siri
+    "movie mode", HA app). Switch on → snapshot, Lampa off, kitchen to 20 % (if on),
+    living-room blinds down (if not closed; not reopened on restore). Switch off →
+    restore, but only if this session dimmed something and someone is home. Auto-on:
+    TV turns on after dark while Kinga is not home, or after 22:00 (also at 22:00
+    if the TV is already on). TV off → switch off.'
   triggers:
   - trigger: state
     entity_id: media_player.lg_webos_tv_oled65c12la
     to: 'on'
-    id: 'on'
+    id: tv_on
+  - trigger: time
+    at: '22:00:00'
+    id: tv_on
   - trigger: state
     entity_id: media_player.lg_webos_tv_oled65c12la
     from: 'on'
-    id: 'off'
+    id: tv_off
+  - trigger: state
+    entity_id: input_boolean.movie_mode
+    to: 'on'
+    id: switch_on
+  - trigger: state
+    entity_id: input_boolean.movie_mode
+    to: 'off'
+    id: switch_off
   actions:
   - choose:
     - conditions:
       - condition: trigger
-        id: 'on'
+        id: tv_on
+      - condition: state
+        entity_id: media_player.lg_webos_tv_oled65c12la
+        state: 'on'
       - condition: state
         entity_id: sun.sun
         state: below_horizon
+      - condition: state
+        entity_id: input_boolean.movie_mode
+        state: 'off'
+      - condition: or
+        conditions:
+        - condition: not
+          conditions:
+          - condition: state
+            entity_id: person.kinga_grabowska
+            state: home
+        - condition: time
+          after: '22:00:00'
+          before: 05:00:00
+      sequence:
+      - action: input_boolean.turn_on
+        target:
+          entity_id: input_boolean.movie_mode
+    - conditions:
+      - condition: trigger
+        id: tv_off
+      sequence:
+      - action: input_boolean.turn_off
+        target:
+          entity_id: input_boolean.movie_mode
+    - conditions:
+      - condition: trigger
+        id: switch_on
       sequence:
       - action: scene.create
         data:
@@ -540,21 +586,6 @@
           snapshot_entities:
           - light.salon_lampa
           - light.kitchen_lights
-      - repeat:
-          for_each:
-          - light.salon_lampa
-          - light.kitchen_lights
-          sequence:
-          - if:
-            - condition: template
-              value_template: '{{ is_state(repeat.item, ''on'') }}'
-            then:
-            - action: light.turn_on
-              target:
-                entity_id: '{{ repeat.item }}'
-              data:
-                brightness_pct: 20
-                transition: 3
       - if:
         - condition: template
           value_template: '{{ is_state(''light.salon_lampa'',''on'') or is_state(''light.kitchen_lights'',''on'')
@@ -563,32 +594,58 @@
         - action: input_boolean.turn_on
           target:
             entity_id: input_boolean.movie_mode_dimmed
+      - if:
+        - condition: state
+          entity_id: light.salon_lampa
+          state: 'on'
+        then:
+        - action: light.turn_off
+          target:
+            entity_id: light.salon_lampa
+          data:
+            transition: 3
+      - if:
+        - condition: state
+          entity_id: light.kitchen_lights
+          state: 'on'
+        then:
+        - action: light.turn_on
+          target:
+            entity_id: light.kitchen_lights
+          data:
+            brightness_pct: 20
+            transition: 3
+      - if:
+        - condition: not
+          conditions:
+          - condition: state
+            entity_id: cover.living_room_blinds
+            state: closed
+        then:
+        - action: cover.close_cover
+          target:
+            entity_id: cover.living_room_blinds
     - conditions:
       - condition: trigger
-        id: 'off'
-      - condition: state
-        entity_id: input_boolean.movie_mode_dimmed
-        state: 'on'
-      - condition: numeric_state
-        entity_id: zone.home
-        above: 0
+        id: switch_off
       sequence:
-      - action: scene.turn_on
-        target:
-          entity_id: scene.before_movie
-        data:
-          transition: 3
+      - if:
+        - condition: state
+          entity_id: input_boolean.movie_mode_dimmed
+          state: 'on'
+        - condition: numeric_state
+          entity_id: zone.home
+          above: 0
+        then:
+        - action: scene.turn_on
+          target:
+            entity_id: scene.before_movie
+          data:
+            transition: 3
       - action: input_boolean.turn_off
         target:
           entity_id: input_boolean.movie_mode_dimmed
-  - if:
-    - condition: trigger
-      id: 'off'
-    then:
-    - action: input_boolean.turn_off
-      target:
-        entity_id: input_boolean.movie_mode_dimmed
-  mode: restart
+  mode: queued
 - id: safety_off_2am
   alias: 'Night – 02:00 safety off: Govee bars/backlight + Office and Salon AC'
   description: Also clears the heating AC-boost flags, since it switches the Salon
