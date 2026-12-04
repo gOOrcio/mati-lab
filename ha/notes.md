@@ -443,6 +443,8 @@ Hue app** and the device disappears from HA by itself.
 - Pattern for future "shortcut" actions: logic stays in HA automations, and a HomeKit-exposed
   `input_boolean` (or script) is the trigger. Apple Home scenes and Siri just flip it.
 
+
+
 ## False motion alerts on the first evening out + Spook cleanup (2026-12-04, evening)
 
 - Both "🚨 Kamera – ruch w domu" pushes came from `frigate_motion_away` (raw pixel motion, gated on
