@@ -13,10 +13,11 @@
 #   install-backup              install nas/backup-jobs/budget-backup.sh on the NAS
 #   hermes <args...>            run the hermes CLI in the Hermes container (as UID 568)
 #   install-guard               create the outbox + install the Hermes delivery script
+#   lifecycle [lines]           budget lines of /var/log/app_lifecycle.log (why an app.update/start failed)
 set -euo pipefail
 NAS=truenas_admin@192.168.1.65
 [ $# -ge 1 ] || {
-  sed -n '2,15p' "$0"
+  sed -n '2,16p' "$0"
   exit 2
 }
 
@@ -65,6 +66,14 @@ install-guard)
   # /opt/data/budget there, /mnt/fast/databases/hermes/data/budget on the host.
   b64=$(base64 -w0 "$(dirname "$0")/hermes/budget_outbox.py")
   body="echo $b64 | base64 -d | docker exec -i -u 568 ix-hermes-agent-hermes-agent-1 sh -c 'umask 027 && mkdir -p /opt/data/budget/pending /opt/data/budget/sent /opt/data/scripts && cat > /opt/data/scripts/budget_outbox.py && chmod 644 /opt/data/scripts/budget_outbox.py && ls -ld /opt/data/budget/pending /opt/data/budget/sent /opt/data/scripts/budget_outbox.py'"
+  ;;
+lifecycle)
+  n=${2:-40}
+  [[ "$n" =~ ^[0-9]+$ ]] || {
+    echo "bad args" >&2
+    exit 2
+  }
+  body="grep -i budget /var/log/app_lifecycle.log | tail -n $n | cut -c1-400"
   ;;
 *)
   echo "unknown command $1" >&2
