@@ -15,6 +15,7 @@ The folder is shared with another container, so nothing here follows a symlink.
 """
 import json
 import os
+import re
 import stat
 import sys
 from pathlib import Path
@@ -44,7 +45,13 @@ except OSError:
     fail("No budget proposal is waiting for a reply right now.")
 with os.fdopen(fd) as fh:
     pending = json.load(fh)
-month, known = pending["month"], set(pending["categories"])
+month, cats = pending.get("month"), pending.get("categories")
+# pending.json comes from another container: trust nothing in it.
+if not (isinstance(month, str) and re.fullmatch(r"\d{4}-\d{2}", month)):
+    fail("The waiting proposal is malformed (month). Nothing was saved.")
+if not (isinstance(cats, list) and all(isinstance(c, str) for c in cats)):
+    fail("The waiting proposal is malformed (categories). Nothing was saved.")
+known = set(cats)
 
 if len(sys.argv) != 2:
     fail("Usage: budget_reply.py '<json>'")
@@ -74,12 +81,17 @@ reply = {"month": month, "none": not expenses and not income, "expenses": expens
 
 if not real_dir(replies):
     os.mkdir(replies, 0o750)
-target = replies / f"{month}.json"
-tmp = replies / f".{month}.json.tmp"
-fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW, 0o640)
-with os.fdopen(fd, "w") as fh:
-    json.dump(reply, fh, ensure_ascii=False)
-os.replace(tmp, target)
+# Create and rename relative to the opened directory, so a swapped symlink
+# can't redirect the write.
+dfd = os.open(replies, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+try:
+    name, tmp = f"{month}.json", f".{month}.json.tmp"
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW, 0o640, dir_fd=dfd)
+    with os.fdopen(fd, "w") as fh:
+        json.dump(reply, fh, ensure_ascii=False)
+    os.replace(tmp, name, src_dir_fd=dfd, dst_dir_fd=dfd)
+finally:
+    os.close(dfd)
 
 
 def fmt(xs: list[dict]) -> str:
