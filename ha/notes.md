@@ -430,8 +430,8 @@ Hue app** and the device disappears from HA by itself.
 
 - **HA 2026.12.0** auto-updated 2026-12-04 14:23; automations paused for the ~75 s restart only.
 - **Movie mode** had been disabled since 2026-12-02 (the "empty flat re-lit" incident). It is back on and reworked:
-  - `input_boolean.movie_mode` ("Movie mode") is the user-facing switch: on → snapshot + dim
-    Lampa/kitchen to 20 % (only lights already on); off → restore if this session dimmed something
+  - `input_boolean.movie_mode` ("Movie mode") is the user-facing switch: on → snapshot, **Lampa off**,
+    kitchen to 20 % (if on), **living-room blinds down** if not already closed (blinds are not reopened); off → restore if this session dimmed something
     and someone is home (`input_boolean.movie_mode_dimmed` is still the internal flag).
   - Auto-on only when the TV turns on after dark **and** (Kinga is not home **or** it is 22:00–05:00).
     A 22:00 trigger also kicks in if the TV is already on. TV off → switch off → restore.
