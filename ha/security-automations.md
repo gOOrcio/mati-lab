@@ -71,7 +71,7 @@ of safety alerts and tamper alerts.
 | Automation | Does | Maps to |
 |---|---|---|
 | `frigate_alert_notify` | Frigate review `severity: alert`: person or glass-break → **critical** to both phones when away (person: snapshot; audio: live camera; tap opens the clip). smoke/fire audio → critical **always**. 1 min cooldown | I1, I2, S1 |
-| `frigate_motion_away` | Camera motion while away → critical to both phones, unless the Dreame is out of the dock or changed state within 5 min. 10 min cooldown | I3-like, camera only |
+| ~~`frigate_motion_away`~~ | **Removed 2026-12-04**: raw pixel motion sent critical pushes on light changes (lights off as the house emptied, night IR noise). Real movement is covered by Alarmo's Hue motion sensors; Frigate still records motion clips (14 days) while away | — |
 | `frigate_privacy_home` | Recording + object detection **off whenever anyone is home**, on only when `zone.home` is exactly `0` (fails closed). Audio stays on | privacy |
 | `frigate_camera_offline_away` | fps < 1 for 2 min or the sensor unavailable for 3 min while away → time-sensitive push to Mateusz | T1 (not critical yet) |
 | `frigate_feed_heartbeat` | Pushes to Uptime Kuma `frigate-camera-feed` every minute while fps ≥ 1 (24/7 feed monitoring outside HA) | T1 backstop |
@@ -240,8 +240,7 @@ backups, not in this repo), so it is recorded here:
 | Sensors | `binary_sensor.security_hallway_motion_no_dreame` (motion, away/vacation/night, **uses the entry delay**). `binary_sensor.security_bedroom_motion_no_dreame` (motion, away/vacation, instant) |
 
 The Dreame-filtered sensors are template helpers: the Hue motion sensor is `on` **and** the X40 is
-`docked`/`idle`/`unavailable`/`unknown` **and** it has not changed state for 5 min. This is the same rule as
-`frigate_motion_away`.
+`docked`/`idle`/`unavailable`/`unknown` **and** it has not changed state for 5 min. (The removed `frigate_motion_away` used the same rule.)
 
 | Automation | Does |
 |---|---|

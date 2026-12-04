@@ -101,9 +101,10 @@ on the Radeon at about 1 % GPU.
   silent mode / Focus) to both iPhones. Person alerts include the snapshot; audio alerts
   include the live camera. Smoke/fire alarm sounds → critical push **always**, even when home.
   Tap opens the clip. One-minute cooldown.
-- `frigate_motion_away` ("Kamera – ruch pod nieobecność"): `binary_sensor.g5_flex_motion` on while
-  away → critical push with the live camera, **unless** `vacuum.x40_ultra` is out of the dock or
-  changed state within the last 5 min. 10-minute cooldown.
+- ~~`frigate_motion_away`~~ (raw-motion critical push while away) was **removed 2026-12-04** after two
+  false alerts on the first evening out (lights switching off, an unexplained 30 s pixel change).
+  Motion clips are still recorded while away (`record.motion.days: 14`); real intrusions trip Alarmo
+  via the Hue motion sensors, or via person/glass reviews.
 - Critical alerts need iOS permission: HA Companion → Settings → Notifications → allow
   **Critical Alerts** (iOS asks on the first critical push).
 - **Privacy** `frigate_privacy_home`: anyone home (`zone.home` > 0) → `switch.g5_flex_recordings`

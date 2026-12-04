@@ -796,52 +796,6 @@
   - delay: 00:01:00
   mode: single
   max_exceeded: silent
-- id: frigate_motion_away
-  alias: Kamera – ruch pod nieobecność (bez robota Dreame)
-  description: Frigate motion on the G5 Flex while nobody is home -> CRITICAL push
-    with the live camera to both iPhones. Suppressed while the Dreame X40 is out of
-    its dock and for 5 min after it last changed state. 10 min cooldown. Also suppressed
-    while input_boolean.presence_sim_quiet is on (vacation presence simulation switching
-    lights) and 1 min after.
-  triggers:
-  - trigger: state
-    entity_id: binary_sensor.g5_flex_motion
-    to: 'on'
-  conditions:
-  - condition: state
-    entity_id: zone.home
-    state: '0'
-  - condition: template
-    value_template: "{{ states('vacuum.x40_ultra') in ['docked', 'idle', 'unavailable',
-      'unknown']\n   and (now() - states.vacuum.x40_ultra.last_changed).total_seconds()
-      > 300 }}"
-  - condition: state
-    entity_id: input_boolean.presence_sim_quiet
-    state: 'off'
-    for: 00:01:00
-  actions:
-  - variables:
-      payload:
-        entity_id: camera.g5_flex
-        group: frigate-g5_flex
-        push:
-          sound:
-            name: default
-            critical: 1
-            volume: 1.0
-  - action: notify.mobile_app_iphone_mateusz
-    data:
-      title: "\U0001F6A8 Kamera – ruch w domu"
-      message: Nikogo nie ma w domu – ruch o {{ now().strftime('%H:%M') }}
-      data: '{{ payload }}'
-  - action: notify.mobile_app_iphone_kinga
-    data:
-      title: "\U0001F6A8 Kamera – ruch w domu"
-      message: Nikogo nie ma w domu – ruch o {{ now().strftime('%H:%M') }}
-      data: '{{ payload }}'
-  - delay: 00:10:00
-  mode: single
-  max_exceeded: silent
 - id: frigate_privacy_home
   alias: Kamera – prywatność gdy ktoś w domu (nagrywanie + detekcja off)
   description: Indoor G5 Flex. Recordings and object detection ON only when zone.home
@@ -1947,7 +1901,6 @@
   - trigger: state
     entity_id:
     - automation.kamera_powiadomienie_o_alercie_frigate_both_phones
-    - automation.kamera_ruch_pod_nieobecnosc_bez_robota_dreame
     - automation.kamera_prywatnosc_gdy_ktos_w_domu_nagrywanie_detekcja_off
     - automation.kamera_brak_obrazu_pod_nieobecnosc_mateusz
     - automation.heating_apply_room_targets_to_better_thermostat
@@ -1980,7 +1933,6 @@
   - variables:
       crit:
         frigate_alert_notify: automation.kamera_powiadomienie_o_alercie_frigate_both_phones
-        frigate_motion_away: automation.kamera_ruch_pod_nieobecnosc_bez_robota_dreame
         frigate_privacy_home: automation.kamera_prywatnosc_gdy_ktos_w_domu_nagrywanie_detekcja_off
         frigate_camera_offline_away: automation.kamera_brak_obrazu_pod_nieobecnosc_mateusz
         heating_apply_targets: automation.heating_apply_room_targets_to_better_thermostat
@@ -2213,8 +2165,8 @@
     for 3 h+ – evenings out, family visits, trips. Each evening, with random offsets:
     sunset+0–40 min living room Lampa 60 % + kitchen 40 %; ~21:30±30 min living room
     off, bedroom on 50 %; ~23:15±30 min bedroom off. Every switch raises input_boolean.presence_sim_quiet
-    for ~2 min so frigate_motion_away ignores the light change. Logbook name ''Presence
-    sim''.'
+    for ~2 min (legacy quiet flag; the raw-motion notifier was removed 2026-12-04).
+    Logbook name ''Presence sim''.'
   triggers:
   - trigger: sun
     event: sunset
