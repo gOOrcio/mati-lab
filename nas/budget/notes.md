@@ -165,6 +165,46 @@ them to `sent/` (pruned after 30 days). Nothing waiting means no message.
   ("no delivery target resolved") and still consumes the message. Test with a
   scheduled run instead.
 
+## Monthly budget (proposal when the invoice lands)
+
+Live since 2026-12-04 (budget-worker #26–#28).
+
+1. After a bank sync finds the client's payment (`invoicePayee` on the business
+   account), the worker builds the month's budget from the plan file and sends
+   "Budget proposal for YYYY-MM" to Telegram, asking for extra expenses or income.
+2. Reply in Telegram starting with `budget:`, e.g. `budget: London 2500, gift 300,
+   expecting 900 from my sister for Werlas`, or `budget: no`. The Hermes skill
+   **budget-reply** maps it to category names. `/opt/data/scripts/budget_reply.py`
+   checks them against `pending.json` and writes `autobudget/replies/<month>.json`.
+3. The worker's `autobudget` job runs every 5 min while a proposal waits. It applies
+   the budget on the reply, or as proposed when there is no reply within 24 h, then
+   sends a confirmation.
+4. Expected income from a reply is assigned to its category when a payment
+   within ±10 % arrives, if it's uncategorised or in Zwroty. The worker stops
+   waiting after 90 days.
+
+- **Plan file:** `/mnt/fast/databases/budget/inbox/budget-plan.json`. It holds
+  personal amounts and stays on the NAS; the format is in budget-worker
+  `budget-plan.example.json`.
+  - Each line is `set` (budget the amount) or `fill` (top up to the amount,
+    counting last month's leftover).
+  - `flex` lines are optional. When the money doesn't stretch they are cut, last
+    line first, never below what the month already spent.
+  - `months` holds one-offs by `YYYY-MM`, such as AllegroPay or a trip.
+  - `taxes`: VAT plus income-tax estimate for the month's invoices, at least
+    what's already paid.
+  - `remainder`: where the rest goes (Poduszka finansowa).
+- Categories outside the plan keep whatever was budgeted, e.g. Implanty in
+  2027-01.
+- State: `/mnt/fast/databases/hermes/data/budget/autobudget/` (`<month>.json`,
+  `pending.json`, `replies/`, `expected.json`).
+- `root-run.sh cli autobudget preview <YYYY-MM> [gross]` shows a proposal
+  without writing. `gross` counts an invoice still to come.
+- `root-run.sh cli autobudget skip <YYYY-MM>` marks a month as budgeted by hand.
+  2026-12 is marked so.
+- `root-run.sh install-guard` reinstalls the skill and both Hermes scripts.
+- Privacy: Hermes (cloud model) sees only the reply text and category names.
+
 ## Report dashboards (as code)
 
 `nas/budget/root-run.sh cli dashboard apply [--dry-run]` (definitions are in

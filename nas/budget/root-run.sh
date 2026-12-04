@@ -12,7 +12,7 @@
 #   verify-backup               decrypt the newest backup and list its contents
 #   install-backup              install nas/backup-jobs/budget-backup.sh on the NAS
 #   hermes <args...>            run the hermes CLI in the Hermes container (as UID 568)
-#   install-guard               create the outbox + install the Hermes delivery script
+#   install-guard               create the outbox + install the Hermes delivery script and budget-reply skill
 #   lifecycle [lines]           budget lines of /var/log/app_lifecycle.log (why an app.update/start failed)
 set -euo pipefail
 NAS=truenas_admin@192.168.1.65
@@ -64,8 +64,16 @@ install-guard)
   # File operations run as UID 568 inside the Hermes container, never as root
   # on the host: the data folder is writable by that user. The outbox is
   # /opt/data/budget there, /mnt/fast/databases/hermes/data/budget on the host.
-  b64=$(base64 -w0 "$(dirname "$0")/hermes/budget_outbox.py")
-  body="echo $b64 | base64 -d | docker exec -i -u 568 ix-hermes-agent-hermes-agent-1 sh -c 'umask 027 && mkdir -p /opt/data/budget/pending /opt/data/budget/sent /opt/data/scripts && cat > /opt/data/scripts/budget_outbox.py && chmod 644 /opt/data/scripts/budget_outbox.py && ls -ld /opt/data/budget/pending /opt/data/budget/sent /opt/data/scripts/budget_outbox.py'"
+  # Also installs the budget-reply skill and its script (monthly budget answers).
+  h="$(dirname "$0")/hermes"
+  b1=$(base64 -w0 "$h/budget_outbox.py")
+  b2=$(base64 -w0 "$h/budget_reply.py")
+  b3=$(base64 -w0 "$h/budget-reply/SKILL.md")
+  x='docker exec -i -u 568 ix-hermes-agent-hermes-agent-1 sh -c'
+  body="echo $b1 | base64 -d | $x 'umask 027 && mkdir -p /opt/data/budget/pending /opt/data/budget/sent /opt/data/budget/autobudget/replies /opt/data/scripts /opt/data/skills/productivity/budget-reply && cat > /opt/data/scripts/budget_outbox.py && chmod 644 /opt/data/scripts/budget_outbox.py'"
+  body+=" && echo $b2 | base64 -d | $x 'cat > /opt/data/scripts/budget_reply.py && chmod 644 /opt/data/scripts/budget_reply.py'"
+  body+=" && echo $b3 | base64 -d | $x 'cat > /opt/data/skills/productivity/budget-reply/SKILL.md && chmod 644 /opt/data/skills/productivity/budget-reply/SKILL.md'"
+  body+=" && $x 'ls -ld /opt/data/budget/pending /opt/data/budget/sent /opt/data/budget/autobudget/replies /opt/data/scripts/budget_outbox.py /opt/data/scripts/budget_reply.py /opt/data/skills/productivity/budget-reply/SKILL.md'"
   ;;
 lifecycle)
   n=${2:-40}

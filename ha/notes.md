@@ -442,3 +442,23 @@ Hue app** and the device disappears from HA by itself.
   live in the HA registries (not in `automations.yaml`), so re-assign any new automation in the UI.
 - Pattern for future "shortcut" actions: logic stays in HA automations, and a HomeKit-exposed
   `input_boolean` (or script) is the trigger. Apple Home scenes and Siri just flip it.
+
+
+
+## False motion alerts on the first evening out + Spook cleanup (2026-12-04, evening)
+
+- Both "🚨 Kamera – ruch w domu" pushes came from `frigate_motion_away` (raw pixel motion, gated on
+  `zone.home == 0`, not on Alarmo). 18:07:54 was 1 s after the house emptied, when "last person leaves"
+  switched the lights off. 18:43:09 was a 30 s pixel change: no Frigate person, both Hue motion sensors quiet,
+  Dreame docked. **Alarmo never triggered.**
+- **Removed `frigate_motion_away`** and dropped it from the watchdog. Coverage while away:
+  Alarmo's Hue motion sensors (Dreame-filtered) plus person/glass reviews → alarm → critical. Frigate keeps
+  motion clips for 14 days.
+- The 18:21 restart was the Daikin Onecta update. It deleted the `*_indoorunit_firmware_update` entities
+  and two `*_gateway_ratelimit_remaining_day` sensors. Spook repairs fixed: dashboard-info references
+  removed, orphaned statistics cleared.
+- **Fixed (same evening):** `camera.g5_flex` HA stream pointed at Frigate's RTSP restream `192.168.1.65:8554`,
+  which is deliberately unpublished. So live view in pushes failed, and the stream worker retried every ~5 min
+  until a restart. The Frigate integration option **RTSP URL template** (needs Advanced mode) is now
+  `rtsps://192.168.1.1:7441/<medium alias>?enableSrtp`, the UniFi Protect relay. The alias lives only in HA's
+  config entry, never in the repo. Verified: HLS 720p HEVC + audio (iOS fine; desktop Chrome may only show stills).
