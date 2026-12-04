@@ -227,7 +227,13 @@ nas/budget/root-run.sh cli bank-sync   # any worker CLI command
 - `budget.conf` holds the non-secret parameters: `WORKER_TAG` (the full commit SHA
   of a budget-worker release build), `SYNC_ID`, and actual-ai `FEATURES`.
 - **Bump the worker:** merge to budget-worker `main` (CI builds `:<sha>`), set
-  `WORKER_TAG`, then `deploy.sh update`.
+  `WORKER_TAG`, then `deploy.sh update`. Wait until the **release.yml** run on
+  main has finished (the tag shows under the repo's Packages); `ci.yml` finishing
+  is not enough. Deploying a tag that isn't published yet fails the pull with
+  "manifest unknown" and leaves the whole app **STOPPED** (2026-12-04, ~5 min
+  down). Later `app.update` calls don't start a stopped app: after fixing the
+  tag, run `midclt call -j app.start budget`. `root-run.sh lifecycle` shows why
+  an update or start failed.
 - `truenas_admin` can't use docker, so `root-run.sh` runs fixed verbs as root
   through a one-shot cron job.
 - First install, in order:
