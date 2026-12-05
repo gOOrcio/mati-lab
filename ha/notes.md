@@ -462,3 +462,26 @@ Hue app** and the device disappears from HA by itself.
   until a restart. The Frigate integration option **RTSP URL template** (needs Advanced mode) is now
   `rtsps://192.168.1.1:7441/<medium alias>?enableSrtp`, the UniFi Protect relay. The alias lives only in HA's
   config entry, never in the repo. Verified: HLS 720p HEVC + audio (iOS fine; desktop Chrome may only show stills).
+
+## Restart-proof "away for X hours" + heating audit (2026-12-05)
+
+- **Problem:** `for:` timers on `zone.home` die on an HA restart, and `zone.home.last_changed` resets on every restart.
+  HA restarts several times a week (Core, Onecta, …), so "away 30 min / 3 h / 20 h / 36 h" logic was unreliable.
+  On 2026-12-04, heating never went to `away_short` because the Onecta restart at 18:21 killed the 30 min timer.
+- **Fix:**
+  - `input_datetime.house_empty_since` / `house_occupied_since` (persistent helpers).
+  - Automation `presence_house_empty_tracker` sets them only on real transitions: zone.home ≥1 → 0 and 0 → ≥1. HA
+    start recounts zone.home up from 0 and is ignored. If nobody is home 1 min after a start and the last event was
+    an arrival (someone left while HA was down), `empty_since` = now (conservative).
+  - Template helper `sensor.house_empty_hours` = hours since `empty_since` while zone.home = 0, else 0.
+  - Consumers switched:
+    - `heating_presence_mode` (0.5 / 3 / 36 h)
+    - `security_arm_disarm` (0.083 h = 5 min / 36 h)
+    - `dreame_away_guard` + `script.dreame_clean` (> 20 h)
+    - `presence_simulation_vacation` (≥ 3 h)
+  - Heating and security also re-check 2 min after HA start (trigger id `recheck`). Security never auto-arms
+    while someone is < 500 m heading home.
+- `leaving_window_reminder` still uses a 2 min `for:`. A restart in that window only loses one reminder, so it's
+  acceptable.
+- **Heating audit** results are in `ha/heating-design.md` section 11. Bathroom comfort now starts 18:00. Window
+  detection waits for contact sensors (HA.22).
