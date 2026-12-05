@@ -90,6 +90,22 @@ scrape_configs:
           host: nas
     metrics_path: /metrics
 
+  # Home Assistant (HAOS Pi 4) — built-in `prometheus:` integration, filtered in
+  # ha/config/configuration.yaml. Feeds the Grafana "Home Assistant" dashboard.
+  # The long-lived HA token lives only on the Pi, outside the repo, at
+  # /opt/prometheus-secrets/ha_token (owner 65534, 0400; see secrets-inventory).
+  - job_name: home-assistant
+    metrics_path: /api/prometheus
+    authorization:
+      credentials_file: /etc/prometheus/secrets/ha_token
+    static_configs:
+      - targets: ['192.168.1.155:80']
+    # HA emits a *_created gauge next to every counter (~1.8k series of 4.9k) — useless here.
+    metric_relabel_configs:
+      - source_labels: [__name__]
+        regex: 'homeassistant_.*_created'
+        action: drop
+
   # yamllint disable rule:comments-indentation
   # OpenClaw deliberately NOT scraped — its /metrics path is served by
   # the SPA router, not Prometheus. Use Uptime Kuma on `:30262/health`

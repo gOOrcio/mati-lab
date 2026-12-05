@@ -8,10 +8,19 @@ services:
     container_name: prometheus
     restart: always
     security_opt: [no-new-privileges:true]
+    # Retention raised 2026-12-05 for the HA statistics dashboard: ~1 year,
+    # capped at 30 GB (whichever hits first). The data volume is on the SSD
+    # (/mnt/nvme/docker/volumes). Default was 15d.
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=400d
+      - --storage.tsdb.retention.size=30GB
     volumes:
       - ./prometheus.yml:/etc/prometheus/prometheus.yml
       - ./rules:/etc/prometheus/rules:ro
       - prometheus-data:/prometheus
+      - /opt/prometheus-secrets/ha_token:/etc/prometheus/secrets/ha_token:ro
     networks:
       - pihole-net
     labels:

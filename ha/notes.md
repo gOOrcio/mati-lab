@@ -485,3 +485,25 @@ Hue app** and the device disappears from HA by itself.
   acceptable.
 - **Heating audit** results are in `ha/heating-design.md` section 11. Bathroom comfort now starts 18:00. Window
   detection waits for contact sensors (HA.22).
+
+## Statistics in Grafana (2026-12-05)
+
+HA now exports metrics through the built-in `prometheus:` integration (`configuration.yaml`). The `select`,
+`number`, `text`, `button`, `image`, `event` and `geo_location` domains are excluded. The Pi's Prometheus scrapes
+it every 30 s (job `home-assistant`, dedicated token `prometheus-pi`) and now keeps about a year of data. Grafana
+dashboard **Home Assistant** (uid `home-assistant`) has these rows:
+- **House & presence:** hours away per day, home % per person, alarm arms and triggers.
+- **Heating:** room vs target, radiator heating % per day, outdoor temperature, Daikin kWh.
+- **Air:** humidity, PM2.5 and Dyson indexes, Klarta/Dyson hours.
+- **Lights & devices:** light hours per day, TV hours via the TV backlight, movie-mode nights.
+- **Automations:** triggers per day, 7/30-day counts, not fired in 30 days, busiest entities.
+- **Dreame:** cleans and m² per week, lifetime totals.
+- **HA health:** unavailable entities, event rate, updates, backup size, lowest batteries, and the HA Pi itself:
+  CPU/RAM/disk/swap %, CPU temperature, load, pressure (PSI), Ethernet throughput, and memory/disk in absolute units.
+  These come from **System Monitor** (added 2026-12-05). Most of its sensors are disabled by default; 22 are
+  enabled: processor use and temperature, memory and swap, disk (root and config), load 1/5/15, uptime, Ethernet
+  (`end0`) throughput and totals, and the 60 s CPU/IO/memory pressure averages. The loopback, docker and IP-address
+  sensors stay off.
+
+Details and token handling are in `network/prometheus/notes.md`. Trends start on go-live; there is no backfill.
+The HA dashboard's System view stays for at-a-glance state.

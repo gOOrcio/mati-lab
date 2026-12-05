@@ -11,6 +11,20 @@ recorder:
   purge_keep_days: 10
   commit_interval: 5
 
+# Metrics for the Pi's Prometheus -> Grafana "Home Assistant" dashboard (2026-12-05).
+# Scraped every 30 s at /api/prometheus with a dedicated long-lived token (see
+# nas/secrets-inventory.md). Noisy config-style domains are left out.
+prometheus:
+  filter:
+    exclude_domains:
+      - select
+      - number
+      - text
+      - button
+      - image
+      - event
+      - geo_location
+
 homeassistant:
   external_url: https://ha.mati-lab.online
   internal_url: http://192.168.1.155

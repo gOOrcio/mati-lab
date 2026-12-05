@@ -1,0 +1,2149 @@
+{
+  "uid": "home-assistant",
+  "title": "Home Assistant",
+  "tags": [
+    "home-assistant"
+  ],
+  "schemaVersion": 39,
+  "editable": true,
+  "graphTooltip": 1,
+  "time": {
+    "from": "now-7d",
+    "to": "now"
+  },
+  "refresh": "5m",
+  "timezone": "browser",
+  "templating": {
+    "list": []
+  },
+  "annotations": {
+    "list": []
+  },
+  "panels": [
+    {
+      "type": "row",
+      "title": "House & presence",
+      "collapsed": false,
+      "id": 1,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 0
+      },
+      "panels": []
+    },
+    {
+      "type": "timeseries",
+      "title": "Hours away per day (nobody home)",
+      "id": 2,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus-mati-lab"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 0,
+        "y": 1
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-mati-lab"
+          },
+          "expr": "last_over_time((sum_over_time((sum(homeassistant_person_state) == bool 0)[1d:1m]) / 60)[1m:1m] offset -1d)",
+          "legendFormat": "away",
+          "refId": "A",
+          "range": true,
+          "instant": false,
+          "interval": "1d"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "h",
+          "decimals": 1,
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 70,
+            "lineWidth": 1,
+            "spanNulls": false,
+            "showPoints": "never",
+            "stacking": {
+              "mode": "none"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "description": "Share of each day with both people away, from person.* (1 = home)."
+    },
+    {
+      "type": "bargauge",
+      "title": "Home % per person (selected range)",
+      "id": 3,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus-mati-lab"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 5,
+        "x": 8,
+        "y": 1
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-mati-lab"
+          },
+          "expr": "avg_over_time(homeassistant_person_state[$__range]) * 100",
+          "legendFormat": "{{friendly_name}}",
+          "refId": "A",
+          "range": false,
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "decimals": 0,
+          "max": 100,
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "orientation": "horizontal",
+        "displayMode": "basic",
+        "showUnfilled": true
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Alarm arms per day",
+      "id": 4,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus-mati-lab"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 6,
+        "x": 13,
+        "y": 1
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-mati-lab"
+          },
+          "expr": "last_over_time((sum_over_time(clamp_min(homeassistant_alarm_control_panel_state{state=~\"armed_.*\"} - homeassistant_alarm_control_panel_state{state=~\"armed_.*\"} offset 1m, 0)[1d:1m]))[1m:1m] offset -1d)",
+          "legendFormat": "{{state}}",
+          "refId": "A",
+          "range": true,
+          "instant": false,
+          "interval": "1d"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0,
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 70,
+            "lineWidth": 1,
+            "spanNulls": false,
+            "showPoints": "never",
+            "stacking": {
+              "mode": "normal"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "description": "Counts each switch into an armed state (0→1, 1-min resolution), so an overnight arm counts once."
+    },
+    {
+      "type": "stat",
+      "title": "Alarm triggered (range)",
+      "id": 5,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus-mati-lab"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 5,
+        "x": 19,
+        "y": 1
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-mati-lab"
+          },
+          "expr": "sum(sum_over_time(clamp_min(homeassistant_alarm_control_panel_state{state=\"triggered\"} - homeassistant_alarm_control_panel_state{state=\"triggered\"} offset 1m, 0)[$__range:1m]))",
+          "legendFormat": "triggered",
+          "refId": "A",
+          "range": false,
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value_and_name"
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Away right now",
+      "id": 6,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus-mati-lab"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 5,
+        "x": 19,
+        "y": 5
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-mati-lab"
+          },
+          "expr": "homeassistant_sensor_unit_h{entity=\"sensor.house_empty_hours\"}",
+          "legendFormat": "hours empty",
+          "refId": "A",
+          "range": false,
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "h",
+          "decimals": 1
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value_and_name"
+      }
+    },
+    {
+      "type": "row",
+      "title": "Heating",
+      "collapsed": false,
+      "id": 7,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 9
+      },
+      "panels": []
+    },
+    {
+      "type": "timeseries",
+      "title": "Living Room: temperature vs target",
+      "id": 8,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus-mati-lab"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 0,
+        "y": 10
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-mati-lab"
+          },
+          "expr": "homeassistant_sensor_temperature_celsius{entity=\"sensor.living_room_sensor_temperature\"}",
+          "legendFormat": "room",
+          "refId": "A",
+          "range": true,
+          "instant": false
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-mati-lab"
+          },
+          "expr": "homeassistant_sensor_temperature_celsius{entity=\"sensor.heat_target_living_room\"}",
+          "legendFormat": "target",
+          "refId": "B",
+          "range": true,
+          "instant": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "celsius",
+          "decimals": 1,
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "lineWidth": 1,
+            "spanNulls": false,
+            "showPoints": "never",
+            "stacking": {
+              "mode": "none"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Bedroom: temperature vs target",
+      "id": 9,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus-mati-lab"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 8,
+        "y": 10
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-mati-lab"
+          },
+          "expr": "homeassistant_sensor_temperature_celsius{entity=\"sensor.bedroom_sensor_temperature\"}",
+          "legendFormat": "room",
+          "refId": "A",
+          "range": true,
+          "instant": false
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-mati-lab"
+          },
+          "expr": "homeassistant_sensor_temperature_celsius{entity=\"sensor.heat_target_bedroom\"}",
+          "legendFormat": "target",
+          "refId": "B",
+          "range": true,
+          "instant": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "celsius",
+          "decimals": 1,
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "lineWidth": 1,
+            "spanNulls": false,
+            "showPoints": "never",
+            "stacking": {
+              "mode": "none"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Bathroom: temperature vs target",
+      "id": 10,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus-mati-lab"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 16,
+        "y": 10
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-mati-lab"
+          },
+          "expr": "homeassistant_sensor_temperature_celsius{entity=\"sensor.bathroom_sensor_temperature\"}",
+          "legendFormat": "room",
+          "refId": "A",
+          "range": true,
+          "instant": false
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-mati-lab"
+          },
+          "expr": "homeassistant_sensor_temperature_celsius{entity=\"sensor.heat_target_bathroom\"}",
+          "legendFormat": "target",
+          "refId": "B",
+          "range": true,
+          "instant": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "celsius",
+          "decimals": 1,
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "lineWidth": 1,
+            "spanNulls": false,
+            "showPoints": "never",
+            "stacking": {
+              "mode": "none"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Radiator heating time per day (% of day)",
+      "id": 11,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus-mati-lab"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 18
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-mati-lab"
+          },
+          "expr": "last_over_time((avg_over_time((homeassistant_climate_action{action=\"heating\",entity=~\"climate\\\\.(bathroom_thermostat|bedroom_thermostat|living_room_thermostat_.*)\"} * on(entity) group_left() homeassistant_entity_available)[1d:1m]) * 100)[1m:1m] offset -1d)",
+          "legendFormat": "{{friendly_name}}",
+          "refId": "A",
+          "range": true,
+          "instant": false,
+          "interval": "1d"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "decimals": 0,
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 70,
+            "lineWidth": 1,
+            "spanNulls": false,
+            "showPoints": "never",
+            "stacking": {
+              "mode": "none"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "description": "TRV-reported heating action, 30 s samples."
+    },
+    {
+      "type": "timeseries",
+      "title": "Outdoor temperature (Daikin)",
+      "id": 12,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus-mati-lab"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 18
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-mati-lab"
+          },
+          "expr": "homeassistant_sensor_temperature_celsius{entity=\"sensor.living_room_salon_climatecontrol_outdoor_temperature\"}",
+          "legendFormat": "outdoor",
+          "refId": "A",
+          "range": true,
+          "instant": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "celsius",
+          "decimals": 1,
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "lineWidth": 1,
+            "spanNulls": false,
+            "showPoints": "never",
+            "stacking": {
+              "mode": "none"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Daikin energy per day (kWh)",
+      "id": 13,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus-mati-lab"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 16,
+        "x": 0,
+        "y": 26
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-mati-lab"
+          },
+          "expr": "last_over_time((max_over_time(homeassistant_sensor_energy_kwh{entity=~\"sensor\\\\..*_climatecontrol_(heating|cooling)_daily_electrical_consumption\"}[1d]))[1m:1m] offset -1d)",
+          "legendFormat": "{{friendly_name}}",
+          "refId": "A",
+          "range": true,
+          "instant": false,
+          "interval": "1d"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "kwatth",
+          "decimals": 1,
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 70,
+            "lineWidth": 1,
+            "spanNulls": false,
+            "showPoints": "never",
+            "stacking": {
+              "mode": "normal"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "description": "Daily counters reset at midnight; the day's max is the day's total."
+    },
+    {
+      "type": "bargauge",
+      "title": "Daikin this month (kWh)",
+      "id": 14,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus-mati-lab"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 16,
+        "y": 26
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-mati-lab"
+          },
+          "expr": "homeassistant_sensor_energy_kwh{entity=~\"sensor\\\\..*_climatecontrol_(heating|cooling)_monthly_electrical_consumption\"}",
+          "legendFormat": "{{friendly_name}}",
+          "refId": "A",
+          "range": false,
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "kwatth",
+          "decimals": 1
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "orientation": "horizontal",
+        "displayMode": "basic",
+        "showUnfilled": true
+      }
+    },
+    {
+      "type": "row",
+      "title": "Air",
+      "collapsed": false,
+      "id": 15,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 34
+      },
+      "panels": []
+    },
+    {
+      "type": "timeseries",
+      "title": "Humidity per room",
+      "id": 16,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus-mati-lab"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 0,
+        "y": 35
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-mati-lab"
+          },
+          "expr": "homeassistant_sensor_humidity_percent",
+          "legendFormat": "{{friendly_name}}",
+          "refId": "A",
+          "range": true,
+          "instant": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "decimals": 0,
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "lineWidth": 1,
+            "spanNulls": false,
+            "showPoints": "never",
+            "stacking": {
+              "mode": "none"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Bedroom PM2.5 and air indexes (Dyson)",
+      "id": 17,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus-mati-lab"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 8,
+        "y": 35
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-mati-lab"
+          },
+          "expr": "homeassistant_sensor_pm25_u0xb5g_per_mu0xb3",
+          "legendFormat": "PM2.5 µg/m³",
+          "refId": "A",
+          "range": true,
+          "instant": false
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-mati-lab"
+          },
+          "expr": "homeassistant_sensor_aqi_None",
+          "legendFormat": "{{friendly_name}}",
+          "refId": "B",
+          "range": true,
+          "instant": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0,
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "lineWidth": 1,
+            "spanNulls": false,
+            "showPoints": "never",
+            "stacking": {
+              "mode": "none"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Klarta and Dyson running hours per day",
+      "id": 18,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus-mati-lab"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 16,
+        "y": 35
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-mati-lab"
+          },
+          "expr": "last_over_time((sum_over_time((homeassistant_humidifier_state * on(entity) group_left() homeassistant_entity_available)[1d:1m]) / 60)[1m:1m] offset -1d)",
+          "legendFormat": "Klarta humidifier",
+          "refId": "A",
+          "range": true,
+          "instant": false,
+          "interval": "1d"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-mati-lab"
+          },
+          "expr": "last_over_time((sum_over_time((homeassistant_fan_state * on(entity) group_left() homeassistant_entity_available)[1d:1m]) / 60)[1m:1m] offset -1d)",
+          "legendFormat": "Dyson fan",
+          "refId": "B",
+          "range": true,
+          "instant": false,
+          "interval": "1d"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "h",
+          "decimals": 1,
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 70,
+            "lineWidth": 1,
+            "spanNulls": false,
+            "showPoints": "never",
+            "stacking": {
+              "mode": "none"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "type": "row",
+      "title": "Lights & devices",
+      "collapsed": false,
+      "id": 19,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 43
+      },
+      "panels": []
+    },
+    {
+      "type": "timeseries",
+      "title": "Light hours on per day",
+      "id": 20,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus-mati-lab"
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 12,
+        "x": 0,
+        "y": 44
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-mati-lab"
+          },
+          "expr": "last_over_time((sum_over_time(((homeassistant_light_brightness_percent{entity=~\"light\\\\.(salon_salon|salon_lampa|kitchen_lights|korytarz_korytarz|przedpokoj_przedpokoj|lazienka_lazienka|sypialnia_sypialnia|rgbic_gaming_light_bars|rgbic_tv_light_bars)\"} > bool 0) * on(entity) group_left() homeassistant_entity_available)[1d:1m]) / 60)[1m:1m] offset -1d)",
+          "legendFormat": "{{friendly_name}}",
+          "refId": "A",
+          "range": true,
+          "instant": false,
+          "interval": "1d"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "h",
+          "decimals": 1,
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 70,
+            "lineWidth": 1,
+            "spanNulls": false,
+            "showPoints": "never",
+            "stacking": {
+              "mode": "normal"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "TV hours per day (TV backlight as proxy)",
+      "id": 21,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus-mati-lab"
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 6,
+        "x": 12,
+        "y": 44
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-mati-lab"
+          },
+          "expr": "last_over_time((sum_over_time(((homeassistant_light_brightness_percent{entity=\"light.rgbic_tv_backlight\"} > bool 0) * on(entity) group_left() homeassistant_entity_available)[1d:1m]) / 60)[1m:1m] offset -1d)",
+          "legendFormat": "TV",
+          "refId": "A",
+          "range": true,
+          "instant": false,
+          "interval": "1d"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "h",
+          "decimals": 1,
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 70,
+            "lineWidth": 1,
+            "spanNulls": false,
+            "showPoints": "never",
+            "stacking": {
+              "mode": "none"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "description": "The backlight follows the TV (automation), so its on-time tracks TV time. media_player state is not exported by HA's prometheus integration."
+    },
+    {
+      "type": "stat",
+      "title": "Movie-mode sessions (range)",
+      "id": 22,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus-mati-lab"
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 6,
+        "x": 18,
+        "y": 44
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-mati-lab"
+          },
+          "expr": "sum(sum_over_time(clamp_min(homeassistant_input_boolean_state{entity=\"input_boolean.movie_mode\"} - homeassistant_input_boolean_state{entity=\"input_boolean.movie_mode\"} offset 1m, 0)[$__range:1m]))",
+          "legendFormat": "nights",
+          "refId": "A",
+          "range": false,
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value_and_name"
+      }
+    },
+    {
+      "type": "row",
+      "title": "Automations",
+      "collapsed": false,
+      "id": 23,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 53
+      },
+      "panels": []
+    },
+    {
+      "type": "timeseries",
+      "title": "Triggers per day (top 10)",
+      "id": 24,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus-mati-lab"
+      },
+      "gridPos": {
+        "h": 10,
+        "w": 12,
+        "x": 0,
+        "y": 54
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-mati-lab"
+          },
+          "expr": "last_over_time((clamp_min(increase(homeassistant_automation_triggered_count_total[1d] ) - resets(homeassistant_automation_triggered_count_total[1d] ), 0) and on(entity) topk(10, clamp_min(increase(homeassistant_automation_triggered_count_total[$__range] @ end()) - resets(homeassistant_automation_triggered_count_total[$__range] @ end()), 0)))[1m:1m] offset -1d)",
+          "legendFormat": "{{friendly_name}}",
+          "refId": "A",
+          "range": true,
+          "instant": false,
+          "interval": "1d"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0,
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 70,
+            "lineWidth": 1,
+            "spanNulls": false,
+            "showPoints": "never",
+            "stacking": {
+              "mode": "normal"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "type": "table",
+      "title": "Trigger counts per automation",
+      "id": 25,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus-mati-lab"
+      },
+      "gridPos": {
+        "h": 10,
+        "w": 12,
+        "x": 12,
+        "y": 54
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-mati-lab"
+          },
+          "expr": "round(clamp_min(increase(homeassistant_automation_triggered_count_total[7d] ) - resets(homeassistant_automation_triggered_count_total[7d] ), 0))",
+          "legendFormat": "",
+          "refId": "A",
+          "range": false,
+          "instant": true,
+          "format": "table"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-mati-lab"
+          },
+          "expr": "round(clamp_min(increase(homeassistant_automation_triggered_count_total[30d] ) - resets(homeassistant_automation_triggered_count_total[30d] ), 0))",
+          "legendFormat": "",
+          "refId": "B",
+          "range": false,
+          "instant": true,
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {},
+      "transformations": [
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true,
+              "domain": true,
+              "entity": true,
+              "instance": true,
+              "job": true,
+              "__name__": true
+            },
+            "renameByName": {
+              "friendly_name": "Automation",
+              "Value #A": "7 days",
+              "Value #B": "30 days"
+            }
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "sort": [
+              {
+                "field": "7 days",
+                "desc": true
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "title": "Not fired in the last 30 days",
+      "id": 26,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus-mati-lab"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 64
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-mati-lab"
+          },
+          "expr": "round(clamp_min(increase(homeassistant_automation_triggered_count_total[30d] ) - resets(homeassistant_automation_triggered_count_total[30d] ), 0)) == 0",
+          "legendFormat": "",
+          "refId": "A",
+          "range": false,
+          "instant": true,
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {},
+      "description": "Needs 30 days of data to be meaningful (scraping started 2026-12-05). HA restarts reset every counter to 1; resets() is subtracted so a restart does not count as a trigger.",
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true,
+              "domain": true,
+              "entity": true,
+              "instance": true,
+              "job": true,
+              "Value": true,
+              "__name__": true
+            },
+            "renameByName": {
+              "friendly_name": "Automation"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "title": "Busiest entities (state changes, last 24 h)",
+      "id": 27,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus-mati-lab"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 64
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-mati-lab"
+          },
+          "expr": "topk(15, round(clamp_min(increase(homeassistant_state_change_total[1d]) - resets(homeassistant_state_change_total[1d]), 0)))",
+          "legendFormat": "",
+          "refId": "A",
+          "range": false,
+          "instant": true,
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {},
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true,
+              "instance": true,
+              "job": true,
+              "entity": true,
+              "__name__": true
+            },
+            "renameByName": {
+              "friendly_name": "Entity",
+              "Value": "Changes / 24 h"
+            }
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "sort": [
+              {
+                "field": "Changes / 24 h",
+                "desc": true
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "type": "row",
+      "title": "Dreame",
+      "collapsed": false,
+      "id": 28,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 72
+      },
+      "panels": []
+    },
+    {
+      "type": "timeseries",
+      "title": "Cleans per week",
+      "id": 29,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus-mati-lab"
+      },
+      "gridPos": {
+        "h": 7,
+        "w": 8,
+        "x": 0,
+        "y": 73
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-mati-lab"
+          },
+          "expr": "max_over_time(homeassistant_sensor_unit_x{entity=\"sensor.x40_ultra_cleaning_count\"}[7d]) - min_over_time(homeassistant_sensor_unit_x{entity=\"sensor.x40_ultra_cleaning_count\"}[7d])",
+          "legendFormat": "cleans",
+          "refId": "A",
+          "range": true,
+          "instant": false,
+          "interval": "7d"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0,
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 70,
+            "lineWidth": 1,
+            "spanNulls": false,
+            "showPoints": "never",
+            "stacking": {
+              "mode": "none"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Area cleaned per week",
+      "id": 30,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus-mati-lab"
+      },
+      "gridPos": {
+        "h": 7,
+        "w": 8,
+        "x": 8,
+        "y": 73
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-mati-lab"
+          },
+          "expr": "max_over_time(homeassistant_sensor_area_mu0xb2{entity=\"sensor.x40_ultra_total_cleaned_area\"}[7d]) - min_over_time(homeassistant_sensor_area_mu0xb2{entity=\"sensor.x40_ultra_total_cleaned_area\"}[7d])",
+          "legendFormat": "m²",
+          "refId": "A",
+          "range": true,
+          "instant": false,
+          "interval": "7d"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "areaM2",
+          "decimals": 0,
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 70,
+            "lineWidth": 1,
+            "spanNulls": false,
+            "showPoints": "never",
+            "stacking": {
+              "mode": "none"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Lifetime totals",
+      "id": 31,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus-mati-lab"
+      },
+      "gridPos": {
+        "h": 7,
+        "w": 8,
+        "x": 16,
+        "y": 73
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-mati-lab"
+          },
+          "expr": "homeassistant_sensor_unit_x{entity=\"sensor.x40_ultra_cleaning_count\"}",
+          "legendFormat": "cleans",
+          "refId": "A",
+          "range": false,
+          "instant": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-mati-lab"
+          },
+          "expr": "homeassistant_sensor_area_mu0xb2{entity=\"sensor.x40_ultra_total_cleaned_area\"}",
+          "legendFormat": "m²",
+          "refId": "B",
+          "range": false,
+          "instant": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-mati-lab"
+          },
+          "expr": "homeassistant_sensor_duration_min{entity=\"sensor.x40_ultra_total_cleaning_time\"} / 60",
+          "legendFormat": "hours",
+          "refId": "C",
+          "range": false,
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value_and_name"
+      }
+    },
+    {
+      "type": "row",
+      "title": "HA health",
+      "collapsed": false,
+      "id": 32,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 80
+      },
+      "panels": []
+    },
+    {
+      "type": "timeseries",
+      "title": "Unavailable entities",
+      "id": 33,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus-mati-lab"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 0,
+        "y": 81
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-mati-lab"
+          },
+          "expr": "count(homeassistant_entity_available == 0) or vector(0)",
+          "legendFormat": "unavailable",
+          "refId": "A",
+          "range": true,
+          "instant": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0,
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "lineWidth": 1,
+            "spanNulls": false,
+            "showPoints": "never",
+            "stacking": {
+              "mode": "none"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "State changes per minute (event bus load)",
+      "id": 34,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus-mati-lab"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 8,
+        "y": 81
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-mati-lab"
+          },
+          "expr": "sum(rate(homeassistant_state_change_total[5m])) * 60",
+          "legendFormat": "changes/min",
+          "refId": "A",
+          "range": true,
+          "instant": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0,
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "lineWidth": 1,
+            "spanNulls": false,
+            "showPoints": "never",
+            "stacking": {
+              "mode": "none"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Updates pending",
+      "id": 35,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus-mati-lab"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 16,
+        "y": 81
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-mati-lab"
+          },
+          "expr": "sum(homeassistant_update_state)",
+          "legendFormat": "updates",
+          "refId": "A",
+          "range": false,
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value_and_name"
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Last backup size",
+      "id": 36,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus-mati-lab"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 20,
+        "y": 81
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-mati-lab"
+          },
+          "expr": "homeassistant_sensor_data_size_mib{entity=\"sensor.backup_last_successful_automatic_backup_size\"}",
+          "legendFormat": "backup",
+          "refId": "A",
+          "range": false,
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "mbytes",
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value_and_name"
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Scrape",
+      "id": 37,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus-mati-lab"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 8,
+        "x": 16,
+        "y": 85
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-mati-lab"
+          },
+          "expr": "up{job=\"home-assistant\"}",
+          "legendFormat": "up",
+          "refId": "A",
+          "range": false,
+          "instant": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-mati-lab"
+          },
+          "expr": "scrape_samples_scraped{job=\"home-assistant\"}",
+          "legendFormat": "series",
+          "refId": "B",
+          "range": false,
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value_and_name"
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "HA Pi: CPU, memory, disk, swap (%)",
+      "id": 38,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus-mati-lab"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 0,
+        "y": 89
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-mati-lab"
+          },
+          "expr": "homeassistant_sensor_unit_percent{entity=~\"sensor\\\\.system_monitor_(processor_use|memory_usage|disk_usage|swap_usage)\"}",
+          "legendFormat": "{{friendly_name}}",
+          "refId": "A",
+          "range": true,
+          "instant": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "decimals": 0,
+          "max": 100,
+          "min": 0,
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "lineWidth": 1,
+            "spanNulls": false,
+            "showPoints": "never",
+            "stacking": {
+              "mode": "none"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "description": "System Monitor integration (sensors enabled 2026-12-05)."
+    },
+    {
+      "type": "timeseries",
+      "title": "HA Pi: CPU temperature and load",
+      "id": 39,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus-mati-lab"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 8,
+        "y": 89
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-mati-lab"
+          },
+          "expr": "homeassistant_sensor_temperature_celsius{entity=~\"sensor\\\\.system_monitor_.*\"}",
+          "legendFormat": "{{friendly_name}}",
+          "refId": "A",
+          "range": true,
+          "instant": false
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-mati-lab"
+          },
+          "expr": "homeassistant_sensor_state{entity=~\"sensor\\\\.system_monitor_.*load.*\"}",
+          "legendFormat": "{{friendly_name}}",
+          "refId": "B",
+          "range": true,
+          "instant": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 1,
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "lineWidth": 1,
+            "spanNulls": false,
+            "showPoints": "never",
+            "stacking": {
+              "mode": "none"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "type": "bargauge",
+      "title": "Lowest batteries",
+      "id": 40,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus-mati-lab"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 16,
+        "y": 89
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-mati-lab"
+          },
+          "expr": "bottomk(10, homeassistant_sensor_battery_percent)",
+          "legendFormat": "{{friendly_name}}",
+          "refId": "A",
+          "range": false,
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "decimals": 0,
+          "max": 100,
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "orientation": "horizontal",
+        "displayMode": "basic",
+        "showUnfilled": true
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "HA Pi: pressure (time stalled waiting for CPU / IO / memory)",
+      "id": 41,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus-mati-lab"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 0,
+        "y": 97
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-mati-lab"
+          },
+          "expr": "homeassistant_sensor_unit_percent{entity=~\"sensor\\\\.system_monitor_.*pressure.*\"}",
+          "legendFormat": "{{friendly_name}}",
+          "refId": "A",
+          "range": true,
+          "instant": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "decimals": 2,
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "lineWidth": 1,
+            "spanNulls": false,
+            "showPoints": "never",
+            "stacking": {
+              "mode": "none"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "description": "Linux PSI, 60 s averages. Sustained IO pressure on a Pi usually means the SD/SSD is the bottleneck."
+    },
+    {
+      "type": "timeseries",
+      "title": "HA Pi: network throughput (Ethernet)",
+      "id": 42,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus-mati-lab"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 8,
+        "y": 97
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-mati-lab"
+          },
+          "expr": "{__name__=~\"homeassistant_sensor_data_rate.*\",entity=~\"sensor\\\\.system_monitor_.*throughput.*\"}",
+          "legendFormat": "{{friendly_name}}",
+          "refId": "A",
+          "range": true,
+          "instant": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 2,
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "lineWidth": 1,
+            "spanNulls": false,
+            "showPoints": "never",
+            "stacking": {
+              "mode": "none"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "HA Pi: memory (MiB) and disk (GiB) used / free",
+      "id": 43,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus-mati-lab"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 16,
+        "y": 97
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-mati-lab"
+          },
+          "expr": "homeassistant_sensor_data_size_mib{entity=~\"sensor\\\\.system_monitor_.*memory_(use|free)\"}",
+          "legendFormat": "{{friendly_name}} MiB",
+          "refId": "A",
+          "range": true,
+          "instant": false
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-mati-lab"
+          },
+          "expr": "homeassistant_sensor_data_size_gib{entity=~\"sensor\\\\.system_monitor_.*disk_(use|free)\"}",
+          "legendFormat": "{{friendly_name}} GiB",
+          "refId": "B",
+          "range": true,
+          "instant": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 1,
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "lineWidth": 1,
+            "spanNulls": false,
+            "showPoints": "never",
+            "stacking": {
+              "mode": "none"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    }
+  ],
+  "description": "HA statistics from the HA prometheus export (job home-assistant). Generated 2026-12-05; edit in the UI and re-snapshot."
+}
