@@ -70,7 +70,8 @@
             "fillOpacity": 70,
             "lineWidth": 1,
             "spanNulls": false,
-            "showPoints": "never",
+            "showPoints": "auto",
+            "pointSize": 4,
             "stacking": {
               "mode": "none"
             }
@@ -173,7 +174,8 @@
             "fillOpacity": 70,
             "lineWidth": 1,
             "spanNulls": false,
-            "showPoints": "never",
+            "showPoints": "auto",
+            "pointSize": 4,
             "stacking": {
               "mode": "normal"
             }
@@ -342,7 +344,8 @@
             "fillOpacity": 10,
             "lineWidth": 1,
             "spanNulls": false,
-            "showPoints": "never",
+            "showPoints": "auto",
+            "pointSize": 4,
             "stacking": {
               "mode": "none"
             }
@@ -408,7 +411,8 @@
             "fillOpacity": 10,
             "lineWidth": 1,
             "spanNulls": false,
-            "showPoints": "never",
+            "showPoints": "auto",
+            "pointSize": 4,
             "stacking": {
               "mode": "none"
             }
@@ -474,7 +478,8 @@
             "fillOpacity": 10,
             "lineWidth": 1,
             "spanNulls": false,
-            "showPoints": "never",
+            "showPoints": "auto",
+            "pointSize": 4,
             "stacking": {
               "mode": "none"
             }
@@ -530,7 +535,8 @@
             "fillOpacity": 70,
             "lineWidth": 1,
             "spanNulls": false,
-            "showPoints": "never",
+            "showPoints": "auto",
+            "pointSize": 4,
             "stacking": {
               "mode": "none"
             }
@@ -586,7 +592,8 @@
             "fillOpacity": 10,
             "lineWidth": 1,
             "spanNulls": false,
-            "showPoints": "never",
+            "showPoints": "auto",
+            "pointSize": 4,
             "stacking": {
               "mode": "none"
             }
@@ -642,7 +649,8 @@
             "fillOpacity": 70,
             "lineWidth": 1,
             "spanNulls": false,
-            "showPoints": "never",
+            "showPoints": "auto",
+            "pointSize": 4,
             "stacking": {
               "mode": "normal"
             }
@@ -756,7 +764,8 @@
             "fillOpacity": 10,
             "lineWidth": 1,
             "spanNulls": false,
-            "showPoints": "never",
+            "showPoints": "auto",
+            "pointSize": 4,
             "stacking": {
               "mode": "none"
             }
@@ -821,7 +830,8 @@
             "fillOpacity": 10,
             "lineWidth": 1,
             "spanNulls": false,
-            "showPoints": "never",
+            "showPoints": "auto",
+            "pointSize": 4,
             "stacking": {
               "mode": "none"
             }
@@ -889,7 +899,8 @@
             "fillOpacity": 70,
             "lineWidth": 1,
             "spanNulls": false,
-            "showPoints": "never",
+            "showPoints": "auto",
+            "pointSize": 4,
             "stacking": {
               "mode": "none"
             }
@@ -958,7 +969,8 @@
             "fillOpacity": 70,
             "lineWidth": 1,
             "spanNulls": false,
-            "showPoints": "never",
+            "showPoints": "auto",
+            "pointSize": 4,
             "stacking": {
               "mode": "normal"
             }
@@ -1014,7 +1026,8 @@
             "fillOpacity": 70,
             "lineWidth": 1,
             "spanNulls": false,
-            "showPoints": "never",
+            "showPoints": "auto",
+            "pointSize": 4,
             "stacking": {
               "mode": "none"
             }
@@ -1127,7 +1140,8 @@
             "fillOpacity": 70,
             "lineWidth": 1,
             "spanNulls": false,
-            "showPoints": "never",
+            "showPoints": "auto",
+            "pointSize": 4,
             "stacking": {
               "mode": "normal"
             }
@@ -1359,7 +1373,7 @@
     },
     {
       "type": "timeseries",
-      "title": "Cleans per week",
+      "title": "Cleans per day",
       "id": 29,
       "datasource": {
         "type": "prometheus",
@@ -1377,12 +1391,12 @@
             "type": "prometheus",
             "uid": "prometheus-mati-lab"
           },
-          "expr": "max_over_time(homeassistant_sensor_unit_x{entity=\"sensor.x40_ultra_cleaning_count\"}[7d]) - min_over_time(homeassistant_sensor_unit_x{entity=\"sensor.x40_ultra_cleaning_count\"}[7d])",
+          "expr": "last_over_time((max_over_time(homeassistant_sensor_unit_x{entity=\"sensor.x40_ultra_cleaning_count\"}[1d]) - min_over_time(homeassistant_sensor_unit_x{entity=\"sensor.x40_ultra_cleaning_count\"}[1d]))[1m:1m] offset -1d)",
           "legendFormat": "cleans",
           "refId": "A",
           "range": true,
           "instant": false,
-          "interval": "7d"
+          "interval": "1d"
         }
       ],
       "fieldConfig": {
@@ -1393,7 +1407,8 @@
             "fillOpacity": 70,
             "lineWidth": 1,
             "spanNulls": false,
-            "showPoints": "never",
+            "showPoints": "auto",
+            "pointSize": 4,
             "stacking": {
               "mode": "none"
             }
@@ -1414,7 +1429,7 @@
     },
     {
       "type": "timeseries",
-      "title": "Area cleaned per week",
+      "title": "Area cleaned per day",
       "id": 30,
       "datasource": {
         "type": "prometheus",
@@ -1432,12 +1447,12 @@
             "type": "prometheus",
             "uid": "prometheus-mati-lab"
           },
-          "expr": "max_over_time(homeassistant_sensor_area_mu0xb2{entity=\"sensor.x40_ultra_total_cleaned_area\"}[7d]) - min_over_time(homeassistant_sensor_area_mu0xb2{entity=\"sensor.x40_ultra_total_cleaned_area\"}[7d])",
+          "expr": "last_over_time((max_over_time(homeassistant_sensor_area_mu0xb2{entity=\"sensor.x40_ultra_total_cleaned_area\"}[1d]) - min_over_time(homeassistant_sensor_area_mu0xb2{entity=\"sensor.x40_ultra_total_cleaned_area\"}[1d]))[1m:1m] offset -1d)",
           "legendFormat": "m²",
           "refId": "A",
           "range": true,
           "instant": false,
-          "interval": "7d"
+          "interval": "1d"
         }
       ],
       "fieldConfig": {
@@ -1449,7 +1464,8 @@
             "fillOpacity": 70,
             "lineWidth": 1,
             "spanNulls": false,
-            "showPoints": "never",
+            "showPoints": "auto",
+            "pointSize": 4,
             "stacking": {
               "mode": "none"
             }
@@ -1582,7 +1598,8 @@
             "fillOpacity": 10,
             "lineWidth": 1,
             "spanNulls": false,
-            "showPoints": "never",
+            "showPoints": "auto",
+            "pointSize": 4,
             "stacking": {
               "mode": "none"
             }
@@ -1636,7 +1653,8 @@
             "fillOpacity": 10,
             "lineWidth": 1,
             "spanNulls": false,
-            "showPoints": "never",
+            "showPoints": "auto",
+            "pointSize": 4,
             "stacking": {
               "mode": "none"
             }
@@ -1837,7 +1855,8 @@
             "fillOpacity": 10,
             "lineWidth": 1,
             "spanNulls": false,
-            "showPoints": "never",
+            "showPoints": "auto",
+            "pointSize": 4,
             "stacking": {
               "mode": "none"
             }
@@ -1903,7 +1922,8 @@
             "fillOpacity": 10,
             "lineWidth": 1,
             "spanNulls": false,
-            "showPoints": "never",
+            "showPoints": "auto",
+            "pointSize": 4,
             "stacking": {
               "mode": "none"
             }
@@ -2005,7 +2025,8 @@
             "fillOpacity": 10,
             "lineWidth": 1,
             "spanNulls": false,
-            "showPoints": "never",
+            "showPoints": "auto",
+            "pointSize": 4,
             "stacking": {
               "mode": "none"
             }
@@ -2045,7 +2066,7 @@
             "type": "prometheus",
             "uid": "prometheus-mati-lab"
           },
-          "expr": "{__name__=~\"homeassistant_sensor_data_rate.*\",entity=~\"sensor\\\\.system_monitor_.*throughput.*\"}",
+          "expr": "homeassistant_sensor_data_rate_mb_per_s{entity=~\"sensor\\\\.system_monitor_.*throughput.*\"} * 1000000",
           "legendFormat": "{{friendly_name}}",
           "refId": "A",
           "range": true,
@@ -2054,13 +2075,14 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "decimals": 2,
+          "unit": "Bps",
           "custom": {
             "drawStyle": "line",
             "fillOpacity": 10,
             "lineWidth": 1,
             "spanNulls": false,
-            "showPoints": "never",
+            "showPoints": "auto",
+            "pointSize": 4,
             "stacking": {
               "mode": "none"
             }
@@ -2077,7 +2099,8 @@
           "mode": "multi",
           "sort": "desc"
         }
-      }
+      },
+      "description": "System Monitor reports MB/s; shown as bytes/s so Grafana scales it (typically a few kB/s)."
     },
     {
       "type": "timeseries",
@@ -2125,7 +2148,8 @@
             "fillOpacity": 10,
             "lineWidth": 1,
             "spanNulls": false,
-            "showPoints": "never",
+            "showPoints": "auto",
+            "pointSize": 4,
             "stacking": {
               "mode": "none"
             }

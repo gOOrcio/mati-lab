@@ -497,7 +497,7 @@ dashboard **Home Assistant** (uid `home-assistant`) has these rows:
 - **Air:** humidity, PM2.5 and Dyson indexes, Klarta/Dyson hours.
 - **Lights & devices:** light hours per day, TV hours via the TV backlight, movie-mode nights.
 - **Automations:** triggers per day, 7/30-day counts, not fired in 30 days, busiest entities.
-- **Dreame:** cleans and m² per week, lifetime totals.
+- **Dreame:** cleans and m² per day, lifetime totals.
 - **HA health:** unavailable entities, event rate, updates, backup size, lowest batteries, and the HA Pi itself:
   CPU/RAM/disk/swap %, CPU temperature, load, pressure (PSI), Ethernet throughput, and memory/disk in absolute units.
   These come from **System Monitor** (added 2026-12-05). Most of its sensors are disabled by default; 22 are
