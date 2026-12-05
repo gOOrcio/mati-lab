@@ -53,6 +53,37 @@ human mistakes for 2 weeks hourly + 90 days daily; media is convenience-only;
 downloads are throwaway; disaster scenarios (fire/theft/double-disk-death)
 are not covered yet.
 
+## Memory limits (every container, since 2026-12-05)
+
+The NAS has no swap and lets the ZFS ARC take whatever RAM is free, so an app
+with no limit that leaks eats the cache first and then sets off the global OOM
+killer. Every container now has a hard `deploy.resources.limits.memory`, set to
+roughly 2–4× its observed peak (the ones known to spike get more room). Total of
+the caps ≈ 21 GiB, inside the ~25 GiB "comfortable" headroom from the
+2026-12-05 resource review.
+
+| App | Service → limit |
+|---|---|
+| vpn-stack | gluetun 256M · qbittorrent 2G · prowlarr 1G · flaresolverr 1536M (one Chromium per request) |
+| litellm *(live only)* | litellm 2G · litellm-postgres 512M |
+| qdrant *(live only)* | qdrant 1536M (768d × 4 B × 1.5 ≈ 4.6 GB per 1M vectors; the vault is far below that) |
+| obsidian-couchdb *(live only)* | couchdb 1G |
+| rag-watcher *(live only)* | rag-watcher 512M |
+| budget | actual 768M · budget-db 512M · worker 512M · actual-ai 512M |
+| sonarr / radarr / bazarr / jellyseerr / syncthing | 1G each |
+| pihole2 / mortgage / investor-dashboard / vault-rag-mcp / alloy | 512M each |
+| qbittorrent-mcp | 256M |
+| docker-socket-proxy | 128M |
+| *catalog apps* (paperless, frigate, jellyfin, gitea, vaultwarden, hermes-agent, stirling-pdf, cloudflared) | set in the app's own resources form |
+
+*Live only* = these apps have no compose file in this repo; the limit exists only
+in the NAS app config, so add it back if the app is ever recreated.
+The limit counts the container's page cache too, but the kernel reclaims that
+before it OOM-kills. Applied without printing configs: `app.config` → add `deploy.resources.limits.memory` →
+`app.update {custom_compose_config}`. A container OOM shows up as
+`oom_kill` in `/sys/fs/cgroup/docker/<id>*/memory.events`. Raise that app's
+limit instead of removing it.
+
 ## Restore drill
 
 Empty until Phase 8D. When drills run, procedures get documented per service

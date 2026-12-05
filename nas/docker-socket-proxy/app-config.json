@@ -6,6 +6,7 @@
     "services": {
       "proxy": {
         "image": "tecnativa/docker-socket-proxy:latest",
+        "deploy": {"resources": {"limits": {"memory": "128M"}}},
         "container_name": "docker-socket-proxy",
         "restart": "unless-stopped",
         "user": "0:999",

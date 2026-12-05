@@ -8,6 +8,7 @@
     "services": {
       "syncthing": {
         "image": "syncthing/syncthing:2.1.7",
+        "deploy": {"resources": {"limits": {"memory": "1G"}}},
         "hostname": "syncthing-nas",
         "restart": "unless-stopped",
         "environment": {

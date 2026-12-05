@@ -6,6 +6,7 @@
     "services": {
       "radarr": {
         "image": "lscr.io/linuxserver/radarr:latest",
+        "deploy": {"resources": {"limits": {"memory": "1G"}}},
         "restart": "unless-stopped",
         "environment": {
           "PUID": "568",

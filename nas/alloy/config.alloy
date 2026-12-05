@@ -50,8 +50,28 @@ discovery.relabel "nas_docker" {
 loki.source.docker "nas_docker" {
 	host          = "unix:///var/run/docker.sock"
 	targets       = discovery.docker.nas_docker.targets
-	forward_to    = [loki.write.default.receiver]
 	relabel_rules = discovery.relabel.nas_docker.rules
+	forward_to    = [loki.process.redact.receiver]
+}
+
+// Mask credentials apps write into their own logs before they reach Loki.
+// Sonarr v4 logs failed indexer URLs with Prowlarr's apikey in clear
+// (Radarr/Prowlarr already mask it as "(removed)"). stage.replace swaps
+// only the capture group, so the key name stays visible for debugging.
+loki.process "redact" {
+	forward_to = [loki.write.default.receiver]
+
+	// ?apikey=…, &api_key=…, token=… in query strings / form bodies
+	stage.replace {
+		expression = "(?i)(?:apikey|api_key|access_token|token)=([A-Za-z0-9._~+/-]{16,})"
+		replace    = "<redacted>"
+	}
+
+	// X-Api-Key: … / Authorization: Bearer … echoed in request dumps
+	stage.replace {
+		expression = "(?i)(?:x-api-key[\"']?\\s*[:=]\\s*[\"']?|bearer\\s+)([A-Za-z0-9._~+/-]{16,})"
+		replace    = "<redacted>"
+	}
 }
 
 loki.write "default" {

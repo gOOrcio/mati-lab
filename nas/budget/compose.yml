@@ -6,6 +6,10 @@
 services:
   actual:
     image: docker.io/actualbudget/actual-server:26.11.0
+    deploy:
+      resources:
+        limits:
+          memory: 768M
     restart: unless-stopped
     user: "568:568"
     environment:
@@ -34,6 +38,10 @@ services:
 
   budget-db:
     image: postgres:18-alpine
+    deploy:
+      resources:
+        limits:
+          memory: 512M
     restart: unless-stopped
     user: "568:568"
     environment:
@@ -64,6 +72,10 @@ services:
 
   worker:
     image: gitea.mati-lab.online/gooral/budget-worker:__WORKER_TAG__
+    deploy:
+      resources:
+        limits:
+          memory: 512M
     restart: unless-stopped
     user: "568:568"
     depends_on:
@@ -96,6 +108,10 @@ services:
 
   actual-ai:
     image: docker.io/sakowicz/actual-ai:3.0.4
+    deploy:
+      resources:
+        limits:
+          memory: 512M
     restart: unless-stopped
     depends_on:
       actual: { condition: service_healthy }

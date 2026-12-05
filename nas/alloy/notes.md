@@ -2,6 +2,7 @@
 
 > **2026-10-29:** Promtail (EOL; last image go1.26.2, unpatched for CVE-2026-111943) was replaced by Grafana Alloy v1.21.3. Config converted with `alloy convert --source-format=promtail`; labels unchanged. The old `promtail` Custom App was deleted; `/mnt/fast/databases/promtail/` is left on disk. Alloy reads container logs via the Docker API, so the `/mnt/.ix-apps/docker/containers` mount was dropped.
 
+> **2026-12-05:** Added a `loki.process "redact"` stage between the Docker source and `loki.write`. It masks `apikey=` / `api_key=` / `token=` / `access_token=` values, plus `X-Api-Key:` and `Bearer` values, as `<redacted>` before they reach Loki. The trigger was Sonarr v4 logging Prowlarr's API key in clear in failed-indexer URLs. Lines already in Loki from before this date still hold it (they expire with retention). The Pi-side Alloy (`network/alloy/`) has no such stage yet.
 
 TrueNAS Scale Apps, **Custom App** (not in catalog). Installed 2026-04-30
 as Phase 7 Task 1—5. Headless log shipper; tails Docker container logs

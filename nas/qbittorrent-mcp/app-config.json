@@ -6,6 +6,7 @@
     "services": {
       "qbittorrent-mcp": {
         "image": "gitea.mati-lab.online/gooral/qbittorrent-mcp:v3",
+        "deploy": {"resources": {"limits": {"memory": "256M"}}},
         "restart": "unless-stopped",
         "user": "568:568",
         "env_file": ["/mnt/fast/databases/qbittorrent-mcp/.env"],

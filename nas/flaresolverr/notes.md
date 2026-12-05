@@ -66,7 +66,22 @@ CAPTCHA_SOLVER: none     # we don't pay for 2captcha/anti-captcha
   **Tags → flaresolverr** → Save. Prowlarr routes only those indexers
   through FlareSolverr; non-tagged indexers go direct.
 
-At install both `The Pirate Bay` and `Nyaa.si` were tagged.
+At install both `The Pirate Bay` and `Nyaa.si` were tagged. `Torrent Downloads`
+and `Uindex` were added on 2026-12-05 (both now sit behind Cloudflare; FlareSolverr
+solves them in about 10–15 s).
+
+### Sonarr/Radarr show `429 TooManyRequests` from Prowlarr
+
+That isn't the indexer rate-limiting you. Prowlarr answers its own Torznab
+endpoint with `<error code="429" description="Indexer is disabled till … due to
+recent failures." />` while an indexer is in failure backoff. The usual cause is
+a Cloudflare-protected indexer **without** the `flaresolverr` tag: the daily
+Sonarr/Radarr indexer test (~04:22) fails, which resets the backoff, so it
+never recovers. Find the indexer ID in the 429 URL (`:30025/<id>/api`), check
+the Prowlarr log for `Cloudflare protection detected for [<name>]`, tag it,
+and press **Test** (a successful test clears the backoff). A one-off burst
+where *every* indexer fails at the same minute is a VPN/DNS blip in gluetun,
+and it clears by itself.
 
 ## How to add a new tagged indexer
 
