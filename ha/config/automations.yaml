@@ -944,22 +944,20 @@
   description: Engine step 4. Nobody home 30 min → away_short (−delta), 3 h → away
     (18), 36 h → vacation (14). Back to auto when someone is heading home within 12
     km (Proximity), when someone arrives, or 3 h before input_datetime.heat_return_at.
-    Never overrides mode 'off'.
+    Never overrides mode 'off'. Durations come from sensor.house_empty_hours (restart-proof),
+    re-checked 2 min after HA start.
   triggers:
   - trigger: numeric_state
-    entity_id: zone.home
-    below: 1
-    for: 00:30:00
+    entity_id: sensor.house_empty_hours
+    above: 0.5
     id: away_short
   - trigger: numeric_state
-    entity_id: zone.home
-    below: 1
-    for: 03:00:00
+    entity_id: sensor.house_empty_hours
+    above: 3
     id: away
   - trigger: numeric_state
-    entity_id: zone.home
-    below: 1
-    for: '36:00:00'
+    entity_id: sensor.house_empty_hours
+    above: 36
     id: vacation
   - trigger: numeric_state
     entity_id: zone.home
@@ -982,6 +980,9 @@
       entity_id: input_datetime.heat_return_at
       offset: -03:00:00
     id: home
+  - trigger: homeassistant
+    event: start
+    id: recheck
   conditions:
   - condition: not
     conditions:
@@ -989,10 +990,22 @@
       entity_id: input_select.heat_mode
       state: 'off'
   actions:
+  - if:
+    - condition: trigger
+      id: recheck
+    then:
+    - delay: 00:02:00
   - choose:
     - conditions:
       - condition: trigger
-        id: away_short
+        id:
+        - away_short
+        - away
+        - vacation
+        - recheck
+      - condition: template
+        value_template: '{{ states(''sensor.house_empty_hours'')|float(0) >= 0.5 and
+          states(''sensor.house_empty_hours'')|float(0) < 3 }}'
       - condition: state
         entity_id: input_select.heat_mode
         state: auto
@@ -1011,7 +1024,14 @@
           option: away_short
     - conditions:
       - condition: trigger
-        id: away
+        id:
+        - away_short
+        - away
+        - vacation
+        - recheck
+      - condition: template
+        value_template: '{{ states(''sensor.house_empty_hours'')|float(0) >= 3 and
+          states(''sensor.house_empty_hours'')|float(0) < 36 }}'
       - condition: state
         entity_id: input_select.heat_mode
         state:
@@ -1032,7 +1052,13 @@
           option: away
     - conditions:
       - condition: trigger
-        id: vacation
+        id:
+        - away_short
+        - away
+        - vacation
+        - recheck
+      - condition: template
+        value_template: '{{ states(''sensor.house_empty_hours'')|float(0) >= 36 }}'
       - condition: state
         entity_id: input_select.heat_mode
         state:
@@ -1369,20 +1395,20 @@
   mode: single
 - id: security_arm_disarm
   alias: Security – auto arm / disarm by presence (Alarmo)
-  description: Nobody home 5 min → armed_away; 36 h → armed_vacation. Disarm when
-    someone arrives (zone.home > 0) or is within 500 m heading home (arrival grace,
-    beats the 45 s hallway entry delay). Also handles the 'Disarm' button on alarm
-    pushes (action ALARMO_DISARM). No code (Apple Home + HA app).
+  description: Nobody home 5 min (sensor.house_empty_hours, restart-proof; re-checked
+    2 min after HA start, never while someone is within 500 m heading home) → armed_away;
+    36 h → armed_vacation. Disarm when someone arrives (zone.home > 0) or is within
+    500 m heading home (arrival grace, beats the 45 s hallway entry delay). Also handles
+    the 'Disarm' button on alarm pushes (action ALARMO_DISARM). No code (Apple Home
+    + HA app).
   triggers:
   - trigger: numeric_state
-    entity_id: zone.home
-    below: 1
-    for: 00:05:00
+    entity_id: sensor.house_empty_hours
+    above: 0.083
     id: away
   - trigger: numeric_state
-    entity_id: zone.home
-    below: 1
-    for: '36:00:00'
+    entity_id: sensor.house_empty_hours
+    above: 36
     id: vacation
   - trigger: numeric_state
     entity_id: zone.home
@@ -1405,22 +1431,45 @@
     event_data:
       action: ALARMO_DISARM
     id: disarm
+  - trigger: homeassistant
+    event: start
+    id: recheck
   conditions: []
   actions:
+  - if:
+    - condition: trigger
+      id: recheck
+    then:
+    - delay: 00:02:00
   - choose:
     - conditions:
       - condition: trigger
-        id: away
+        id:
+        - away
+        - recheck
+      - condition: template
+        value_template: '{{ states(''sensor.house_empty_hours'')|float(0) >= 0.083
+          }}'
       - condition: state
         entity_id: alarm_control_panel.alarmo
         state: disarmed
+      - condition: template
+        value_template: '{{ not ((states(''sensor.home_mateusz_goral_distance'')|float(999999)
+          < 500 and is_state(''sensor.home_mateusz_goral_direction_of_travel'',''towards''))
+          or (states(''sensor.home_kinga_grabowska_distance'')|float(999999) < 500
+          and is_state(''sensor.home_kinga_grabowska_direction_of_travel'',''towards'')))
+          }}'
       sequence:
       - action: alarm_control_panel.alarm_arm_away
         target:
           entity_id: alarm_control_panel.alarmo
     - conditions:
       - condition: trigger
-        id: vacation
+        id:
+        - vacation
+        - recheck
+      - condition: template
+        value_template: '{{ states(''sensor.house_empty_hours'')|float(0) >= 36 }}'
       - condition: state
         entity_id: alarm_control_panel.alarmo
         state: armed_away
@@ -2040,8 +2089,7 @@
   conditions:
   - condition: template
     value_template: '{{ is_state(''alarm_control_panel.alarmo'',''armed_vacation'')
-      or (is_state(''zone.home'',''0'') and (now() - states.zone.home.last_changed).total_seconds()
-      > 72000) }}'
+      or (states(''sensor.house_empty_hours'')|float(0) > 20) }}'
   - condition: state
     entity_id: input_boolean.dreame_ha_run
     state: 'off'
@@ -2180,16 +2228,14 @@
   conditions:
   - condition: template
     value_template: '{{ states(''alarm_control_panel.alarmo'') in [''armed_away'',''armed_vacation'']
-      and is_state(''zone.home'',''0'') and (now() - states.zone.home.last_changed).total_seconds()
-      >= 10800 }}'
+      and states(''sensor.house_empty_hours'')|float(0) >= 3 }}'
   actions:
   - delay:
       minutes: '{{ range(0,41) | random if trigger.id == ''evening'' else range(0,61)
         | random }}'
   - condition: template
     value_template: '{{ states(''alarm_control_panel.alarmo'') in [''armed_away'',''armed_vacation'']
-      and is_state(''zone.home'',''0'') and (now() - states.zone.home.last_changed).total_seconds()
-      >= 10800 }}'
+      and states(''sensor.house_empty_hours'')|float(0) >= 3 }}'
   - choose:
     - conditions:
       - condition: trigger
@@ -2286,3 +2332,68 @@
   actions:
   - action: rest_command.kuma_push_ha_backup
   mode: single
+- id: presence_house_empty_tracker
+  alias: Presence – house empty/occupied timestamps (restart-proof)
+  description: Sets input_datetime.house_empty_since on a real departure (zone.home
+    from ≥1 to 0) and house_occupied_since on arrival. HA start recounts zone.home
+    from 0 without touching them. If nobody is home after a start and the last recorded
+    event is an arrival (departure happened while HA was down), empty_since = now
+    (conservative). sensor.house_empty_hours is derived from these; every 'away for
+    X hours' rule uses it instead of `for:` timers or zone.home.last_changed, which
+    both reset on restart.
+  triggers:
+  - trigger: state
+    entity_id: zone.home
+    id: zone
+  - trigger: homeassistant
+    event: start
+    id: recheck
+  actions:
+  - choose:
+    - conditions:
+      - condition: trigger
+        id: zone
+      - condition: template
+        value_template: '{{ trigger.from_state is not none and trigger.from_state.state|int(-1)
+          >= 1 and trigger.to_state.state == ''0'' }}'
+      sequence:
+      - action: input_datetime.set_datetime
+        target:
+          entity_id: input_datetime.house_empty_since
+        data:
+          timestamp: '{{ now().timestamp() }}'
+    - conditions:
+      - condition: trigger
+        id: zone
+      - condition: template
+        value_template: '{{ trigger.to_state is not none and trigger.to_state.state|int(0)
+          >= 1 and (trigger.from_state is none or trigger.from_state.state|int(0)
+          == 0) }}'
+      sequence:
+      - action: input_datetime.set_datetime
+        target:
+          entity_id: input_datetime.house_occupied_since
+        data:
+          timestamp: '{{ now().timestamp() }}'
+    - conditions:
+      - condition: trigger
+        id: recheck
+      sequence:
+      - delay: 00:01:00
+      - if:
+        - condition: template
+          value_template: '{{ is_state(''zone.home'',''0'') and state_attr(''input_datetime.house_empty_since'',''timestamp'')|float(0)
+            < state_attr(''input_datetime.house_occupied_since'',''timestamp'')|float(0)
+            }}'
+        then:
+        - action: input_datetime.set_datetime
+          target:
+            entity_id: input_datetime.house_empty_since
+          data:
+            timestamp: '{{ now().timestamp() }}'
+        - action: logbook.log
+          data:
+            name: Presence
+            message: 'nobody home after HA start, last event was an arrival: house_empty_since
+              = now'
+  mode: queued

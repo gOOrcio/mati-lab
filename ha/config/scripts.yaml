@@ -37,8 +37,7 @@ dreame_clean:
   - if:
     - condition: template
       value_template: '{{ not (force | default(false)) and (is_state(''alarm_control_panel.alarmo'',''armed_vacation'')
-        or (is_state(''zone.home'',''0'') and (now() - states.zone.home.last_changed).total_seconds()
-        > 72000)) }}'
+        or (states(''sensor.house_empty_hours'')|float(0) > 20)) }}'
     then:
     - action: logbook.log
       data:

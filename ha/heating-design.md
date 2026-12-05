@@ -69,9 +69,9 @@ The window flags are plain helpers for now. Section 6 automations will set them.
 
 | Room | Comfort | Setback | Time windows |
 |---|---|---|---|
-| Living room (L + R, always the same setpoint) | **22** | **19** | 22 from 07:30, 19 from 22:30 |
-| Bedroom (inverted: warm at night) | **21** (night) | **19** (day) | 21 by 20:00, so start ~19:00; 19 from 08:30 |
-| Bathroom | **24** | **21** | 24 from 20:00 to 22:00, so start ~19:15; 21 otherwise |
+| Living room (L + R, always the same setpoint) | **22** | **18** | 22 from 07:30, 18 from 22:30 |
+| Bedroom (inverted: warm at night) | **21** (night) | **18** (day) | 21 by 20:00, so start ~19:00; 18 from 08:30 |
+| Bathroom | **24** | **21** | 24 for 19:30–21:30 (used 20–21 ~90 %), so start **18:00** (was 19:15, too late, see section 11); 21 otherwise |
 | All, away tier 2 | 18 | | |
 | All, vacation | 14 | | |
 
@@ -101,9 +101,9 @@ next comfort↔setback boundary for that room, or on any mode change (away, vaca
 
 | Condition | Mode |
 |---|---|
-| `zone.home` = 0 for 30 min | `away_short` (each room's normal target **−1.5 °C**) |
-| `zone.home` = 0 for 3 h | `away` (all rooms **18**) |
-| `zone.home` = 0 for 36 h | `vacation` (all rooms **14**) |
+| `sensor.house_empty_hours` ≥ 0.5 | `away_short` (each room's normal target **−1.5 °C**) |
+| `sensor.house_empty_hours` ≥ 3 | `away` (all rooms **18**) |
+| `sensor.house_empty_hours` ≥ 36 | `vacation` (all rooms **14**) |
 | Someone heading home (Proximity: **approaching**, distance **< 12 km**) or first person home | back to `auto` (pre-heat) |
 
 - Needs the **Proximity** integration (zone Home, both persons, tolerance about 50 m).
@@ -205,7 +205,33 @@ pre-heat leads.
 
 ### Open / tune later
 
-- Pre-heat leads (bedroom 19:00, bathroom 19:15): adjust from the charts.
-- The 12 km pre-heat radius and the −1 °C/5 min window threshold: watch the Heating logbook for false positives.
+- Pre-heat leads: bedroom 19:00 is fine (21 reached in 24–45 min); bathroom moved to 18:00 on 2026-12-05.
+- The 12 km pre-heat radius: watch the Heating logbook.
+- Window detection is replaced by contact sensors once bought (section 11).
 - The bathroom T1 sits in a humid room. Check showers don't cause odd drops.
 - Daikin Salon has shown cloud-offline spells (HA.7). The boost simply won't start then.
+
+## 11. Audit after 3 days (2026-12-02 → 12-05)
+
+Measured from HA history (target vs T1 vs BT `hvac_action`, outdoor −3…+3 °C):
+
+| Room | Comfort reached after block start | Held during comfort | Setback actually reached? | Radiator duty |
+|---|---|---|---|---|
+| Living room (22 from 07:30) | 30–90 min (from 21.3–21.6) | 21.5–22.5 | **No**: overnight min 21.3 at target 18 | 0–16 % of the day, 59 % in a morning catch-up |
+| Bedroom (21 from 19:00) | 24–45 min | 20.5–21.5 | **No**: day 20–21.3 at target 18 | 8–15 % at night |
+| Bathroom (24 from 19:15) | **24 / 81 / 121 min** (~0.7 °C/h, 75 % duty) | 23–24 | **No**: ≥ 22.5 at target 21 | 22–75 % in the window |
+
+Findings:
+- **Comfort works**: Better Thermostat holds about ±0.5 °C. The flat holds heat (neighbours, insulation), so setbacks
+  and the away tiers save little. The real cost lever is the comfort value itself. The user is happy with 22 / 21 and
+  will change them themselves if needed.
+- **Bathroom too slow** → start 18:00 (`input_datetime.heat_bathroom_comfort_start`) so 24 is there for 19:30–21:30.
+- **Presence tiers never fired** on 2026-12-04 (out 18:07–19:51): the Onecta update restarted HA at 18:21, and a
+  `for: 30 min` trigger does not survive a restart. Same weakness in alarm arming (`for: 5 min`, 36 h) and in rules
+  using `zone.home.last_changed` (Dreame 20 h, presence sim 3 h), which a restart also resets. **Fixed**: restart-proof
+  `input_datetime.house_empty_since` / `house_occupied_since` + `sensor.house_empty_hours` (see `ha/notes.md`).
+- **Window detection is blind**: the T1s report every 20–30 min (median), so "−1 °C in 5 min" can never be seen.
+  0 events (and the flat isn't aired in winter). Kept as a harmless placeholder until Zigbee contact sensors replace it
+  (followup HA.22).
+- **AC boost never ran**: outdoor stayed below the +3 °C gate, and no room was ever 2 °C under target. It's a
+  shoulder-season feature, so nothing to change.

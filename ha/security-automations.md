@@ -110,7 +110,7 @@ parts, but no HomeKit Security System tile and no entry delay logic. Not recomme
 
 | Event | Action |
 |---|---|
-| `zone.home` = 0 for 5 min | Arm **away** (exit delay 0, because you're already gone) |
+| `sensor.house_empty_hours` ≥ 5 min (restart-proof) | Arm **away** (exit delay 0, because you're already gone) |
 | First person enters home (person → `home`) | **Disarm**. Also disarm with an actionable notification button or from Apple Home. |
 | Both away for more than 36 h | Upgrade to **vacation** (turns on presence simulation, see 4.3) |
 | Optional: both home, 00:30–06:00, no motion for 30 min | Arm **night** (only the hallway motion and camera alerts are active) |
@@ -244,7 +244,7 @@ The Dreame-filtered sensors are template helpers: the Hue motion sensor is `on` 
 
 | Automation | Does |
 |---|---|
-| `security_arm_disarm` | Nobody home 5 min → `armed_away`; 36 h → `armed_vacation`. Disarm on arrival, when someone is < 500 m and `towards` (Proximity; arrival grace that beats the 45 s entry delay), or on the push's **Disarm** action (`ALARMO_DISARM`). |
+| `security_arm_disarm` | Nobody home 5 min → `armed_away`; 36 h → `armed_vacation` (both from `sensor.house_empty_hours`, re-checked 2 min after an HA start; not while someone is < 500 m heading home). Disarm on arrival, when someone is < 500 m and `towards` (Proximity; arrival grace that beats the 45 s entry delay), or on the push's **Disarm** action (`ALARMO_DISARM`). |
 | `security_extra_triggers` | While armed away/vacation: Frigate review alert with `person` or glass/shatter/smash/breaking audio, any Hue button/dimmer press, or the TV / Apple TV / JBL turning on with no HA user/parent context → `alarm_trigger`. |
 | `security_alarm_response` | `pending` → time-sensitive push with Disarm. `triggered` → **critical** push to both phones (Disarm button, live camera), all Hue rooms 100 %, Govee bars red, JBL at 60 % with a TTS warning. Second critical push after 3 min if still triggered. |
 | (restore) | `security_alarm_response` also snapshots the lights and the JBL when the alarm fires (`scene.alarm_restore`), and restores them on `triggered → disarmed`. |
