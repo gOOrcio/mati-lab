@@ -96,8 +96,13 @@ on the Radeon at about 1 % GPU.
 - Frigate integration (HACS) → URL `http://192.168.1.65:30193`, user `homeassistant`,
   verify SSL off.
 - **Away** = `zone.home` is `0` (both iPhones' person trackers away).
-- `frigate_alert_notify` ("Kamera – alarm krytyczny"): MQTT `frigate/reviews`, `type: new`,
-  `severity: alert`. When away: person / glass break → **critical** push (sounds through
+- `frigate_alert_notify` ("Kamera – alarm krytyczny"). Person: MQTT `frigate/events`, fires once
+  per tracked object at the first update where it is a `person`, not `false_positive`, and
+  `position_changes` ≥ 1 (it has moved). Audio: MQTT `frigate/reviews`, `type: new`, `severity: alert`
+  with an audio label. **Why the move requirement (2026-12-06):** after sunset the camera is in IR
+  night vision and the corner plant under the floor lamp scored as a still "person" (62–70 %) seconds
+  after detection switched on, sending a critical push to both phones. Nothing moved; a burglar does.
+  `security_extra_triggers` (Alarmo) uses the same rule. When away: person / glass break → **critical** push (sounds through
   silent mode / Focus) to both iPhones. Person alerts include the snapshot; audio alerts
   include the live camera. Smoke/fire alarm sounds → critical push **always**, even when home.
   Tap opens the clip. One-minute cooldown.

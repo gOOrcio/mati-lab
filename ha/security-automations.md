@@ -70,7 +70,7 @@ of safety alerts and tamper alerts.
 
 | Automation | Does | Maps to |
 |---|---|---|
-| `frigate_alert_notify` | Frigate review `severity: alert`: person or glass-break → **critical** to both phones when away (person: snapshot; audio: live camera; tap opens the clip). smoke/fire audio → critical **always**. 1 min cooldown | I1, I2, S1 |
+| `frigate_alert_notify` | Frigate person that has **moved** (`frigate/events` `position_changes` ≥ 1, not a false positive; still look-alikes never alert) or a review alert with glass-break audio → **critical** to both phones when away (person: snapshot; audio: live camera; tap opens the clip). smoke/fire audio → critical **always**. 1 min cooldown | I1, I2, S1 |
 | ~~`frigate_motion_away`~~ | **Removed 2026-12-04**: raw pixel motion sent critical pushes on light changes (lights off as the house emptied, night IR noise). Real movement is covered by Alarmo's Hue motion sensors; Frigate still records motion clips (14 days) while away | — |
 | `frigate_privacy_home` | Recording + object detection **off whenever anyone is home**, on only when `zone.home` is exactly `0` (fails closed). Audio stays on | privacy |
 | `frigate_camera_offline_away` | fps < 1 for 2 min or the sensor unavailable for 3 min while away → time-sensitive push to Mateusz | T1 (not critical yet) |
@@ -245,7 +245,7 @@ The Dreame-filtered sensors are template helpers: the Hue motion sensor is `on` 
 | Automation | Does |
 |---|---|
 | `security_arm_disarm` | Nobody home 5 min → `armed_away`; 36 h → `armed_vacation` (both from `sensor.house_empty_hours`, re-checked 2 min after an HA start; not while someone is < 500 m heading home). Disarm on arrival, when someone is < 500 m and `towards` (Proximity; arrival grace that beats the 45 s entry delay), or on the push's **Disarm** action (`ALARMO_DISARM`). |
-| `security_extra_triggers` | While armed away/vacation: Frigate review alert with `person` or glass/shatter/smash/breaking audio, any Hue button/dimmer press, or the TV / Apple TV / JBL turning on with no HA user/parent context → `alarm_trigger`. |
+| `security_extra_triggers` | While armed away/vacation: a Frigate person that has moved (`frigate/events` `position_changes` ≥ 1), Frigate review alert with glass/shatter/smash/breaking audio, any Hue button/dimmer press, or the TV / Apple TV / JBL turning on with no HA user/parent context → `alarm_trigger`. |
 | `security_alarm_response` | `pending` → time-sensitive push with Disarm. `triggered` → **critical** push to both phones (Disarm button, live camera), all Hue rooms 100 %, Govee bars red, JBL at 60 % with a TTS warning. Second critical push after 3 min if still triggered. |
 | (restore) | `security_alarm_response` also snapshots the lights and the JBL when the alarm fires (`scene.alarm_restore`), and restores them on `triggered → disarmed`. |
 | `security_tamper_health` | Time-sensitive to Mateusz: Z2M permit join open 15 min (T4), HA failed login (`http-login` notification, H1), any new device registered (H3), except ztm_warsaw devices (the tram integration re-creates its per-line vehicle device every morning). |

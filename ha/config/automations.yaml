@@ -749,48 +749,62 @@
   mode: queued
 - id: frigate_alert_notify
   alias: Kamera – alarm krytyczny (osoba / tłuczone szkło / dym)
-  description: Frigate (NAS) review item with severity alert on the G5 Flex. Person
-    and glass-break labels push a CRITICAL alert to both iPhones only when nobody
-    is home (zone.home = 0). Smoke/fire alarm sounds always push critical. Triggers
-    on MQTT frigate/reviews so it does not depend on integration entities.
+  description: 'Critical push to both iPhones. Person: only when nobody is home (zone.home
+    = 0) AND Frigate''s tracked person has moved at least once (frigate/events position_changes
+    >= 1, not a false positive), so still objects that look like a person in night
+    vision (the plant + floor lamp, 2026-12-06) never alert. Audio: glass-break labels
+    when nobody is home, smoke/fire alarm sounds always (frigate/reviews, severity
+    alert). MQTT only, no integration entities.'
   triggers:
   - trigger: mqtt
     topic: frigate/reviews
     value_template: '{{ value_json.type }}'
     payload: new
+    id: review
+  - trigger: mqtt
+    topic: frigate/events
+    value_template: '{{ value_json.after.label }}'
+    payload: person
+    id: person
   conditions:
   - condition: template
-    value_template: '{{ trigger.payload_json.after.severity == ''alert'' }}'
-  - condition: template
-    value_template: "{{ is_state('zone.home', '0')\n   or (trigger.payload_json.after.data.audio
-      | default([])\n       | select('in', ['smoke_detector', 'fire_alarm']) | list
-      | count > 0) }}"
+    value_template: '{% if trigger.id == ''person'' %}{% set e = trigger.payload_json
+      %}{% set a = e.after %}{% set b = e.before | default({}) %}{% set ok_a = a.label
+      == ''person'' and not a.false_positive and (a.position_changes | int(0)) >=
+      1 %}{% set ok_b = e.type != ''new'' and (b.label | default('''')) == ''person''
+      and not (b.false_positive | default(true)) and (b.position_changes | int(0))
+      >= 1 %}{{ is_state(''zone.home'', ''0'') and ok_a and not ok_b }}{% else %}{%
+      set a = trigger.payload_json.after %}{% set au = a.data.audio | default([])
+      %}{{ a.severity == ''alert'' and au | count > 0 and (is_state(''zone.home'',
+      ''0'') or au | select(''in'', [''smoke_detector'', ''fire_alarm'']) | list |
+      count > 0) }}{% endif %}'
   actions:
   - variables:
-      review: '{{ trigger.payload_json.after }}'
-      det: '{{ review.data.detections[0] }}'
-      labels: '{{ (review.data.objects | default([])) + (review.data.audio | default([]))
-        }}'
+      src: '{{ trigger.payload_json.after }}'
+      camera: '{{ src.camera }}'
+      det: '{{ src.id if trigger.id == ''person'' else src.data.detections[0] }}'
+      labels: '{{ [''person''] if trigger.id == ''person'' else (src.data.objects
+        | default([])) + (src.data.audio | default([])) }}'
       what: "{% set names = {'person': 'osoba', 'glass': 'szkło', 'shatter': 'tłuczone
         szkło',\n   'smash': 'tłuczenie', 'breaking': 'tłuczenie', 'smoke_detector':
         'czujnik dymu',\n   'fire_alarm': 'alarm pożarowy'} %}\n{% set ns = namespace(o=[])
         %} {% for l in labels %}{% set ns.o = ns.o + [names.get(l, l)] %}{% endfor
         %} {{ ns.o | unique | join(', ') }}"
-      payload: "{% set p = {'url': '/api/frigate/notifications/' ~ det ~ '/' ~ review.camera
-        ~ '/clip.mp4',\n            'group': 'frigate-' ~ review.camera,\n            'push':
+      payload: "{% set p = {'url': '/api/frigate/notifications/' ~ det ~ '/' ~ camera
+        ~ '/clip.mp4',\n            'group': 'frigate-' ~ camera,\n            'push':
         {'sound': {'name': 'default', 'critical': 1, 'volume': 1.0}}} %}\n{% if 'person'
         in labels %}\n  {{ dict(p, image='/api/frigate/notifications/' ~ det ~ '/snapshot.jpg')
         }}\n{% else %}\n  {{ dict(p, entity_id='camera.g5_flex') }}\n{% endif %}"
   - action: notify.mobile_app_iphone_mateusz
     data:
       title: "\U0001F6A8 Kamera – {{ what }}"
-      message: '{{ review.camera | replace(''_'', '' '') }} o {{ now().strftime(''%H:%M'')
+      message: '{{ camera | replace(''_'', '' '') }} o {{ now().strftime(''%H:%M'')
         }}'
       data: '{{ payload }}'
   - action: notify.mobile_app_iphone_kinga
     data:
       title: "\U0001F6A8 Kamera – {{ what }}"
-      message: '{{ review.camera | replace(''_'', '' '') }} o {{ now().strftime(''%H:%M'')
+      message: '{{ camera | replace(''_'', '' '') }} o {{ now().strftime(''%H:%M'')
         }}'
       data: '{{ payload }}'
   - delay: 00:01:00
@@ -1515,16 +1529,22 @@
   mode: queued
 - id: security_extra_triggers
   alias: Security – extra intrusion triggers while armed (Frigate, buttons, TV)
-  description: 'While Alarmo is armed_away/armed_vacation: Frigate review alert with
-    person or glass/shatter/smash/breaking, any Hue button/dimmer press, or the TV
-    / Apple TV / JBL turning on (not by HA) → alarm_trigger. Frigate''s own critical
-    push (frigate_alert_notify) still sends the snapshot.'
+  description: 'While Alarmo is armed_away/armed_vacation: a Frigate person that has
+    moved (frigate/events position_changes >= 1; still look-alikes never count), Frigate
+    audio glass/shatter/smash/breaking, any Hue button/dimmer press, or the TV / Apple
+    TV / JBL turning on (not by HA) → alarm_trigger. Frigate''s own critical push
+    (frigate_alert_notify) still sends the snapshot.'
   triggers:
   - trigger: mqtt
     topic: frigate/reviews
     value_template: '{{ value_json.type }}'
     payload: new
     id: frigate
+  - trigger: mqtt
+    topic: frigate/events
+    value_template: '{{ value_json.after.label }}'
+    payload: person
+    id: frigate_person
   - trigger: state
     entity_id:
     - event.przedpokoj_hue_smart_button_przedpokoj_button_1
@@ -1563,10 +1583,14 @@
     - armed_vacation
   - condition: template
     value_template: '{% if trigger.id == ''frigate'' %}{% set a = trigger.payload_json.after
-      %}{{ a.severity == ''alert'' and (''person'' in (a.data.objects or []) or ((a.data.audio
-      or []) | select(''in'', [''glass'',''shatter'',''smash'',''breaking'']) | list
-      | count > 0)) }}{% elif trigger.id == ''button'' %}{{ trigger.from_state is
-      not none and trigger.from_state.state not in [''unavailable''] and trigger.to_state.state
+      %}{{ a.severity == ''alert'' and (a.data.audio or []) | select(''in'', [''glass'',''shatter'',''smash'',''breaking''])
+      | list | count > 0 }}{% elif trigger.id == ''frigate_person'' %}{% set e = trigger.payload_json
+      %}{% set a = e.after %}{% set b = e.before | default({}) %}{% set ok_a = a.label
+      == ''person'' and not a.false_positive and (a.position_changes | int(0)) >=
+      1 %}{% set ok_b = e.type != ''new'' and (b.label | default('''')) == ''person''
+      and not (b.false_positive | default(true)) and (b.position_changes | int(0))
+      >= 1 %}{{ ok_a and not ok_b }}{% elif trigger.id == ''button'' %}{{ trigger.from_state
+      is not none and trigger.from_state.state not in [''unavailable''] and trigger.to_state.state
       not in [''unavailable'',''unknown''] }}{% else %}{{ trigger.to_state.context.user_id
       is none and trigger.to_state.context.parent_id is none }}{% endif %}'
   actions:
@@ -1812,9 +1836,8 @@
     id: device
   conditions:
   - condition: template
-    value_template: '{{ trigger.id != ''device'' or (device_attr(trigger.event.data.device_id,
-      ''config_entries'') or []) | map(''config_entry_attr'', ''domain'') | select(''eq'',
-      ''ztm_warsaw'') | list | count == 0 }}'
+    value_template: '{{ trigger.id != ''device'' or config_entry_attr(device_attr(trigger.event.data.device_id,
+      ''config_entry_id'') or '''', ''domain'') != ''ztm_warsaw'' }}'
   - condition: template
     value_template: '{{ trigger.id == ''login'' or this.attributes.last_triggered
       is none or (now() - this.attributes.last_triggered).total_seconds() > 600 }}'
