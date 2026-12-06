@@ -1791,7 +1791,9 @@
   description: 'Time-sensitive push to Mateusz: Zigbee2MQTT permit_join on for 15
     min (open network invites rogue devices); HA failed login (persistent notification
     http-login); a new device registered in HA (device_registry_updated create). From
-    ha/security-automations.md T4, H1, H3. Cooldown 10 min (failed logins always notify).'
+    ha/security-automations.md T4, H1, H3. Cooldown 10 min (failed logins always notify).
+    Skips devices of the ztm_warsaw tram integration: it deletes and re-creates its
+    per-line vehicle device whenever a line has no trams running (overnight).'
   triggers:
   - trigger: state
     entity_id: switch.zigbee2mqtt_bridge_permit_join
@@ -1809,6 +1811,10 @@
       action: create
     id: device
   conditions:
+  - condition: template
+    value_template: '{{ trigger.id != ''device'' or (device_attr(trigger.event.data.device_id,
+      ''config_entries'') or []) | map(''config_entry_attr'', ''domain'') | select(''eq'',
+      ''ztm_warsaw'') | list | count == 0 }}'
   - condition: template
     value_template: '{{ trigger.id == ''login'' or this.attributes.last_triggered
       is none or (now() - this.attributes.last_triggered).total_seconds() > 600 }}'

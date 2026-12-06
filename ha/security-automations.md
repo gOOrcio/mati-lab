@@ -248,7 +248,7 @@ The Dreame-filtered sensors are template helpers: the Hue motion sensor is `on` 
 | `security_extra_triggers` | While armed away/vacation: Frigate review alert with `person` or glass/shatter/smash/breaking audio, any Hue button/dimmer press, or the TV / Apple TV / JBL turning on with no HA user/parent context → `alarm_trigger`. |
 | `security_alarm_response` | `pending` → time-sensitive push with Disarm. `triggered` → **critical** push to both phones (Disarm button, live camera), all Hue rooms 100 %, Govee bars red, JBL at 60 % with a TTS warning. Second critical push after 3 min if still triggered. |
 | (restore) | `security_alarm_response` also snapshots the lights and the JBL when the alarm fires (`scene.alarm_restore`), and restores them on `triggered → disarmed`. |
-| `security_tamper_health` | Time-sensitive to Mateusz: Z2M permit join open 15 min (T4), HA failed login (`http-login` notification, H1), any new device registered (H3). |
+| `security_tamper_health` | Time-sensitive to Mateusz: Z2M permit join open 15 min (T4), HA failed login (`http-login` notification, H1), any new device registered (H3), except ztm_warsaw devices (the tram integration re-creates its per-line vehicle device every morning). |
 
 Dashboard: Home → "Security" section (alarmo-card plus a 48 h security logbook).
 
