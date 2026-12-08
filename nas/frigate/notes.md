@@ -75,12 +75,17 @@ on the Radeon at about 1 % GPU.
 
 ## Detection scope (indoor camera)
 
-- **Placement (2026-12-02):** high in the living-room corner, looking at the sofa, the hallway
-  door at the back and the kitchen on the right. Balcony window and curtains on the left; TV
-  bottom right.
-- **Motion masks:** `curtains` (left edge: sway, sunlight) and `tv` (bottom-right screen edge).
-  Relative coordinates on the 1280×720 detect frame; check them against
-  `/api/g5_flex/latest.jpg` if the camera is ever moved.
+- **Placement (2026-12-02, re-aimed 2026-12-08):** high in the living-room corner. Wider view:
+  sofa, hallway door at the back, kitchen and dining table on the right, balcony door with the
+  Christmas tree on the right edge. Balcony curtain on the left. The TV is out of view now.
+- **Motion masks:**
+  - `curtains`: left edge, the curtain with blinking fairy lights.
+  - `christmas_tree`: right, the tree's blinking lights and their reflection in the balcony-door glass.
+  - Remove `christmas_tree` after the holidays.
+  - Coordinates are relative, on the 1280×720 detect frame. After any camera move, overlay them
+    on a frame (HA `/api/camera_proxy/camera.g5_flex`) and redraw.
+  - The corner plant and floor lamp need no object mask: still look-alikes never alert, because
+    a person must move (see the alerts section).
 - `person` `min_area: 3000` px. A person at the hallway door is about 12k px; this filters toys and pictures.
 - Audio: room ambient is about −62 to −65 dBFS. Thresholds stay at the defaults (`min_volume`
   500) until real events show false positives or misses.

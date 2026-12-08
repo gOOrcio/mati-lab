@@ -67,16 +67,17 @@ cameras:
     detect:
       enabled: true
       fps: 5
-    # Mounted 2026-12-02 high in the living-room corner: sofa, hallway door (back),
-    # kitchen (right). Relative coordinates (0-1) on the 1280x720 detect frame.
+    # Mounted 2026-12-02 high in the living-room corner, re-aimed 2026-12-08 (wider: sofa,
+    # hallway door at the back, kitchen and dining table on the right; the TV is out of view).
+    # Relative coordinates (0-1) on the 1280x720 detect frame.
     motion:
       mask:
         curtains:
-          friendly_name: Balcony curtains / window (sway, sunlight)
-          coordinates: "0,0,0.16,0,0.19,0.5,0.27,1,0,1"
-        tv:
-          friendly_name: TV screen edge (bottom right)
-          coordinates: "0.84,1,0.89,0.83,0.95,0.68,1,0.6,1,1"
+          friendly_name: Balcony curtain with blinking fairy lights (left edge)
+          coordinates: "0,0,0.13,0,0.11,0.45,0.17,0.75,0.24,1,0,1"
+        christmas_tree:
+          friendly_name: Christmas tree with blinking lights + its reflection in the balcony door
+          coordinates: "0.83,0.35,0.89,0.35,0.91,0.5,0.91,0.76,0.87,0.84,0.76,0.84,0.73,0.73,0.74,0.62,0.79,0.52,0.82,0.43"
     # Indoor camera: people only (the Dreame robot is not a COCO class).
     objects:
       track: [person]
