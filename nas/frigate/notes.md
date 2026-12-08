@@ -80,7 +80,7 @@ on the Radeon at about 1 % GPU.
   Christmas tree on the right edge. Balcony curtain on the left. The TV is out of view now.
 - **Motion masks:**
   - `curtains`: left edge, the curtain with blinking fairy lights.
-  - `christmas_tree`: right, the tree's blinking lights and their reflection in the balcony-door glass.
+  - `christmas_tree`: right, the tree with its blinking lights, in its final spot by the dining table (redrawn 2026-12-08 evening).
   - Remove `christmas_tree` after the holidays.
   - Coordinates are relative, on the 1280×720 detect frame. After any camera move, overlay them
     on a frame (HA `/api/camera_proxy/camera.g5_flex`) and redraw.
