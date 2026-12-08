@@ -539,3 +539,35 @@ Three plugs drive Christmas lights:
 - **Manual changes are kept:** only the triggers above act, and a second person arriving doesn't re-light anything.
 - **After an HA restart:** a plug that shouldn't be on is switched off; nothing is switched on at start.
 - **Testing:** each automation's decision is one template variable (`decision` = `on`/`off`/`restore`/`none`). It can be tested through `/api/template` by injecting `trigger`, `home`, `movie`, `t` (and `kinkiet_on`).
+
+## Presence: Wi-Fi as a second signal + bigger home zone (2026-12-08)
+
+- **Problem:** Kinga's iPhone often showed "Near home" long after she got back (Dec 6: ~24 h,
+  Dec 7: ~3 h, Dec 8: 30 min) and only flipped when she opened the app. Background GPS updates on the way
+  were fine. iOS misses or delays *entering* the small home geofence; once parked, the phone sends nothing
+  until it moves ~500 m or the app is opened. "Near home" (`zone.warszawa`, 30 km) means trips in town
+  never exit a zone, so the home-zone entry is the only trigger. Known iOS Companion App limitation.
+- **Fix 1: home radius 100 → 150 m** (Settings → System → General; stored in `.storage`, not in this repo).
+  Phones pick up the new geofence after the app is opened once.
+- **Fix 2: UniFi Network integration** (host 192.168.1.1, local-only UniFi admin `homeassistant`,
+  Network: View Only, no 2FA; password in Vaultwarden). Each person now has two trackers:
+  - `person.mateusz_goral`: `device_tracker.iphone_mateusz` (GPS) + `device_tracker.iphone_mateusz_wifi`
+    (UniFi, MAC `d4:ce:40:65:65:65`).
+  - `person.kinga_grabowska`: `device_tracker.iphone_kinga` (GPS) + `device_tracker.iphone_kinga_wifi`
+    (UniFi, private MAC `d2:43:fe:ef:58:68`; "Apple iPhone 17 58:68" in the UniFi app).
+  - HA's person logic: a router tracker reporting `home` wins; otherwise the latest GPS fix. So joining
+    the home Wi-Fi marks the person home even when GPS is late. On leaving, UniFi waits ~5 min (detection
+    time) before `not_home`, then GPS takes over, so "everyone left" fires a few minutes later than before.
+  - The iPhones' **Private Wi-Fi Address must stay "Fixed"** for `konewka`. If it changes (Rotating, or
+    "Forget this network"), the MAC changes and the Wi-Fi tracker silently stops matching: enable the new
+    UniFi client tracker and swap it into the person.
+  - Only the two phone trackers are enabled. The integration's default AP/switch trackers and all 33
+    network sensors are disabled by user (keeps the recorder small); the 6 firmware `update.*` entities
+    stay on. `device_tracker.iphone` is an Electrolux appliance on `konewka_iot` that calls itself
+    "iPhone"; it is disabled.
+- **Also:** Kinga no longer swipes the HA app away. Last resort if arrivals are still late: an iOS
+  Shortcuts automation "When I join konewka → Home Assistant: Update Location".
+- **Discovered integrations to ignore:** ZHA (the dongle runs Zigbee2MQTT), Matter/Thread (removed on
+  purpose 2026-12-01), UniFi Protect (Frigate covers the camera), PlayStation Network (optional).
+  UniFi's offer to pair with the Apple TV over Matter is not needed (Apple Home already gets things via
+  Homebridge).
