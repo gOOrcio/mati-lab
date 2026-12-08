@@ -507,3 +507,35 @@ dashboard **Home Assistant** (uid `home-assistant`) has these rows:
 
 Details and token handling are in `network/prometheus/notes.md`. Trends start on go-live; there is no backfill.
 The HA dashboard's System view stays for at-a-glance state.
+
+## Christmas plugs (2026-12-08)
+
+Three plugs drive Christmas lights:
+- **Living room:** Hue `light.hue_smart_plug_1` **Choinka** and `light.hue_smart_plug_2` **Lampki**. They are `light.*` entities.
+- **Bedroom:** Aqara `switch.bedroom_plug`. It is a switch, not a light.
+- `switch.matts_office_plug` (also named "Christmas lights") has nothing plugged in and is left out.
+
+**`xmas_living_room`** (Choinka + Lampki):
+- **On:**
+  - at 07:00 if someone is home and movie mode is off;
+  - when the first person arrives (`zone.home` from 0) between 07:00 and 23:00, outside movie mode.
+- **Off:**
+  - at 23:00;
+  - when movie mode starts. Their state is first saved in `scene.xmas_before_movie`.
+- **Movie mode ends** (07–23, someone home): the saved state is restored, so a tree switched off by hand stays off.
+- **Everyone leaving:** `everyone_left_all_off` turns off every light.
+- **Away:** the presence simulation turns the Choinka on with the evening lights and off at the late and night steps.
+
+**`xmas_bedroom`** (Aqara):
+- **On:**
+  - when `cover.bedroom_blinds` has been open for 1 min (not from unavailable/unknown, which filters Zigbee blips), 05:00–12:00, with someone home;
+  - when the first person arrives 05:00–20:30, unless a wall lamp (kinkiet) is already on after 19:30.
+- **Off:**
+  - at 20:30;
+  - when a kinkiet turns on after 19:30;
+  - when everyone leaves (`everyone_left_all_off` now also turns off `switch.bedroom_plug`).
+
+**Both automations:**
+- **Manual changes are kept:** only the triggers above act, and a second person arriving doesn't re-light anything.
+- **After an HA restart:** a plug that shouldn't be on is switched off; nothing is switched on at start.
+- **Testing:** each automation's decision is one template variable (`decision` = `on`/`off`/`restore`/`none`). It can be tested through `/api/template` by injecting `trigger`, `home`, `movie`, `t` (and `kinkiet_on`).

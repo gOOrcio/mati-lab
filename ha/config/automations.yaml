@@ -132,6 +132,10 @@
     target:
       entity_id: '{{ states.light | map(attribute=''entity_id'') | reject(''search'',''klarta'')
         | list }}'
+  - action: switch.turn_off
+    target:
+      entity_id: switch.bedroom_plug
+    continue_on_error: true
   - action: fan.turn_off
     target:
       entity_id: fan.bedroom_dyson
@@ -152,7 +156,8 @@
   - action: notify.mobile_app_iphone_mateusz
     data:
       title: Home
-      message: Everyone left – lights, Dyson, AC, TV and JBL switched off.
+      message: Everyone left – lights, Christmas lights, Dyson, AC, TV and JBL switched
+        off.
   mode: single
 - id: first_arrives_welcome
   alias: 'Presence – first person arrives: Dyson on (day), lights if dark'
@@ -2240,10 +2245,10 @@
   alias: Away – presence simulation (evening lights when nobody home 3 h+)
   description: 'While Alarmo is armed (away or vacation) and nobody has been home
     for 3 h+ – evenings out, family visits, trips. Each evening, with random offsets:
-    sunset+0–40 min living room Lampa 60 % + kitchen 40 %; ~21:30±30 min living room
-    off, bedroom on 50 %; ~23:15±30 min bedroom off. Every switch raises input_boolean.presence_sim_quiet
-    for ~2 min (legacy quiet flag; the raw-motion notifier was removed 2026-12-04).
-    Logbook name ''Presence sim''.'
+    sunset+0–40 min living room Lampa 60 % + kitchen 40 % + Christmas tree (Choinka);
+    ~21:30±30 min living room off, bedroom on 50 %; ~23:15±30 min bedroom off. Every
+    switch raises input_boolean.presence_sim_quiet for ~2 min (legacy quiet flag;
+    the raw-motion notifier was removed 2026-12-04). Logbook name ''Presence sim''.'
   triggers:
   - trigger: sun
     event: sunset
@@ -2284,6 +2289,9 @@
           entity_id: light.kitchen_lights
         data:
           brightness_pct: 40
+      - action: light.turn_on
+        target:
+          entity_id: light.hue_smart_plug_1
       - action: logbook.log
         data:
           name: Presence sim
@@ -2305,6 +2313,7 @@
           entity_id:
           - light.salon_lampa
           - light.kitchen_lights
+          - light.hue_smart_plug_1
       - action: light.turn_on
         target:
           entity_id: light.sypialnia_sypialnia
@@ -2332,6 +2341,7 @@
           - light.sypialnia_sypialnia
           - light.salon_lampa
           - light.kitchen_lights
+          - light.hue_smart_plug_1
       - action: logbook.log
         data:
           name: Presence sim
@@ -2425,4 +2435,161 @@
             name: Presence
             message: 'nobody home after HA start, last event was an arrival: house_empty_since
               = now'
+  mode: queued
+- id: xmas_living_room
+  alias: Living Room – Christmas tree + lights (07–23, home, off in movie mode)
+  description: 'Choinka (light.hue_smart_plug_1) + Lampki (light.hue_smart_plug_2).
+    On at 07:00 if someone is home and movie mode is off; on when the first person
+    arrives 07–23 (not in movie mode); off at 23:00 and when movie mode starts (state
+    snapshotted in scene.xmas_before_movie); movie mode ends 07–23 with someone home
+    → snapshot restored (so a tree switched off by hand stays off). HA start: off
+    if outside 07–23, nobody home or movie mode on; never switched on at start. Everyone
+    leaving is handled by everyone_left_all_off (all lights). Manual changes are kept:
+    nothing else re-asserts the state.'
+  triggers:
+  - trigger: time
+    at: 07:00:00
+    id: morning
+  - trigger: time
+    at: '23:00:00'
+    id: night
+  - trigger: state
+    entity_id: zone.home
+    from: '0'
+    id: arrive
+    not_to:
+    - unavailable
+    - unknown
+  - trigger: state
+    entity_id: input_boolean.movie_mode
+    to: 'on'
+    id: movie_on
+  - trigger: state
+    entity_id: input_boolean.movie_mode
+    from: 'on'
+    to: 'off'
+    id: movie_off
+  - trigger: homeassistant
+    event: start
+    id: start
+  conditions: []
+  actions:
+  - variables:
+      home: '{{ states(''zone.home'') | int(0) }}'
+      movie: '{{ states(''input_boolean.movie_mode'') }}'
+      t: '{{ now().strftime(''%H:%M'') }}'
+  - variables:
+      decision: '{%- set inwin = ''07:00'' <= t < ''23:00'' -%}{%- if trigger.id ==
+        ''morning'' -%}{{ ''on'' if home > 0 and movie == ''off'' else ''none'' }}{%-
+        elif trigger.id == ''arrive'' -%}{{ ''on'' if inwin and movie == ''off'' else
+        ''none'' }}{%- elif trigger.id in [''night'', ''movie_on''] -%}off{%- elif
+        trigger.id == ''movie_off'' -%}{{ ''restore'' if inwin and home > 0 else ''none''
+        }}{%- elif trigger.id == ''start'' -%}{{ ''off'' if not inwin or home == 0
+        or movie == ''on'' else ''none'' }}{%- else -%}none{%- endif -%}'
+  - choose:
+    - conditions:
+      - condition: template
+        value_template: '{{ decision == ''on'' }}'
+      sequence:
+      - action: light.turn_on
+        target:
+          entity_id:
+          - light.hue_smart_plug_1
+          - light.hue_smart_plug_2
+    - conditions:
+      - condition: template
+        value_template: '{{ decision == ''off'' }}'
+      sequence:
+      - if:
+        - condition: trigger
+          id: movie_on
+        then:
+        - action: scene.create
+          data:
+            scene_id: xmas_before_movie
+            snapshot_entities:
+            - light.hue_smart_plug_1
+            - light.hue_smart_plug_2
+      - action: light.turn_off
+        target:
+          entity_id:
+          - light.hue_smart_plug_1
+          - light.hue_smart_plug_2
+    - conditions:
+      - condition: template
+        value_template: '{{ decision == ''restore'' }}'
+      sequence:
+      - action: scene.turn_on
+        target:
+          entity_id: scene.xmas_before_movie
+        continue_on_error: true
+  mode: queued
+- id: xmas_bedroom
+  alias: Bedroom – Christmas lights (blinds open / arrival → on, off 20:30 or wall
+    lamp after 19:30)
+  description: 'Aqara switch.bedroom_plug. On when cover.bedroom_blinds has been open
+    for 1 min (not from unavailable/unknown; filters Zigbee blips) 05:00–12:00 with
+    someone home, or when the first person arrives 05:00–20:30 (unless a wall lamp
+    is already on after 19:30). Off at 20:30 and when a wall lamp (K/M kinkiet) turns
+    on after 19:30. HA start: off after 20:30, before 05:00 or with nobody home; never
+    switched on at start. Everyone leaving: everyone_left_all_off.'
+  triggers:
+  - trigger: state
+    entity_id: cover.bedroom_blinds
+    to: open
+    not_from:
+    - unavailable
+    - unknown
+    for: 00:01:00
+    id: blinds
+  - trigger: state
+    entity_id: zone.home
+    from: '0'
+    id: arrive
+    not_to:
+    - unavailable
+    - unknown
+  - trigger: time
+    at: '20:30:00'
+    id: late
+  - trigger: state
+    entity_id:
+    - light.sypialnia_k_kinkiet
+    - light.sypialnia_m_kinkiet
+    to: 'on'
+    id: kinkiet
+  - trigger: homeassistant
+    event: start
+    id: start
+  conditions: []
+  actions:
+  - variables:
+      home: '{{ states(''zone.home'') | int(0) }}'
+      t: '{{ now().strftime(''%H:%M'') }}'
+      kinkiet_on: '{{ expand(''light.sypialnia_k_kinkiet'', ''light.sypialnia_m_kinkiet'')
+        | selectattr(''state'', ''eq'', ''on'') | list | count > 0 }}'
+  - variables:
+      decision: '{%- if trigger.id == ''blinds'' -%}{{ ''on'' if home > 0 and ''05:00''
+        <= t < ''12:00'' and trigger.from_state.state not in [''unavailable'', ''unknown'']
+        else ''none'' }}{%- elif trigger.id == ''arrive'' -%}{{ ''on'' if ''05:00''
+        <= t < ''20:30'' and not (kinkiet_on and t >= ''19:30'') else ''none'' }}{%-
+        elif trigger.id == ''late'' -%}off{%- elif trigger.id == ''kinkiet'' -%}{{
+        ''off'' if t >= ''19:30'' else ''none'' }}{%- elif trigger.id == ''start''
+        -%}{{ ''off'' if t >= ''20:30'' or t < ''05:00'' or home == 0 else ''none''
+        }}{%- else -%}none{%- endif -%}'
+  - choose:
+    - conditions:
+      - condition: template
+        value_template: '{{ decision == ''on'' }}'
+      sequence:
+      - action: switch.turn_on
+        target:
+          entity_id: switch.bedroom_plug
+    - conditions:
+      - condition: template
+        value_template: '{{ decision == ''off'' }}'
+      sequence:
+      - action: switch.turn_off
+        target:
+          entity_id: switch.bedroom_plug
   mode: queued
