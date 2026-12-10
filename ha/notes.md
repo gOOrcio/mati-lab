@@ -576,3 +576,23 @@ Three plugs drive Christmas lights:
   purpose 2026-12-01), UniFi Protect (Frigate covers the camera), PlayStation Network (optional).
   UniFi's offer to pair with the Apple TV over Matter is not needed (Apple Home already gets things via
   Homebridge).
+
+## Apple Watch buttons for the bedroom (2026-12-08)
+
+The iOS Companion App's watch shows only scripts and scenes, so each bedroom control is a small
+`script.watch_*` (all in `ha/config/scripts.yaml`):
+
+| Script | Does |
+|---|---|
+| `watch_kinkiet_k` / `watch_kinkiet_m` | `light.toggle` on the K / M wall lamp |
+| `watch_bedroom_blinds` | `cover.toggle` on `cover.bedroom_blinds` (closed → open, open → close, moving → stop) |
+| `watch_dyson` | `fan.toggle` on `fan.bedroom_dyson` |
+| `watch_bedroom_ac` | `climate.toggle` on `climate.sypialnia` (Daikin; turns on in its last mode) |
+| `watch_bedroom_warmer` / `_cooler` | bedroom heating (`climate.bedroom_heating`) target ±0.5 °C, kept within 16–24 °C, mode queued so taps add up |
+
+- **Setup is per phone:** HA app on the iPhone → Settings → Companion App → Apple Watch → add the
+  scripts, order them, pick colours (colours can only be set on the device). Then open the HA app on the
+  watch once to sync.
+- Turning on a wall lamp after 19:30 from the watch also switches off the bedroom Christmas lights
+  (`xmas_bedroom`), as designed.
+- A heating schedule can later override a manual ±0.5 °C change.

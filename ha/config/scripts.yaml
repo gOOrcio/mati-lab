@@ -124,3 +124,75 @@ dreame_clean:
       name: Dreame
       message: clean finished ({{ rooms }}, {{ mode }})
   mode: single
+watch_kinkiet_k:
+  alias: Watch – Kinkiet K
+  icon: mdi:wall-sconce
+  description: Apple Watch button. Toggles the K wall lamp.
+  mode: single
+  sequence:
+  - action: light.toggle
+    target:
+      entity_id: light.sypialnia_k_kinkiet
+watch_kinkiet_m:
+  alias: Watch – Kinkiet M
+  icon: mdi:wall-sconce
+  description: Apple Watch button. Toggles the M wall lamp.
+  mode: single
+  sequence:
+  - action: light.toggle
+    target:
+      entity_id: light.sypialnia_m_kinkiet
+watch_bedroom_blinds:
+  alias: Watch – Bedroom blinds
+  icon: mdi:blinds
+  description: Apple Watch button. Closed → open, open → close, moving → stop.
+  mode: single
+  sequence:
+  - action: cover.toggle
+    target:
+      entity_id: cover.bedroom_blinds
+watch_dyson:
+  alias: Watch – Dyson
+  icon: mdi:fan
+  description: Apple Watch button. Toggles the bedroom Dyson fan.
+  mode: single
+  sequence:
+  - action: fan.toggle
+    target:
+      entity_id: fan.bedroom_dyson
+watch_bedroom_ac:
+  alias: Watch – Bedroom AC
+  icon: mdi:air-conditioner
+  description: Apple Watch button. Toggles the bedroom Daikin AC (turns on in its
+    last mode).
+  mode: single
+  sequence:
+  - action: climate.toggle
+    target:
+      entity_id: climate.sypialnia
+watch_bedroom_warmer:
+  alias: Watch – Bedroom heating +0.5°C
+  icon: mdi:thermometer-plus
+  description: Apple Watch button. Nudges the bedroom heating target by 0.5 °C (kept
+    between 16 and 24 °C).
+  mode: queued
+  sequence:
+  - action: climate.set_temperature
+    target:
+      entity_id: climate.bedroom_heating
+    data:
+      temperature: '{{ [ (state_attr(''climate.bedroom_heating'',''temperature'')
+        | float(20)) + 0.5, 24 ] | min }}'
+watch_bedroom_cooler:
+  alias: Watch – Bedroom heating −0.5°C
+  icon: mdi:thermometer-minus
+  description: Apple Watch button. Nudges the bedroom heating target by 0.5 °C (kept
+    between 16 and 24 °C).
+  mode: queued
+  sequence:
+  - action: climate.set_temperature
+    target:
+      entity_id: climate.bedroom_heating
+    data:
+      temperature: '{{ [ (state_attr(''climate.bedroom_heating'',''temperature'')
+        | float(20)) - 0.5, 16 ] | max }}'
