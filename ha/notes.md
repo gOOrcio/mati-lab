@@ -401,6 +401,11 @@ classed a family visit in Wola Gołkowska (~25 km, near Piaseczno) as "out of to
   home for **> 20 h** or Alarmo `armed_vacation`. Cleaning while you are out (town, family) works, including the 11:00
   bedroom clean and remote starts from the app.
 - **Heating and alarm vacation**: back to **36 h nobody home** only (no distance trigger).
+  **Update 2026-12-10:** arming Alarmo `armed_vacation` by hand (nobody home) now also switches `heat_mode` to
+  `vacation` at once (`heating_presence_mode`, trigger `manual_vacation`). Before, a manual arm left heating in
+  `auto` for up to 36 h, and a stale Proximity `towards` (Kinga at ~11.7 km on the way out) even blocked
+  `away_short`. During the first 3 h of a manual vacation the 12 km heading-home pre-heat is ignored, so jitter on
+  the way out can't flip heating back; the return relies on `heat_return_at` − 3 h or arrival.
 - **Presence simulation** (`presence_simulation_vacation`): any evening while Alarmo is armed (away or vacation) and
   nobody has been home for **3 h+**. Each delayed step re-checks this.
 - **Pre-heat**: unchanged (within 12 km and `towards`, arrival, or return-at − 3 h).

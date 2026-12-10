@@ -964,7 +964,10 @@
     (18), 36 h → vacation (14). Back to auto when someone is heading home within 12
     km (Proximity), when someone arrives, or 3 h before input_datetime.heat_return_at.
     Never overrides mode 'off'. Durations come from sensor.house_empty_hours (restart-proof),
-    re-checked 2 min after HA start.
+    re-checked 2 min after HA start. Arming Alarmo to armed_vacation by hand (nobody
+    home) switches straight to vacation; during the first 3 h of such a manual vacation
+    the heading-home pre-heat is ignored (GPS jitter on the way out, e.g. at the airport
+    within 12 km), so the return relies on heat_return_at or arrival.
   triggers:
   - trigger: numeric_state
     entity_id: sensor.house_empty_hours
@@ -1002,6 +1005,10 @@
   - trigger: homeassistant
     event: start
     id: recheck
+  - trigger: state
+    entity_id: alarm_control_panel.alarmo
+    to: armed_vacation
+    id: manual_vacation
   conditions:
   - condition: not
     conditions:
@@ -1015,6 +1022,28 @@
     then:
     - delay: 00:02:00
   - choose:
+    - conditions:
+      - condition: trigger
+        id: manual_vacation
+      - condition: numeric_state
+        entity_id: zone.home
+        below: 1
+      - condition: state
+        entity_id: input_select.heat_mode
+        state:
+        - auto
+        - away_short
+        - away
+      sequence:
+      - action: input_select.select_option
+        target:
+          entity_id: input_select.heat_mode
+        data:
+          option: vacation
+      - action: logbook.log
+        data:
+          name: Heating
+          message: 'vacation: Alarmo armed_vacation by hand'
     - conditions:
       - condition: trigger
         id:
@@ -1115,6 +1144,9 @@
     - conditions:
       - condition: trigger
         id: approach
+      - condition: template
+        value_template: '{{ not (is_state(''input_select.heat_mode'',''vacation'') and
+          states(''sensor.house_empty_hours'')|float(0) < 3) }}'
       - condition: state
         entity_id: input_select.heat_mode
         state:
