@@ -406,6 +406,9 @@ classed a family visit in Wola Gołkowska (~25 km, near Piaseczno) as "out of to
   `auto` for up to 36 h, and a stale Proximity `towards` (Kinga at ~11.7 km on the way out) even blocked
   `away_short`. During the first 3 h of a manual vacation the 12 km heading-home pre-heat is ignored, so jitter on
   the way out can't flip heating back; the return relies on `heat_return_at` − 3 h or arrival.
+  Also, while in `vacation` with `heat_return_at` in the future, heading-home is ignored until **6 h before** that
+  time (closes the gap after the first 3 h, e.g. still at the airport within 12 km). Trade-off: returning much earlier
+  than planned heats only on arrival (or at return − 3 h).
 - **Presence simulation** (`presence_simulation_vacation`): any evening while Alarmo is armed (away or vacation) and
   nobody has been home for **3 h+**. Each delayed step re-checks this.
 - **Pre-heat**: unchanged (within 12 km and `towards`, arrival, or return-at − 3 h).

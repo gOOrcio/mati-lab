@@ -967,7 +967,9 @@
     re-checked 2 min after HA start. Arming Alarmo to armed_vacation by hand (nobody
     home) switches straight to vacation; during the first 3 h of such a manual vacation
     the heading-home pre-heat is ignored (GPS jitter on the way out, e.g. at the airport
-    within 12 km), so the return relies on heat_return_at or arrival.
+    within 12 km). While in vacation with heat_return_at in the future, the heading-home
+    pre-heat is also ignored until 6 h before that time (the planned return pre-heats
+    at return − 3 h; an early return heats on arrival).
   triggers:
   - trigger: numeric_state
     entity_id: sensor.house_empty_hours
@@ -1145,8 +1147,9 @@
       - condition: trigger
         id: approach
       - condition: template
-        value_template: '{{ not (is_state(''input_select.heat_mode'',''vacation'') and
-          states(''sensor.house_empty_hours'')|float(0) < 3) }}'
+        value_template: '{% set ret = state_attr(''input_datetime.heat_return_at'',''timestamp'')|float(0)
+          %}{{ not (is_state(''input_select.heat_mode'',''vacation'') and (states(''sensor.house_empty_hours'')|float(0)
+          < 3 or (ret > now().timestamp() and now().timestamp() < ret - 6 * 3600))) }}'
       - condition: state
         entity_id: input_select.heat_mode
         state:
