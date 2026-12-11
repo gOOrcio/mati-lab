@@ -104,13 +104,12 @@ next comfort↔setback boundary for that room, or on any mode change (away, vaca
 | `sensor.house_empty_hours` ≥ 0.5 | `away_short` (each room's normal target **−1.5 °C**) |
 | `sensor.house_empty_hours` ≥ 3 | `away` (all rooms **18**) |
 | `sensor.house_empty_hours` ≥ 36 | `vacation` (all rooms **14**) |
-| Someone heading home (Proximity: **approaching**, distance **< 12 km**) or first person home | back to `auto` (pre-heat) |
+| First person home, someone **enters the 30 km Near home zone** from outside, or `heat_return_at` − 3 h | back to `auto` (pre-heat) |
 
 - Needs the **Proximity** integration (zone Home, both persons, tolerance about 50 m).
-- Pre-heat at 12 km gives roughly 15–25 min in Warsaw traffic. The AC boost (section 7) covers the rest of the
-  recovery in the living room and bedroom.
-- From `vacation`, the 12 km trigger is late. Allow a manual "returning at ..." `input_datetime` that starts heating
-  3 h before.
+- **Changed 2026-12-11:** the original 12 km + Proximity `approaching` pre-heat was dropped (noisy direction,
+  only ~15–25 min gain in town). In-town returns recover after arrival (AC boost, section 7, helps); trip returns
+  pre-heat on Near home zone entry or 3 h before the manual "returning at" `input_datetime.heat_return_at`.
 
 ## 6. Windows: T1 drop
 
@@ -180,8 +179,9 @@ pre-heat leads.
    - Proximity integration (zone Home, both persons, tolerance 50 m) gives
      `sensor.home_<person>_{distance,direction_of_travel}`.
    - Automation `heating_presence_mode`: away_short after 30 min, away after 3 h, vacation after 36 h. Back to auto on
-     arrival, on someone `towards` within 12 km, or 3 h before `input_datetime.heat_return_at`.
-   - It never touches mode `off`. The tiers don't fire while someone is approaching.
+     arrival, on Near home (30 km) zone entry, or 3 h before `input_datetime.heat_return_at` (12 km `towards` logic
+     removed 2026-12-11). Manual Alarmo `armed_vacation` → vacation at once.
+   - It never touches mode `off`. Proximity sensors are still used by the alarm's 500 m arrival disarm.
 5. ~~Window T1-drop~~ → **live**:
    - Statistics helpers `sensor.heat_<room>_temp_change_5min` (characteristic `change`, max age 5 min).
    - Automation `heating_window_t1_drop`: change < −1.0 sets `input_boolean.heat_<room>_window_open`, and BT turns the
@@ -206,7 +206,7 @@ pre-heat leads.
 ### Open / tune later
 
 - Pre-heat leads: bedroom 19:00 is fine (21 reached in 24–45 min); bathroom moved to 18:00 on 2026-12-05.
-- The 12 km pre-heat radius: watch the Heating logbook.
+- Zone-entry pre-heat on trip returns: watch the Heating logbook (`back to auto (near_zone)`).
 - Window detection is replaced by contact sensors once bought (section 11).
 - The bathroom T1 sits in a humid room. Check showers don't cause odd drops.
 - Daikin Salon has shown cloud-offline spells (HA.7). The boost simply won't start then.

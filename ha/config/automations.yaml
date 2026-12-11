@@ -958,19 +958,16 @@
   mode: queued
   max: 10
 - id: heating_presence_mode
-  alias: Heating – presence tiers (away short / away / vacation, pre-heat when heading
-    home)
+  alias: Heating – presence tiers (away short / away / vacation, pre-heat on return)
   description: Engine step 4. Nobody home 30 min → away_short (−delta), 3 h → away
-    (18), 36 h → vacation (14). Back to auto when someone is heading home within 12
-    km (Proximity), when someone arrives, or 3 h before input_datetime.heat_return_at.
-    Never overrides mode 'off'. Durations come from sensor.house_empty_hours (restart-proof),
-    re-checked 2 min after HA start (the helper starts as auto after a restart, so
-    the re-check restores vacation when Alarmo is armed_vacation). Arming Alarmo to armed_vacation by hand (nobody
-    home) switches straight to vacation; during the first 3 h of such a manual vacation
-    the heading-home pre-heat is ignored (GPS jitter on the way out, e.g. at the airport
-    within 12 km). While in vacation with heat_return_at in the future, the heading-home
-    pre-heat is also ignored until 6 h before that time (the planned return pre-heats
-    at return − 3 h; an early return heats on arrival).
+    (18), 36 h → vacation (14), purely by time (sensor.house_empty_hours, restart-proof).
+    Back to auto when someone arrives, when someone enters the 30 km Near home zone
+    (zone.warszawa) from outside (trip return; leaving never triggers it), or 3 h
+    before input_datetime.heat_return_at. No direction-of-travel logic (it was noisy
+    and gained only minutes in town). Arming Alarmo to armed_vacation by hand (nobody
+    home) switches straight to vacation. The helper starts as auto after an HA restart,
+    so the 2-min re-check restores vacation while Alarmo is armed_vacation, else the
+    time tier. Never overrides mode 'off'.
   triggers:
   - trigger: numeric_state
     entity_id: sensor.house_empty_hours
@@ -988,18 +985,13 @@
     entity_id: zone.home
     above: 0
     id: home
-  - trigger: state
+  - trigger: zone
     entity_id:
-    - sensor.home_mateusz_goral_direction_of_travel
-    - sensor.home_kinga_grabowska_direction_of_travel
-    to: towards
-    id: approach
-  - trigger: numeric_state
-    entity_id:
-    - sensor.home_mateusz_goral_distance
-    - sensor.home_kinga_grabowska_distance
-    below: 12000
-    id: approach
+    - person.mateusz_goral
+    - person.kinga_grabowska
+    zone: zone.warszawa
+    event: enter
+    id: near_zone
   - trigger: time
     at:
       entity_id: input_datetime.heat_return_at
@@ -1065,13 +1057,6 @@
       - condition: state
         entity_id: input_select.heat_mode
         state: auto
-      - condition: template
-        value_template: '{{ not (expand([''person.mateusz_goral'',''person.kinga_grabowska''])
-          | selectattr(''state'',''ne'',''home'') | list | count > 0 and ((states(''sensor.home_mateusz_goral_distance'')|float(999999)
-          < 12000 and is_state(''sensor.home_mateusz_goral_direction_of_travel'',''towards''))
-          or (states(''sensor.home_kinga_grabowska_distance'')|float(999999) < 12000
-          and is_state(''sensor.home_kinga_grabowska_direction_of_travel'',''towards''))))
-          }}'
       sequence:
       - action: input_select.select_option
         target:
@@ -1093,13 +1078,6 @@
         state:
         - auto
         - away_short
-      - condition: template
-        value_template: '{{ not (expand([''person.mateusz_goral'',''person.kinga_grabowska''])
-          | selectattr(''state'',''ne'',''home'') | list | count > 0 and ((states(''sensor.home_mateusz_goral_distance'')|float(999999)
-          < 12000 and is_state(''sensor.home_mateusz_goral_direction_of_travel'',''towards''))
-          or (states(''sensor.home_kinga_grabowska_distance'')|float(999999) < 12000
-          and is_state(''sensor.home_kinga_grabowska_direction_of_travel'',''towards''))))
-          }}'
       sequence:
       - action: input_select.select_option
         target:
@@ -1121,13 +1099,6 @@
         - auto
         - away_short
         - away
-      - condition: template
-        value_template: '{{ not (expand([''person.mateusz_goral'',''person.kinga_grabowska''])
-          | selectattr(''state'',''ne'',''home'') | list | count > 0 and ((states(''sensor.home_mateusz_goral_distance'')|float(999999)
-          < 12000 and is_state(''sensor.home_mateusz_goral_direction_of_travel'',''towards''))
-          or (states(''sensor.home_kinga_grabowska_distance'')|float(999999) < 12000
-          and is_state(''sensor.home_kinga_grabowska_direction_of_travel'',''towards''))))
-          }}'
       sequence:
       - action: input_select.select_option
         target:
@@ -1136,39 +1107,15 @@
           option: vacation
     - conditions:
       - condition: trigger
-        id: home
+        id:
+        - home
+        - near_zone
       - condition: state
         entity_id: input_select.heat_mode
         state:
         - away_short
         - away
         - vacation
-      sequence:
-      - action: input_select.select_option
-        target:
-          entity_id: input_select.heat_mode
-        data:
-          option: auto
-    - conditions:
-      - condition: trigger
-        id: approach
-      - condition: template
-        value_template: '{% set ret = state_attr(''input_datetime.heat_return_at'',''timestamp'')|float(0)
-          %}{{ not (is_state(''input_select.heat_mode'',''vacation'') and (states(''sensor.house_empty_hours'')|float(0)
-          < 3 or (ret > now().timestamp() and now().timestamp() < ret - 6 * 3600))) }}'
-      - condition: state
-        entity_id: input_select.heat_mode
-        state:
-        - away_short
-        - away
-        - vacation
-      - condition: template
-        value_template: '{{ expand([''person.mateusz_goral'',''person.kinga_grabowska''])
-          | selectattr(''state'',''ne'',''home'') | list | count > 0 and ((states(''sensor.home_mateusz_goral_distance'')|float(999999)
-          < 12000 and is_state(''sensor.home_mateusz_goral_direction_of_travel'',''towards''))
-          or (states(''sensor.home_kinga_grabowska_distance'')|float(999999) < 12000
-          and is_state(''sensor.home_kinga_grabowska_direction_of_travel'',''towards'')))
-          }}'
       sequence:
       - action: input_select.select_option
         target:
@@ -1178,7 +1125,7 @@
       - action: logbook.log
         data:
           name: Heating
-          message: 'pre-heat: someone is heading home within 12 km'
+          message: 'back to auto ({{ trigger.id }})'
   mode: queued
 - id: heating_window_t1_drop
   alias: Heating – window open by T1 drop (room off up to 20 min)

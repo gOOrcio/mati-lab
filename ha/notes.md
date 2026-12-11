@@ -401,21 +401,19 @@ classed a family visit in Wola Gołkowska (~25 km, near Piaseczno) as "out of to
   home for **> 20 h** or Alarmo `armed_vacation`. Cleaning while you are out (town, family) works, including the 11:00
   bedroom clean and remote starts from the app.
 - **Heating and alarm vacation**: back to **36 h nobody home** only (no distance trigger).
-  **Update 2026-12-10:** arming Alarmo `armed_vacation` by hand (nobody home) now also switches `heat_mode` to
-  `vacation` at once (`heating_presence_mode`, trigger `manual_vacation`). Before, a manual arm left heating in
-  `auto` for up to 36 h, and a stale Proximity `towards` (Kinga at ~11.7 km on the way out) even blocked
-  `away_short`. During the first 3 h of a manual vacation the 12 km heading-home pre-heat is ignored, so jitter on
-  the way out can't flip heating back; the return relies on `heat_return_at` − 3 h or arrival.
-  Also, while in `vacation` with `heat_return_at` in the future, heading-home is ignored until **6 h before** that
-  time (closes the gap after the first 3 h, e.g. still at the airport within 12 km). Trade-off: returning much earlier
-  than planned heats only on arrival (or at return − 3 h).
-  **Restart trap (2026-12-11):** the `input_select.heat_mode` helper has `initial: auto` (in `.storage`, not settable
-  from the UI), so every HA restart resets it to `auto`; the 2-min `recheck` then picked `away` from the empty-hours
-  tier, dropping a running vacation from 14 to 18 °C. The `recheck` now restores `vacation` first when Alarmo is
-  `armed_vacation` and nobody is home. (A manual `off` is still lost on restart.)
+  **Update 2026-12-10/11 (#270–#273):** arming Alarmo `armed_vacation` by hand (nobody home) switches `heat_mode`
+  to `vacation` at once (trigger `manual_vacation`). **Restart trap:** the `input_select.heat_mode` helper has
+  `initial: auto` (in `.storage`, not settable from the UI), so every HA restart resets it to `auto`; the 2-min
+  `recheck` restores `vacation` first while Alarmo is `armed_vacation` and nobody is home, otherwise the time tier.
+  (A manual `off` is still lost on restart.)
+- **Pre-heat on return (simplified 2026-12-11, #273):** direction of travel is **no longer used for heating**. It
+  was noisy (a stale Proximity `towards` blocked `away_short` on 2026-12-10; it flipped to `towards` from London)
+  and 12 km gained only ~20 min in town. Back to `auto` now: arrival, **entering the 30 km Near home zone from
+  outside** (trip return; leaving or sitting at the airport never fires it), or `heat_return_at` − 3 h. Away tiers
+  are purely time-based. Trade-off, accepted: after a few hours in town you come home to `away` (18 °C) and it
+  recovers after arrival (a 5 km zone would not win meaningful time either).
 - **Presence simulation** (`presence_simulation_vacation`): any evening while Alarmo is armed (away or vacation) and
   nobody has been home for **3 h+**. Each delayed step re-checks this.
-- **Pre-heat**: unchanged (within 12 km and `towards`, arrival, or return-at − 3 h).
 - **Waste reminder**: goes to whoever is home or `Near home`.
 
 **Audit fixes**
