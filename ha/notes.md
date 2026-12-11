@@ -409,6 +409,10 @@ classed a family visit in Wola Gołkowska (~25 km, near Piaseczno) as "out of to
   Also, while in `vacation` with `heat_return_at` in the future, heading-home is ignored until **6 h before** that
   time (closes the gap after the first 3 h, e.g. still at the airport within 12 km). Trade-off: returning much earlier
   than planned heats only on arrival (or at return − 3 h).
+  **Restart trap (2026-12-11):** the `input_select.heat_mode` helper has `initial: auto` (in `.storage`, not settable
+  from the UI), so every HA restart resets it to `auto`; the 2-min `recheck` then picked `away` from the empty-hours
+  tier, dropping a running vacation from 14 to 18 °C. The `recheck` now restores `vacation` first when Alarmo is
+  `armed_vacation` and nobody is home. (A manual `off` is still lost on restart.)
 - **Presence simulation** (`presence_simulation_vacation`): any evening while Alarmo is armed (away or vacation) and
   nobody has been home for **3 h+**. Each delayed step re-checks this.
 - **Pre-heat**: unchanged (within 12 km and `towards`, arrival, or return-at − 3 h).

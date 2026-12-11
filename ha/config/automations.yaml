@@ -964,7 +964,8 @@
     (18), 36 h → vacation (14). Back to auto when someone is heading home within 12
     km (Proximity), when someone arrives, or 3 h before input_datetime.heat_return_at.
     Never overrides mode 'off'. Durations come from sensor.house_empty_hours (restart-proof),
-    re-checked 2 min after HA start. Arming Alarmo to armed_vacation by hand (nobody
+    re-checked 2 min after HA start (the helper starts as auto after a restart, so
+    the re-check restores vacation when Alarmo is armed_vacation). Arming Alarmo to armed_vacation by hand (nobody
     home) switches straight to vacation; during the first 3 h of such a manual vacation
     the heading-home pre-heat is ignored (GPS jitter on the way out, e.g. at the airport
     within 12 km). While in vacation with heat_return_at in the future, the heading-home
@@ -1026,7 +1027,12 @@
   - choose:
     - conditions:
       - condition: trigger
-        id: manual_vacation
+        id:
+        - manual_vacation
+        - recheck
+      - condition: state
+        entity_id: alarm_control_panel.alarmo
+        state: armed_vacation
       - condition: numeric_state
         entity_id: zone.home
         below: 1
@@ -1045,7 +1051,7 @@
       - action: logbook.log
         data:
           name: Heating
-          message: 'vacation: Alarmo armed_vacation by hand'
+          message: 'vacation: Alarmo is armed_vacation ({{ trigger.id }})'
     - conditions:
       - condition: trigger
         id:
