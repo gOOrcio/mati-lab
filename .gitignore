@@ -38,8 +38,11 @@ uptime-kuma/data
 
 .ai
 
-# AI outputs — not committed to git
-.claude/
+# AI outputs — not committed to git, except shared project skills listed below
+.claude/*
+!.claude/skills/
+.claude/skills/*
+!.claude/skills/budget-analyst/
 docs/superpowers/
 docs/design/
 docs/specs/
