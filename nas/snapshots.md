@@ -164,3 +164,14 @@ ssh truenas_admin@192.168.1.65 'sudo zfs rollback bulk/photos@auto-YYYY-MM-DD_HH
 # Clone a snapshot somewhere non-destructive to inspect
 ssh truenas_admin@192.168.1.65 'sudo zfs clone bulk/photos@auto-... bulk/_restore-test'
 ```
+
+## Ad-hoc pre-change snapshots (delete after soak)
+
+Taken by hand before a risky change. Not part of any task, so nothing prunes them.
+
+| Snapshot | Taken | Why | Delete when |
+|---|---|---|---|
+| `fast/databases@pre-hermes-v1.0.4-20261215` | 2026-12-15 | Hermes v0.23.6 → v1.0.4 upgrade (Hermes data is a plain dir under `fast/databases`) | v1.0 soaked ~2 weeks |
+| `fast/databases/hermes-investor-bundle@pre-hermes-v1.0.4-20261215` | 2026-12-15 | same | same |
+
+Delete with `midclt call zfs.snapshot.delete '<name>'`.

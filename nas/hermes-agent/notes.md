@@ -1,8 +1,8 @@
 # Hermes Agent (NAS) — catalogue app
 
 TrueNAS Scale **catalogue app** `hermes-agent` (train `community`, chart
-version `1.0.34`, image `nousresearch/hermes-agent:v0.22.5`, Python 3.14;
-chart 1.0.36 available as of 2026-11-03). Replaces the
+version `1.0.52`, image `nousresearch/hermes-agent:v1.0.4`, Python 3.14.9;
+upgraded from v0.23.6 / chart 1.0.48 on 2026-12-15 — see "v1.0 upgrade" below). Replaces the
 bespoke Custom App formerly at `nas/hermes/`, which was **deleted via the UI
 on 2026-07-31** (no longer a rollback target — see `nas/hermes/notes.md`).
 Single `gateway run` container; no separate dashboard
@@ -184,6 +184,49 @@ described under "Plugin bundle", then `app.redeploy`. **Verify only with
 Grafana alert (`hermes-investor-plugin-missing`) now pages ntfy on the
 `skill not found, skipping` line or a plugin load error.
 
+## v1.0 upgrade (2026-12-15) — what changed for us
+
+v0.23.6 → **v1.0.4** (chart 1.0.48 → 1.0.52) went through `app.upgrade`
+cleanly: ~80 s in `DEPLOYING`, then healthy with 0 restarts, Telegram
+reconnected, OIDC dashboard and `/health` unchanged, and the
+`hermes-investor` shim loaded (30 tools, 14 skills). Python stayed 3.14.9, so
+the plugin bundle did not need a rebuild. A rollback snapshot was taken first:
+`fast/databases@pre-hermes-v1.0.4-20261215` (the Hermes data dir is a plain
+directory, not its own dataset). Delete it once v1.0 has soaked.
+
+Things v1.0 does that are worth knowing:
+
+- **Default catalogue plugins auto-install on upgrade / `hermes update`.**
+  This upgrade pulled in `google`, `qqbot` and `weixin` (the messaging
+  platforms moved out of core). `qqbot` and `weixin` are unused and were
+  **disabled** (`hermes plugins disable <name>`). Check
+  `hermes plugins list --plain --no-bundled` after every upgrade for new
+  arrivals. Catalogue plugins also auto-update by default now.
+- **`hermes plugins validate <path>`** is new and stricter than the loader. It
+  checks the manifest against what `register()` really does, and runs a
+  security scan. The investor plugin loaded but failed it (manifest drift +
+  a `plugin.yaml` symlink flagged `symlink_escape`), fixed in
+  hermes-investor#100. Run it after every bundle deploy:
+  `docker exec -u 568:568 ix-hermes-agent-hermes-agent-1 hermes plugins validate /opt/data/plugins/hermes-investor`.
+- **`session_reset` (idle/daily conversation resets) is inert.** The gateway now
+  warns `session_reset.mode: both is no longer applied`. Upstream actually
+  removed the timers in v2026.9.11, so this was already true on v0.23.6; v1.0
+  only started saying so. Restoring them needs the **community** plugin
+  `hermes-session-reset-policy` (fastfinge, MIT; reviewed 2026-12-15, looks
+  careful: lazy reset on the next inbound message, goes through the `/new`
+  funnel). It was installed, reviewed and **removed again**: enabling it would
+  change long-standing behaviour, so it's the owner's call. Install +
+  `hermes plugins enable hermes-session-reset-policy` if wanted.
+- Webhook senders must use `X-Webhook-Signature-V2` + `X-Webhook-Timestamp`
+  (old header → 401). We have no Hermes webhook senders.
+- Dashboard chats now run in the gateway by default (`dashboard.sessions:
+  legacy` restores the old in-process mode). Plugin API dropped `SessionDB` /
+  `hermes_state`; the investor plugin uses neither.
+- Unchanged and still relied on: `/opt/hermes/.venv/bin/hermes` (backup
+  script's absolute path), `hermes backup -o`, `hermes plugins list`, the
+  OIDC env vars, `plugins.load_timeout_seconds`, the cron output layout
+  `cron/output/<job_id>/<ts>.md`.
+
 ## Storage
 
 | Role | Type | Path (host → container) | Owner | Read-only? |
@@ -313,10 +356,11 @@ Catalogue apps upgrade by chart `version` bump, not image rebuild:
    new image so the compiled wheels — pydantic-core, pandas/numpy —
    ABI-match). No image build for us either way; the bundle is a plain
    `uv pip install --target` tree loaded through the directory-plugin shim.
-4. Verify: container `Up` with 0 restarts, `docker exec -u 568
+4. Verify (after a ZFS snapshot of `fast/databases` taken before step 2): container `Up` with 0 restarts, `docker exec -u 568
    ix-hermes-agent-hermes-agent-1 hermes plugins list` shows
    `hermes-investor │ enabled │ … │ user` (root channel; the build script
-   does this for you), dashboard returns 200 on `:30262`, a one-shot
+   does this for you), `hermes plugins validate /opt/data/plugins/hermes-investor`
+   passes, no unwanted new entries in `hermes plugins list --plain --no-bundled`, dashboard returns 200 on `:30262`, a one-shot
    `hermes -z "PONG"` authenticates against Telegram, and the next investor
    cron run has no `skill not found` line in Loki.
 

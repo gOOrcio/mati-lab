@@ -2,7 +2,7 @@
   "app_name": "hermes",
   "catalog_app": "hermes-agent",
   "train": "community",
-  "version": "1.0.34",
+  "version": "1.0.52",
   "values": {
     "hermes_agent": {
       "gateway_key": "__FROM_PM__homelab/hermes/gateway-key",
