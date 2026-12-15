@@ -247,6 +247,28 @@ from before these changes: `config.yaml.bak-20261215-pre-v1-features`.
 Already present before v1.0 and still working: MCP servers `vault-rag`
 (`:30019`) and `qbittorrent` (`:30020`).
 
+### Pending: read-only Home Assistant MCP
+
+Waits on an HA long-lived token (`hermes-nas`, inventory row "Long-lived token for
+Hermes MCP"). The user writes it once in a real terminal on the NAS
+(`read -rs T; printf '%s' "$T" > /tmp/ha_mcp_token`). A root-channel script then
+appends `HA_MCP_TOKEN=` to `/mnt/fast/databases/hermes/data/.env` (568, 0600) and
+deletes the temp file. After that, as 568:
+
+```bash
+hermes config set mcp_servers.home-assistant.url http://192.168.1.155/api/mcp
+hermes config set mcp_servers.home-assistant.headers.Authorization 'Bearer ${HA_MCP_TOKEN}'
+hermes config set mcp_servers.home-assistant.trust untrusted
+# allow-list only (exact names or fnmatch globs on the server's tool names):
+#   homeassistant__GetLiveContext, llm__GetDateTime, history__*, search__search,
+#   spook__get_states, spook__timeline, spook__why, spook__why_not,
+#   system_log__get_entries, repairs__get_issues
+hermes mcp test home-assistant
+```
+
+No `call_action`, intents or `spook__*` writes: Hermes reads Telegram and web
+content, so prompt injection must never reach the house.
+
 The hermes-investor plugin also uses v1.0 features (hermes-investor#101): the
 track-record hook injects on the first turn only (`is_first_turn`; Hermes replays
 injected context on every later turn), tool errors pass through
