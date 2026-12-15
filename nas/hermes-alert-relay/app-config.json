@@ -1,0 +1,46 @@
+{
+  "app_name": "hermes-alert-relay",
+  "custom_app": true,
+  "values": {"ix_context": {}},
+  "custom_compose_config": {
+    "services": {
+      "hermes-alert-relay": {
+        "image": "python:3.13-alpine",
+        "restart": "unless-stopped",
+        "user": "568:568",
+        "read_only": true,
+        "command": ["python", "-u", "/app/relay.py"],
+        "environment": {
+          "TARGET_URL": "http://hermes-agent:8644/webhooks/homelab-alerts",
+          "LISTEN_PORT": "8080",
+          "MAX_FORWARDS_PER_HOUR": "6",
+          "RELAY_TOKEN_FILE": "/secrets/relay_token",
+          "WEBHOOK_SECRET_FILE": "/secrets/webhook_secret"
+        },
+        "volumes": [
+          "/mnt/fast/databases/hermes-alert-relay/relay.py:/app/relay.py:ro",
+          "/mnt/fast/databases/hermes-alert-relay/secrets:/secrets:ro"
+        ],
+        "ports": [
+          {"mode": "host", "protocol": "tcp", "published": 30265, "target": 8080}
+        ],
+        "networks": ["default", "hermes"],
+        "healthcheck": {
+          "test": ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health', timeout=3)"],
+          "interval": "60s",
+          "timeout": "5s",
+          "retries": 3
+        },
+        "labels": [
+          "homepage.group=NAS",
+          "homepage.name=Hermes alert relay",
+          "homepage.icon=mdi-bell-ring",
+          "homepage.description=Signs Alertmanager/Grafana alerts for Hermes triage"
+        ]
+      }
+    },
+    "networks": {
+      "hermes": {"name": "ix-hermes-agent_default", "external": true}
+    }
+  }
+}

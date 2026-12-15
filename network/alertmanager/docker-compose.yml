@@ -19,6 +19,7 @@ services:
     volumes:
       - ./alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
       - ./ntfy-token:/etc/alertmanager/ntfy-token:ro
+      - ./hermes-relay-token:/etc/alertmanager/hermes-relay-token:ro
       - alertmanager-data:/alertmanager
     labels:
       - "com.docker.compose.project=alertmanager"

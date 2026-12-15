@@ -21,6 +21,14 @@ route:
     # Alertmanager API by network/deadman/alerting-deadman.sh). Never notify.
     - matchers: [alertname="Watchdog"]
       receiver: 'null'
+    # Every real alert also goes to Hermes for an LLM triage note in Telegram
+    # (nas/hermes-alert-relay). continue: true, and ntfy is an explicit catch-all
+    # below: once any child route matches, Alertmanager no longer falls back to
+    # the root receiver. Longer repeat: a re-triage every 12 h would only cost.
+    - receiver: hermes-relay
+      continue: true
+      repeat_interval: 24h
+    - receiver: ntfy
 
 receivers:
   - name: 'null'
@@ -35,6 +43,18 @@ receivers:
           authorization:
             type: Bearer
             credentials_file: /etc/alertmanager/ntfy-token
+
+  - name: hermes-relay
+    webhook_configs:
+      - url: 'http://192.168.1.65:30265/alert'
+        send_resolved: false
+        max_alerts: 20
+        http_config:
+          # Shared bearer with the relay (NAS /mnt/fast/databases/hermes-alert-relay/
+          # secrets/relay_token); rotation row in nas/secrets-inventory.md.
+          authorization:
+            type: Bearer
+            credentials_file: /etc/alertmanager/hermes-relay-token
 
 inhibit_rules:
   # If a pool is critical-full, suppress the warning-full alert for the same pool.

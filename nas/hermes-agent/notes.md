@@ -227,6 +227,53 @@ Things v1.0 does that are worth knowing:
   OIDC env vars, `plugins.load_timeout_seconds`, the cron output layout
   `cron/output/<job_id>/<ts>.md`.
 
+## v1.0 features in use (2026-12-15)
+
+Set with `hermes config set` / `hermes cron edit` as UID 568, which takes v1.0's
+config-write lock (don't hand-edit `config.yaml` while the gateway runs). Backup
+from before these changes: `config.yaml.bak-20261215-pre-v1-features`.
+
+| Setting | Value | Why |
+|---|---|---|
+| `delegation.max_iterations` | `60` | v1.0 removed the 250-step cap on subagents (default is now unlimited). 60 matches `agent.max_turns`, so a looping child can't burn the LiteLLM budget. |
+| `providers.mati-litellm.models.{agent-default,agent-smart}.prompt_caching` | `true` | **The big one.** With `provider: custom` and a model alias that isn't named "claude", Hermes sent no cache markers, so only LiteLLM's system-prompt injection cached anything. Declaring the capability on the route (matched by `base_url`) makes Hermes mark the conversation too. Measured: cached input went from flat ~19k (26% of a 73k daily-watch call) to 94–96% of every call. Tool messages through LiteLLM: no 400s (tested). |
+| `prompt_caching.cache_ttl` | `auto` | 1h tier for human chats (Telegram replies minutes apart), 5m for cron/webhook/one-shots. Was pinned to `5m`. |
+| `compression.idle_compact_after_seconds` | `1800` | A chat resumed after 30 min idle is compacted before the first reply instead of re-reading stale history. |
+| `plugins.auto_apply` | `false` | v1.0 auto-applies catalogue plugin updates by default. Upgrades stay deliberate. |
+| cron `reasoning_effort` | low: daily-watch, outcomes, release-watcher · medium: weekly-digest, discovery, discovery-audit, speculative · high: monthly standard/retirement | Both aliases are Claude Sonnet 5 via LiteLLM; thinking tokens are output tokens. Script-only jobs (tracker, BIP, budget-guard) don't use an LLM. |
+| `platforms.webhook` | enabled, port 8644 (not published) | Route `homelab-alerts` for `nas/hermes-alert-relay`. |
+| API server `:30264` | allow-listed to Pi + dev PC | `nas/firewall/`. |
+
+Already present before v1.0 and still working: MCP servers `vault-rag`
+(`:30019`) and `qbittorrent` (`:30020`).
+
+### Pending: read-only Home Assistant MCP
+
+Waits on an HA long-lived token (`hermes-nas`, inventory row "Long-lived token for
+Hermes MCP"). The user writes it once in a real terminal on the NAS
+(`read -rs T; printf '%s' "$T" > /tmp/ha_mcp_token`). A root-channel script then
+appends `HA_MCP_TOKEN=` to `/mnt/fast/databases/hermes/data/.env` (568, 0600) and
+deletes the temp file. After that, as 568:
+
+```bash
+hermes config set mcp_servers.home-assistant.url http://192.168.1.155/api/mcp
+hermes config set mcp_servers.home-assistant.headers.Authorization 'Bearer ${HA_MCP_TOKEN}'
+hermes config set mcp_servers.home-assistant.trust untrusted
+# allow-list only (exact names or fnmatch globs on the server's tool names):
+#   homeassistant__GetLiveContext, llm__GetDateTime, history__*, search__search,
+#   spook__get_states, spook__timeline, spook__why, spook__why_not,
+#   system_log__get_entries, repairs__get_issues
+hermes mcp test home-assistant
+```
+
+No `call_action`, intents or `spook__*` writes: Hermes reads Telegram and web
+content, so prompt injection must never reach the house.
+
+The hermes-investor plugin also uses v1.0 features (hermes-investor#101): the
+track-record hook injects on the first turn only (`is_first_turn`; Hermes replays
+injected context on every later turn), tool errors pass through
+`ctx.redact_text`, and CI runs `hermes plugins validate`.
+
 ## Storage
 
 | Role | Type | Path (host → container) | Owner | Read-only? |
@@ -356,7 +403,9 @@ Catalogue apps upgrade by chart `version` bump, not image rebuild:
    new image so the compiled wheels — pydantic-core, pandas/numpy —
    ABI-match). No image build for us either way; the bundle is a plain
    `uv pip install --target` tree loaded through the directory-plugin shim.
-4. Verify (after a ZFS snapshot of `fast/databases` taken before step 2): container `Up` with 0 restarts, `docker exec -u 568
+4. Bump `container.image` in hermes-investor `.gitea/workflows/plugin-validate.yml`
+   to the new tag (CI validates the plugin against the image prod runs).
+5. Verify (after a ZFS snapshot of `fast/databases` taken before step 2): container `Up` with 0 restarts, `docker exec -u 568
    ix-hermes-agent-hermes-agent-1 hermes plugins list` shows
    `hermes-investor │ enabled │ … │ user` (root channel; the build script
    does this for you), `hermes plugins validate /opt/data/plugins/hermes-investor`
