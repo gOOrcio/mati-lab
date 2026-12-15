@@ -1125,7 +1125,7 @@
       - action: logbook.log
         data:
           name: Heating
-          message: 'back to auto ({{ trigger.id }})'
+          message: back to auto ({{ trigger.id }})
   mode: queued
 - id: heating_window_t1_drop
   alias: Heating – window open by T1 drop (room off up to 20 min)
@@ -2581,3 +2581,24 @@
         target:
           entity_id: switch.bedroom_plug
   mode: queued
+- id: office_tv_bars_static
+  alias: Matt's Office – TV light bars always come on in static warm colour
+  description: Any turn-on (automations, button, Apple Home, Govee app) gets an explicit
+    colour right after, so the bars never resume a remembered music/scene mode. Brightness
+    is left as is.
+  triggers:
+  - trigger: state
+    entity_id: light.rgbic_tv_light_bars
+    from: 'off'
+    to: 'on'
+  conditions: []
+  actions:
+  - action: light.turn_on
+    target:
+      entity_id: light.rgbic_tv_light_bars
+    data:
+      rgb_color:
+      - 255
+      - 100
+      - 0
+  mode: restart

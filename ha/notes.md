@@ -601,3 +601,13 @@ The iOS Companion App's watch shows only scripts and scenes, so each bedroom con
 - Turning on a wall lamp after 19:30 from the watch also switches off the bedroom Christmas lights
   (`xmas_bedroom`), as designed.
 - A heating schedule can later override a manual ±0.5 °C change.
+
+## Office TV light bars: always static on (2026-12-15)
+
+- **Problem:** the Govee RGBIC TV light bars sometimes came on colourful and sound-reactive instead of
+  static warm. A plain `light.turn_on` (office automations, Apple Home) lets the bars resume the mode
+  they last remembered, and govee2mqtt does not report music modes, so HA still showed a static colour.
+- **Fix:** `office_tv_bars_static`: on every `off → on` of `light.rgbic_tv_light_bars`, whatever the
+  source, send `rgb_color: [255, 100, 0]` (same warm orange as the gaming bars), brightness untouched.
+  A colour command always switches the bars to static mode. A ~1 s flash of the old mode is possible.
+- To change the colour: set it in the Govee app, read `rgb_color` from HA, update the automation.
