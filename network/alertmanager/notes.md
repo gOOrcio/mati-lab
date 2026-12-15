@@ -30,7 +30,15 @@ simpler than chasing a proper exporter today.
 
 ## Routing
 
-Single route to a single receiver (`ntfy`). Group by `[alertname, host, pool]`,
+Two receivers since 2026-12-15. Every alert except `Watchdog` goes to **both**
+`hermes-relay` (LLM triage in Telegram via `nas/hermes-alert-relay`,
+`continue: true`, `repeat_interval: 24h`, firing only) and `ntfy`. ntfy is an
+explicit catch-all child route, because once any child route matches,
+Alertmanager no longer falls back to the root receiver. Check with
+`amtool config routes test --config.file=alertmanager.yml alertname=X` →
+`hermes-relay,ntfy`.
+
+Originally a single route to a single receiver (`ntfy`). Group by `[alertname, host, pool]`,
 group_wait 10s, group_interval 5m, repeat_interval 12h. Inhibit rule
 suppresses warning-pool-full when critical-pool-full fires for the same
 (pool, host).
