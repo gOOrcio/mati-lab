@@ -12,3 +12,13 @@ contactPoints:
           title: "{{ template \"mati-lab.title\" . }}"
           message: "{{ template \"mati-lab.message\" . }}"
         disableResolveMessage: false
+      # LLM triage of every firing alert, via nas/hermes-alert-relay (the relay
+      # adds the Hermes webhook signature). Token from grafana/.env.
+      - uid: hermes-relay
+        type: webhook
+        settings:
+          url: http://192.168.1.65:30265/alert
+          httpMethod: POST
+          authorization_scheme: Bearer
+          authorization_credentials: ${HERMES_RELAY_TOKEN}
+        disableResolveMessage: true

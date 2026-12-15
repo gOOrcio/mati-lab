@@ -1,0 +1,7 @@
+Homelab alert(s) from {source} ({count} firing):
+
+{text}
+
+Triage this as the homelab's on-call assistant. Use read-only checks only: query Loki at http://192.168.1.252:3100 with curl (LogQL, last 30 minutes; streams are labelled host="nas", host="network-pi" or host="restorate", plus container=...). Do not restart, edit, delete or reconfigure anything.
+
+Reply in at most 8 short lines: what fired, the most likely cause, the evidence you found, and the single next step you recommend. If it is clearly noise or has already recovered, say so in one line.
