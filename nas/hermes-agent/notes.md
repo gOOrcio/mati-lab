@@ -243,6 +243,7 @@ from before these changes: `config.yaml.bak-20261215-pre-v1-features`.
 | cron `reasoning_effort` | low: daily-watch, outcomes, release-watcher · medium: weekly-digest, discovery, discovery-audit, speculative · high: monthly standard/retirement | Both aliases are Claude Sonnet 5 via LiteLLM; thinking tokens are output tokens. Script-only jobs (tracker, BIP, budget-guard) don't use an LLM. |
 | `platforms.webhook` | enabled, port 8644 (not published) | Route `homelab-alerts` for `nas/hermes-alert-relay`. |
 | API server `:30264` | allow-listed to Pi + dev PC | `nas/firewall/`. |
+| `platforms.telegram.extra.dm_topics` | Investor 2278, Budget 2280, Watchers 2282, Homelab 2284 | One DM topic per job family (Threaded Mode on in the BotFather **Mini App**). Cron `deliver: telegram:<home chat>:<thread_id>`. The webhook route has `deliver_extra.thread_id` (no CLI flag; edit `webhook_subscriptions.json`). Topics are created only when the Telegram adapter starts, so after changing the list run `app.redeploy hermes-agent`; a no-op `config set` won't recreate them. |
 
 Already present before v1.0 and still working: MCP servers `vault-rag`
 (`:30019`) and `qbittorrent` (`:30020`).
