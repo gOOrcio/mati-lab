@@ -34,5 +34,31 @@ class T(unittest.TestCase):
         b = relay.Budget(2)
         self.assertEqual([b.take(), b.take(), b.take()], [True, True, False])
 
+class Logs(unittest.TestCase):
+    def test_selector_from_host_container_instance(self):
+        self.assertEqual(relay.loki_selector({"host": "nas", "container": "grafana"}), '{host="nas", container=~".*grafana.*"}')
+        self.assertEqual(relay.loki_selector({"instance": "192.168.1.252:9100"}), '{host="network-pi"}')
+        self.assertIsNone(relay.loki_selector({"job": "node", "host": "unknown-box"}))
+    def test_scrub(self):
+        out = relay.scrub("x Authorization: Bearer abc123 password=hunter2 api_key: zzz")
+        for leaked in ("abc123", "hunter2", "zzz"):
+            self.assertNotIn(leaked, out)
+    def test_context_dedupes_and_caps(self):
+        calls = []
+        def fake(sel):
+            calls.append(sel); return ["E" * 300] * 30
+        alerts = [{"labels": {"host": "nas"}}, {"labels": {"host": "nas"}}, {"labels": {"host": "network-pi"}}]
+        out = relay.log_context(alerts, fetch=fake)
+        self.assertEqual(len(calls), 2)
+        self.assertLessEqual(len(out), relay.LOG_CONTEXT_MAX + 20)
+    def test_context_without_labels(self):
+        self.assertIn("no logs were fetched", relay.log_context([{"labels": {}}], fetch=lambda s: ["x"]))
+    def test_loki_down_is_empty(self):
+        old = relay.LOKI_URL; relay.LOKI_URL = "http://127.0.0.1:9"
+        try:
+            self.assertEqual(relay.fetch_logs('{host="nas"}'), [])
+        finally:
+            relay.LOKI_URL = old
+
 if __name__ == "__main__":
     unittest.main()
