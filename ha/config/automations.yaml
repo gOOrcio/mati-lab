@@ -261,8 +261,10 @@
   mode: single
 - id: klarta_evening_turbo
   alias: Klarta – 20:00 on, turbo, target 75 % (if someone is home)
-  description: 'Turns the Klarta on only if the bedroom T1 humidity is below target
-    − 3 (heating-style hold: klarta_humidity_hold).'
+  description: 'Turns the Klarta on only if binary_sensor.bedroom_wants_humidifying
+    is on (T1 humidity < target − 3 and bedroom dew point < dew-point limit − 1.5);
+    with an empty tank it calls script.klarta_no_water_alert instead. Regulation afterwards:
+    klarta_humidity_hold.'
   triggers:
   - trigger: time
     at: '20:00:00'
@@ -272,13 +274,25 @@
     above: 0
   actions:
   - if:
-    - condition: template
-      value_template: '{{ states(''sensor.bedroom_sensor_humidity'')|float(0) < states(''input_number.bedroom_humidity_target'')|float(45)
-        - 3 }}'
+    - condition: state
+      entity_id: binary_sensor.bedroom_wants_humidifying
+      state: 'on'
     then:
-    - action: humidifier.turn_on
-      target:
-        entity_id: humidifier.bedroom_klarta_humea
+    - if:
+      - condition: state
+        entity_id: sensor.bedroom_klarta_humea_water_level
+        state: '0'
+      then:
+      - action: script.turn_on
+        target:
+          entity_id: script.klarta_no_water_alert
+        data:
+          variables:
+            reason: The 20:00 turbo start
+      else:
+      - action: humidifier.turn_on
+        target:
+          entity_id: humidifier.bedroom_klarta_humea
   - action: humidifier.set_mode
     target:
       entity_id: humidifier.bedroom_klarta_humea
@@ -309,8 +323,10 @@
   mode: single
 - id: klarta_night_mode
   alias: Klarta – 21:00 on + night mode, target 75 % (if someone is home)
-  description: 'Turns the Klarta on only if the bedroom T1 humidity is below target
-    − 3 (heating-style hold: klarta_humidity_hold).'
+  description: 'Turns the Klarta on only if binary_sensor.bedroom_wants_humidifying
+    is on (T1 humidity < target − 3 and bedroom dew point < dew-point limit − 1.5);
+    with an empty tank it calls script.klarta_no_water_alert instead. Regulation afterwards:
+    klarta_humidity_hold.'
   triggers:
   - trigger: time
     at: '21:00:00'
@@ -320,13 +336,25 @@
     above: 0
   actions:
   - if:
-    - condition: template
-      value_template: '{{ states(''sensor.bedroom_sensor_humidity'')|float(0) < states(''input_number.bedroom_humidity_target'')|float(45)
-        - 3 }}'
+    - condition: state
+      entity_id: binary_sensor.bedroom_wants_humidifying
+      state: 'on'
     then:
-    - action: humidifier.turn_on
-      target:
-        entity_id: humidifier.bedroom_klarta_humea
+    - if:
+      - condition: state
+        entity_id: sensor.bedroom_klarta_humea_water_level
+        state: '0'
+      then:
+      - action: script.turn_on
+        target:
+          entity_id: script.klarta_no_water_alert
+        data:
+          variables:
+            reason: The 21:00 night-mode start
+      else:
+      - action: humidifier.turn_on
+        target:
+          entity_id: humidifier.bedroom_klarta_humea
   - action: humidifier.set_humidity
     target:
       entity_id: humidifier.bedroom_klarta_humea
@@ -1322,12 +1350,16 @@
   mode: queued
 - id: klarta_humidity_hold
   alias: Klarta – hold bedroom humidity on the T1 sensor (20:00–09:00, someone home)
-  description: Regulates on sensor.bedroom_sensor_humidity (Aqara T1) instead of the
-    Klarta's own sensor, which sits next to the unit and reads ~26 %. On below target
-    − 3, off above target + 2. Target input_number.bedroom_humidity_target (45 % default;
-    >50 % risks window condensation in frost). The Klarta's own target stays 75 (max)
-    so it never stops itself. Only turns on 20:00–09:00 with someone home and water
-    present (DP101 = 1).
+  description: Regulates on the bedroom Aqara T1 (the Klarta's own sensor sits next
+    to the unit and reads ~26 %) and on condensation risk. On when binary_sensor.bedroom_wants_humidifying
+    (humidity < target − 3 AND dew point < sensor.bedroom_dew_point_limit − 1.5).
+    Off when humidity > target + 2 OR dew point >= limit. sensor.bedroom_dew_point_limit
+    = estimated window inner surface − 2 °C, surface = T_in − (T_in − T_out) × 0.4
+    (Daikin outdoor sensor). input_number.bedroom_humidity_target (45 %) is the comfort
+    cap. The Klarta's own target stays 75 (max) so it never stops itself. Only turns
+    on 20:00–09:00 with someone home and water present (DP101 = 1); if it would turn
+    on but the tank is empty (DP101 = 0) it calls script.klarta_no_water_alert (1
+    h cooldown).
   triggers:
   - trigger: state
     entity_id: sensor.bedroom_sensor_humidity
@@ -1335,6 +1367,10 @@
     entity_id: input_number.bedroom_humidity_target
   - trigger: time_pattern
     minutes: /10
+  - trigger: state
+    entity_id: binary_sensor.bedroom_wants_humidifying
+  - trigger: state
+    entity_id: sensor.bedroom_dew_point_limit
   conditions:
   - condition: time
     after: '20:00:00'
@@ -1343,10 +1379,12 @@
   - variables:
       h: '{{ states(''sensor.bedroom_sensor_humidity'')|float(0) }}'
       t: '{{ states(''input_number.bedroom_humidity_target'')|float(45) }}'
+      dp: '{{ states(''sensor.bedroom_comfort_dew_point'')|float(99) }}'
+      lim: '{{ states(''sensor.bedroom_dew_point_limit'')|float(-99) }}'
   - choose:
     - conditions:
       - condition: template
-        value_template: '{{ h > t + 2 }}'
+        value_template: '{{ h > t + 2 or dp >= lim }}'
       - condition: state
         entity_id: humidifier.bedroom_klarta_humea
         state: 'on'
@@ -1357,10 +1395,12 @@
       - action: logbook.log
         data:
           name: Klarta
-          message: 'off: bedroom {{ h }} % > target {{ t }} + 2'
+          message: 'off: bedroom {{ h }} % (target {{ t }} + 2) / dew point {{ dp
+            | round(1) }} °C (limit {{ lim }})'
     - conditions:
-      - condition: template
-        value_template: '{{ h > 0 and h < t - 3 }}'
+      - condition: state
+        entity_id: binary_sensor.bedroom_wants_humidifying
+        state: 'on'
       - condition: state
         entity_id: humidifier.bedroom_klarta_humea
         state: 'off'
@@ -1382,7 +1422,28 @@
       - action: logbook.log
         data:
           name: Klarta
-          message: 'on: bedroom {{ h }} % < target {{ t }} − 3'
+          message: 'on: bedroom {{ h }} % < target {{ t }} − 3, dew point {{ dp |
+            round(1) }} °C < limit {{ lim }} − 1.5'
+    - conditions:
+      - condition: state
+        entity_id: binary_sensor.bedroom_wants_humidifying
+        state: 'on'
+      - condition: state
+        entity_id: humidifier.bedroom_klarta_humea
+        state: 'off'
+      - condition: numeric_state
+        entity_id: zone.home
+        above: 0
+      - condition: state
+        entity_id: sensor.bedroom_klarta_humea_water_level
+        state: '0'
+      sequence:
+      - action: script.turn_on
+        target:
+          entity_id: script.klarta_no_water_alert
+        data:
+          variables:
+            reason: The humidity hold
   mode: single
 - id: frigate_feed_heartbeat
   alias: Kamera – heartbeat do Uptime Kuma (obraz OK)
@@ -2602,3 +2663,83 @@
       - 100
       - 0
   mode: restart
+- id: heating_knob_turn_adopt
+  alias: Heating – adopt a turn at the thermostat dial as the room target
+  description: 'Better Thermostat 2.0.1 adopts only the first click of a dial turn
+    on a W600; it then writes its own valve setpoint and drops every further click
+    until the TRV confirms that write (target_temperature_received=False), so turning
+    5 -> 24 left the target at 5.5. This follows the dial until it has been quiet
+    for 3 s and sends the last dial value to the room''s Better Thermostat. BT''s
+    own writes during the turn (usually big jumps, 5 <-> 30) are ignored, not treated
+    as the end of the turn. A burst of >= 2 consecutive 0.5 steps is the signature
+    of a hand on the dial: BT itself never writes twice within ~16 s (write budget).
+    Holds until the room''s next target change, like a change in Apple Home/HA.'
+  triggers:
+  - trigger: state
+    entity_id:
+    - climate.bathroom_thermostat
+    - climate.bedroom_thermostat
+    - climate.living_room_thermostat_left
+    - climate.living_room_thermostat_right
+    attribute: temperature
+  conditions:
+  - condition: template
+    value_template: '{% set a = trigger.from_state.attributes.temperature %} {% set
+      b = trigger.to_state.attributes.temperature %} {{ a is number and b is number
+      and ((b - a) | abs | round(1)) == 0.5 }}'
+  actions:
+  - variables:
+      trv: '{{ trigger.entity_id }}'
+      bt: "{{ {'climate.bathroom_thermostat': 'climate.bathroom_heating',\n    'climate.bedroom_thermostat':
+        'climate.bedroom_heating',\n    'climate.living_room_thermostat_left': 'climate.living_room_heating',\n
+        \   'climate.living_room_thermostat_right': 'climate.living_room_heating'}[trv]
+        }}"
+      last: '{{ trigger.to_state.attributes.temperature }}'
+      clicks: 1
+      done: false
+  - repeat:
+      sequence:
+      - wait_for_trigger:
+        - trigger: state
+          entity_id:
+          - climate.bathroom_thermostat
+          - climate.bedroom_thermostat
+          - climate.living_room_thermostat_left
+          - climate.living_room_thermostat_right
+          attribute: temperature
+        timeout: 3
+        continue_on_timeout: true
+      - if:
+        - condition: template
+          value_template: '{{ wait.trigger is none }}'
+        then:
+        - variables:
+            done: true
+        else:
+        - if:
+          - condition: template
+            value_template: '{{ wait.trigger.entity_id == trv }}'
+          then:
+          - variables:
+              step: '{% set a = wait.trigger.from_state.attributes.temperature %}
+                {% set b = wait.trigger.to_state.attributes.temperature %} {{ ((b
+                - a) | abs | round(1)) if (a is number and b is number) else 99 }}'
+          - if:
+            - condition: template
+              value_template: '{{ step == 0.5 }}'
+            then:
+            - variables:
+                last: '{{ wait.trigger.to_state.attributes.temperature }}'
+                clicks: '{{ clicks + 1 }}'
+      until:
+      - condition: template
+        value_template: '{{ done or repeat.index >= 120 }}'
+  - condition: template
+    value_template: '{{ clicks >= 2 and 5 <= last | float(0) <= 30 }}'
+  - action: climate.set_temperature
+    target:
+      entity_id: '{{ bt }}'
+    data:
+      temperature: '{{ last }}'
+  mode: single
+  max_exceeded: silent

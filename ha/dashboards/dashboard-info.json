@@ -1030,6 +1030,13 @@
                   "entity": "sensor.bedroom_comfort_dew_point",
                   "name": "Dew point °C",
                   "y_axis": "secondary"
+                },
+                {
+                  "entity": "sensor.bedroom_dew_point_limit",
+                  "name": "Dew-point limit °C",
+                  "y_axis": "secondary",
+                  "color": "#e05252",
+                  "show_fill": false
                 }
               ],
               "name": "Humidity & dew point"

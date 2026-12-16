@@ -611,3 +611,72 @@ The iOS Companion App's watch shows only scripts and scenes, so each bedroom con
   source, send `rgb_color: [255, 100, 0]` (same warm orange as the gaming bars), brightness untouched.
   A colour command always switches the bars to static mode. A ~1 s flash of the old mode is possible.
 - To change the colour: set it in the Govee app, read `rgb_color` from HA, update the automation.
+
+## Thermostat dial turns: adopt the final value (2026-12-16)
+
+Turning a W600 dial (e.g. 5 → 24) left the room target at 5.5. Debug log showed why: Better
+Thermostat 2.0.1 adopts the **first** click (5 → 5.5), immediately writes its own valve setpoint
+to the TRV, and then rejects every further click as `NOT adopted (... target_temperature_received=False)`
+until the TRV confirms that write, which it never does while the dial is moving. Setting the
+target in Apple Home / HA worked fine.
+
+- **Fix:** automation `heating_knob_turn_adopt`. On a 0.5 °C setpoint step on any of the four
+  W600s it waits until the dial is quiet for 3 s, and if there were ≥ 2 consecutive 0.5 steps it
+  sends the last dial value to the room's `climate.<room>_heating`. BT's own writes during the
+  turn (usually 5 or 30) are ignored rather than ending the turn: the first version stopped at
+  BT's write 0.6 s into a bedroom turn, which only worked because the turn was already over.
+  Holds until the room's next target change (same as an app change).
+- **Why "≥ 2 consecutive 0.5 steps" means a hand:** BT does nudge the TRV by 0.5 sometimes, but its
+  write budget never lets it write twice within ~16 s. A single click is adopted by BT natively.
+- **After a turn the TRV display jumps to BT's valve command** (30 ≈ open, 5 = closed); the room
+  target is on the "… Heating" entity. That is expected.
+- **Tested** by injecting a fake 30 → 29.5 → 29 → 28.5 burst via `POST /api/states`: Bathroom
+  Heating went to 28.5 (then restored to 24). Re-tested after the fix with a BT-style jump to 5
+  after the clicks: target = last click, jump ignored. **Real dial test passed** in the bedroom
+  (22 → 23, Bedroom Heating 23, valve opened).
+
+## Klarta: alert when an automation wants it on but the tank is empty (2026-12-16)
+
+Before, only `klarta_water_low` alerted (water 1 → 0 while running). With an already-empty tank the
+humidity hold silently skipped (it requires DP101 = 1), and the 20:00 / 21:00 starts turned it on
+regardless.
+
+- New `script.klarta_no_water_alert` (field `reason`): push to Mateusz with the "Remind me in 1 h"
+  button + logbook line, then a 1 h delay. `mode: single` + `max_exceeded: silent` makes that
+  delay the cooldown (the hold retries every 10 min). 22:00–07:00 the push is `passive` (no sound).
+- `klarta_evening_turbo`, `klarta_night_mode`: when humidity is low, `water_level = 0` → alert
+  instead of `humidifier.turn_on`.
+- `klarta_humidity_hold`: extra branch, same "would turn on" conditions but water 0 → alert.
+- Called via `script.turn_on` so the automations don't wait out the cooldown.
+- Only `state: '0'` alerts; `unavailable` (Tuya offline) does not.
+- **Tested** 2026-12-16 08:50 with an empty tank: target 45 → 60 → hold fired the alert, Klarta
+  stayed off; target back to 45, cooldown reset with `script.turn_off`.
+
+### Klarta regulates on condensation risk, not only on % (2026-12-16)
+
+The Klarta's own target stays 75 % (max) on purpose so it never stops itself; HA decides. New
+template helpers (UI helpers, stored in `.storage`, so the templates are recorded here):
+
+- `sensor.bedroom_dew_point_limit` (°C) = estimated window inner surface − 2 °C:
+  ```
+  {% set tin = states('sensor.bedroom_sensor_temperature') | float(20) %}
+  {% set tout = states('sensor.living_room_salon_climatecontrol_outdoor_temperature') | float(-10) %}
+  {% set f = 0.4 %}{% set surface = tin - (tin - tout) * f %}{{ (surface - 2) | round(1) }}
+  ```
+  `f = 0.4` is a cautious guess for ordinary double glazing incl. frames. At 20.4 °C inside this
+  allows: +6 °C out → 61 % RH, 0 → 52 %, −5 → 46 %, −10 → 40 %, −15 → 35 %. **If glass/frames fog
+  up, raise `f` (e.g. 0.5); if never, it can be lowered.**
+- `binary_sensor.bedroom_wants_humidifying` = T1 humidity > 0 and < target − 3 **and**
+  `sensor.bedroom_comfort_dew_point` (Thermal Comfort) < limit − 1.5.
+
+Automations: the 20:00 / 21:00 starts and the hold's "on" / "no water" branches use the binary
+sensor; the hold turns off at humidity > target + 2 **or** dew point ≥ limit. Unavailable sensors
+fail dry (dew point → 99, limit → −99). `input_number.bedroom_humidity_target` (45 %) is now the
+comfort cap. The limit is plotted on Climate → Bedroom → "Humidity & dew point".
+All inputs (humidity, temperature → Thermal Comfort dew point) are the Aqara T1
+`bedroom_sensor`; the Klarta's own humidity reading is not used.
+
+Tested 2026-12-16: empty tank → no-water push, Klarta stays off; refilled + wants=on (faked) →
+hold turns it on @75; limit faked to 9 °C (< dew point 12.2) → hold turns it off with the reason
+in the logbook; tank drained while running → existing "Water tank is empty" push. Note: at 58 %
+/ 12.2 °C dew point the real guard already blocks humidifying (limit 13.2 − 1.5).

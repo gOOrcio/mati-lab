@@ -196,3 +196,36 @@ watch_bedroom_cooler:
     data:
       temperature: '{{ [ (state_attr(''climate.bedroom_heating'',''temperature'')
         | float(20)) - 0.5, 16 ] | max }}'
+klarta_no_water_alert:
+  alias: Klarta – no-water alert (wanted to turn on, tank empty)
+  description: 'Called by the Klarta automations when they would turn the humidifier
+    on but DP101 water_level = 0. Pushes to Mateusz with the ''Remind me in 1 h''
+    button. Mode single + 1 h delay = cooldown: further attempts within the hour are
+    dropped silently (the hold automation retries every 10 min). 22:00–07:00 the push
+    is passive (no sound).'
+  fields:
+    reason:
+      description: Which automation wanted to turn it on
+      example: humidity hold
+  sequence:
+  - action: notify.mobile_app_iphone_mateusz
+    data:
+      title: Klarta – no water
+      message: '{{ reason | default(''An automation'') }} wanted to turn the Klarta
+        on (bedroom {{ states(''sensor.bedroom_sensor_humidity'') }} %), but the water
+        tank is empty – refill it.'
+      data:
+        push:
+          interruption-level: '{{ ''passive'' if now().hour >= 22 or now().hour <
+            7 else ''active'' }}'
+        actions:
+        - action: KLARTA_SNOOZE
+          title: Remind me in 1 h
+  - action: logbook.log
+    data:
+      name: Klarta
+      message: 'no water: {{ reason | default(''?'') }} wanted to turn it on'
+  - delay: 01:00:00
+  mode: single
+  max_exceeded: silent
+  icon: mdi:water-off
