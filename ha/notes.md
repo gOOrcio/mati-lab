@@ -680,3 +680,13 @@ Tested 2026-12-16: empty tank → no-water push, Klarta stays off; refilled + wa
 hold turns it on @75; limit faked to 9 °C (< dew point 12.2) → hold turns it off with the reason
 in the logbook; tank drained while running → existing "Water tank is empty" push. Note: at 58 %
 / 12.2 °C dew point the real guard already blocks humidifying (limit 13.2 − 1.5).
+
+### Klarta: 19:00 reminder to change stale water (2026-12-16)
+
+Automation `klarta_water_fresh` + UI helper `input_datetime.klarta_water_last_filled`. The helper
+is set to now when DP101 water_level goes 0 → 1 (held 1 min, i.e. tank emptied and refilled) or
+when the push's **"Water changed"** button (`KLARTA_WATER_CHANGED`) is tapped. Daily at 19:00, if
+water_level = 1, someone is home and the fill date is ≥ 3 calendar days ago → push to Mateusz;
+repeats every evening until reset. Topping up without the tank reading empty does not reset it
+(by design; use the button). Tested: backdated helper → push text OK; button → helper reset to
+now + logbook "water marked fresh (Water changed button)".

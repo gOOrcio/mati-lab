@@ -2743,3 +2743,68 @@
       temperature: '{{ last }}'
   mode: single
   max_exceeded: silent
+- id: klarta_water_fresh
+  alias: Klarta – 19:00 reminder to change the water after 3 days
+  description: Stores when the tank was last filled (water_level 0 -> 1, or the "Water
+    changed" button on the push) in input_datetime.klarta_water_last_filled. At 19:00,
+    if the tank has water, someone is home and it was filled 3+ calendar days ago,
+    push a reminder to swap the water for fresh. Repeats daily until changed.
+  triggers:
+  - trigger: state
+    entity_id: sensor.bedroom_klarta_humea_water_level
+    from: '0'
+    to: '1'
+    for: 00:01:00
+    id: filled
+  - trigger: event
+    event_type: mobile_app_notification_action
+    event_data:
+      action: KLARTA_WATER_CHANGED
+    id: filled
+  - trigger: time
+    at: '19:00:00'
+    id: check
+  conditions: []
+  actions:
+  - choose:
+    - conditions:
+      - condition: trigger
+        id: filled
+      sequence:
+      - action: input_datetime.set_datetime
+        target:
+          entity_id: input_datetime.klarta_water_last_filled
+        data:
+          datetime: '{{ now().strftime(''%Y-%m-%d %H:%M:%S'') }}'
+      - action: logbook.log
+        data:
+          name: Klarta
+          entity_id: humidifier.bedroom_klarta_humea
+          message: water marked fresh ({{ 'tank refilled' if trigger.platform == 'state'
+            else 'Water changed button' }})
+    - conditions:
+      - condition: trigger
+        id: check
+      - condition: state
+        entity_id: sensor.bedroom_klarta_humea_water_level
+        state: '1'
+      - condition: numeric_state
+        entity_id: zone.home
+        above: 0
+      - condition: template
+        value_template: '{% set f = states(''input_datetime.klarta_water_last_filled'')
+          | as_datetime %}{{ f is not none and (now().date() - f.date()).days >= 3
+          }}'
+      sequence:
+      - action: notify.mobile_app_iphone_mateusz
+        data:
+          title: Klarta – change the water
+          message: The water has been in the tank since {{ (states('input_datetime.klarta_water_last_filled')
+            | as_datetime).strftime('%a %d.%m') }} ({{ (now().date() - (states('input_datetime.klarta_water_last_filled')
+            | as_datetime).date()).days }} days) – pour it out and refill with fresh
+            water.
+          data:
+            actions:
+            - action: KLARTA_WATER_CHANGED
+              title: Water changed
+  mode: queued
