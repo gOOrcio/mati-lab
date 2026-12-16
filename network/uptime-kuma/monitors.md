@@ -52,7 +52,7 @@ mark a monitor green). They live in the password manager under
 | prometheus-external | HTTP | `https://prometheus.mati-lab.online/-/healthy` | via Caddy |
 | prometheus-internal | Keyword | `http://prometheus:9090/-/healthy` | `Healthy` — direct |
 | proxmox | HTTP | `https://proxmox.mati-lab.online/api2/json/version` | accepts `200-299,400-499` (401s unauthenticated) |
-| paperless | HTTP | `http://192.168.1.65:30125/accounts/login/` | 200, unauthenticated login page. Added 2026-11-02 |
+| paperless | HTTP | `http://192.168.1.65:30125/accounts/login/` + header `{"Host": "paperless.mati-lab.online"}` | 200, unauthenticated login page. Added 2026-11-02. **Needs the Host header since Paperless 3.x** (deployed 2026-12-05): with `PAPERLESS_URL` set, Django allows only that hostname + `localhost`, so a bare-IP probe gets 400 (was red 12-05 → 12-16, which also kept the `apps` group red) |
 | qdrant | Keyword | `http://192.168.1.65:30017/healthz` | `passed` |
 | stirling | Keyword | `http://192.168.1.65:30124/api/v1/info/status` | `"status":"UP"` — body is `{"version":"3.2.2","status":"UP"}`, unauthenticated. Added 2026-10-30 |
 | syncthing | Keyword | `http://192.168.1.65:30016/rest/noauth/health` | `OK` |
