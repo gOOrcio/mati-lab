@@ -14,6 +14,10 @@ small JSON document, signs it and POSTs it to the Hermes webhook route. A slidin
 one-hour budget caps forwards so an alert storm cannot become an LLM-bill storm;
 ntfy still gets every alert directly, so nothing is lost by dropping here.
 
+Hermes's webhook runs have no shell (deliberately: alert text is untrusted), so
+the relay also attaches the recent error-looking Loki lines for each alert's
+host/container. Best effort: if Loki is down the alert still goes through.
+
 Stdlib only. Secrets are read from files (never env, never logged).
 """
 
@@ -24,9 +28,11 @@ import hmac
 import json
 import logging
 import os
+import re
 import threading
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from collections import deque
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -39,6 +45,16 @@ MAX_PER_HOUR = int(os.environ.get("MAX_FORWARDS_PER_HOUR", "6"))
 MAX_BODY = 512 * 1024
 DROP_ALERTNAMES = {"Watchdog"}
 LABEL_KEYS = ("severity", "host", "instance", "job", "container", "pool", "service")
+LOKI_URL = os.environ.get("LOKI_URL", "http://192.168.1.252:3100")
+LOKI_WINDOW_S = int(os.environ.get("LOKI_WINDOW_SECONDS", "1800"))
+LOKI_LINES = 20          # per query
+LOG_CONTEXT_MAX = 6000   # chars of log text per forward, all alerts together
+# Loki `host` label values, by the IPs that show up in alert `instance` labels.
+HOST_BY_IP = {"192.168.1.65": "nas", "192.168.1.252": "network-pi", "192.168.1.1": "udr"}
+KNOWN_HOSTS = set(HOST_BY_IP.values())
+ERROR_FILTER = r'(?i)(error|fail|fatal|panic|exception|timeout|denied|refused|oom|unhealthy|crit)'
+_SECRETISH = re.compile(
+    r'(?i)((?:authorization|bearer|token|api[_-]?key|password|passwd|secret)["\']?\s*[:=]\s*["\']?(?:bearer\s+)?)[^\s"\',;&]+')
 
 
 def _read_secret(env_name: str) -> str:
@@ -77,6 +93,66 @@ def condense(payload: dict) -> dict | None:
         detail = a["description"] or a["summary"]
         lines.append(f"- {a['alertname']} ({where}) since {a['starts_at']}: {detail}".strip())
     return {"source": source, "count": len(firing), "alerts": firing, "text": "\n".join(lines)}
+
+
+def loki_selector(labels: dict) -> str | None:
+    """LogQL stream selector from an alert's labels; None when nothing narrows it down."""
+    host = labels.get("host") if labels.get("host") in KNOWN_HOSTS else None
+    if host is None and labels.get("instance"):
+        host = HOST_BY_IP.get(str(labels["instance"]).rsplit(":", 1)[0])
+    container = labels.get("container") or labels.get("service")
+    matchers = []
+    if host:
+        matchers.append(f'host="{host}"')
+    if container:
+        matchers.append(f'container=~".*{re.escape(str(container))}.*"'.replace("\\", "\\\\"))
+    return "{" + ", ".join(matchers) + "}" if matchers else None
+
+
+_ANSI = re.compile(r"\x1b\[[0-9;]*m")
+
+
+def scrub(line: str) -> str:
+    return _SECRETISH.sub(r"\1<redacted>", _ANSI.sub("", line))
+
+
+def fetch_logs(selector: str, now: float | None = None) -> list[str]:
+    """Newest-first error-looking lines for *selector* over the window; [] on any failure."""
+    now = time.time() if now is None else now
+    query = urllib.parse.urlencode({
+        # Loki logs each query it serves (org_id=fake), filter text included: drop those or they match themselves.
+        "query": f"{selector} != `org_id=fake` |~ `{ERROR_FILTER}`",
+        "start": str(int((now - LOKI_WINDOW_S) * 1e9)), "end": str(int(now * 1e9)),
+        "limit": str(LOKI_LINES), "direction": "backward",
+    })
+    try:
+        with urllib.request.urlopen(f"{LOKI_URL}/loki/api/v1/query_range?{query}", timeout=8) as resp:
+            data = json.load(resp)
+    except (OSError, ValueError) as exc:
+        LOG.warning("loki query failed for %s: %s", selector, exc)
+        return []
+    entries = []
+    for stream in (data.get("data") or {}).get("result") or []:
+        tag = (stream.get("stream") or {}).get("container") or (stream.get("stream") or {}).get("host", "?")
+        for ts, line in stream.get("values") or []:
+            entries.append((int(ts), f"[{tag}] {scrub(line.strip())[:240]}"))
+    entries.sort(reverse=True)
+    return [text for _, text in entries[:LOKI_LINES]]
+
+
+def log_context(alerts: list[dict], fetch=fetch_logs) -> str:
+    """One block per distinct selector, capped at LOG_CONTEXT_MAX chars overall."""
+    blocks, seen = [], set()
+    for a in alerts:
+        selector = loki_selector(a["labels"])
+        if selector is None or selector in seen:
+            continue
+        seen.add(selector)
+        lines = fetch(selector)
+        body = "\n".join(lines) if lines else "(no error-looking lines in the last %d min)" % (LOKI_WINDOW_S // 60)
+        blocks.append(f"{selector}:\n{body}")
+    text = "\n\n".join(blocks) or "(alert labels name no host or container, so no logs were fetched)"
+    return text if len(text) <= LOG_CONTEXT_MAX else text[:LOG_CONTEXT_MAX] + "\n…(truncated)"
 
 
 def sign(secret: str, body: bytes, timestamp: str) -> str:
@@ -138,6 +214,7 @@ class Handler(BaseHTTPRequestHandler):
         if not self.budget.take():
             LOG.warning("hourly budget (%d) spent; dropping %d alert(s)", MAX_PER_HOUR, condensed["count"])
             return self._reply(202, "budget spent; dropped")
+        condensed["logs"] = log_context(condensed["alerts"])
         body = json.dumps(condensed, separators=(",", ":")).encode()
         ts = str(int(time.time()))
         req = urllib.request.Request(TARGET_URL, data=body, method="POST", headers={

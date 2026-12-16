@@ -25,6 +25,13 @@ is never published.
   instance, job, container, pool, service.
 - At most `MAX_FORWARDS_PER_HOUR` (6) per rolling hour; extra alerts are logged
   and dropped. ntfy still gets them all directly.
+- **Log context.** Hermes webhook runs have no shell (by design: alert text is
+  untrusted). Before forwarding, the relay queries Loki (`LOKI_URL`, last 30 min,
+  20 newest lines matching error|fail|timeout|…) for each distinct host/container
+  in the alert labels (`host`, or `instance` IP → host, plus `container`/`service`).
+  It drops Loki's own query logs (`org_id=fake`), strips ANSI codes, masks
+  token/password-looking values, caps the block at 6 KB, and adds it as `{logs}`.
+  If Loki is down, the alert is still forwarded without logs.
 - The Alertmanager route has `repeat_interval: 24h` (ntfy keeps 12 h);
   Grafana's receiver has `disableResolveMessage: true`.
 
@@ -52,6 +59,12 @@ docker exec -u 568:568 -e HOME=/opt/data ix-hermes-agent-hermes-agent-1 hermes w
   --prompt "$(cat triage-prompt.txt)" --deliver telegram --deliver-chat-id "<TELEGRAM_HOME_CHANNEL>" \
   --signature generic --secret "$(cat /mnt/fast/databases/hermes-alert-relay/secrets/webhook_secret)"
 ```
+
+**Trap:** re-running `webhook subscribe` rewrites the route and **drops
+`deliver_extra.thread_id`**, so replies fall back to the main chat. Put it back afterwards
+(root channel, then `chown 568:568`):
+`python3 -c` → `d["homelab-alerts"]["deliver_extra"]["thread_id"] = "2284"` (Homelab topic).
+Hermes reloads the file on the next request.
 
 The webhook platform itself is `platforms.webhook.enabled: true` / `extra.port: 8644`
 in Hermes `config.yaml` (hot-applied, no restart).
