@@ -248,27 +248,49 @@ from before these changes: `config.yaml.bak-20261215-pre-v1-features`.
 Already present before v1.0 and still working: MCP servers `vault-rag`
 (`:30019`) and `qbittorrent` (`:30020`).
 
-### Pending: read-only Home Assistant MCP
+### Read-only Home Assistant MCP (live 2026-12-17)
 
-Waits on an HA long-lived token (`hermes-nas`, inventory row "Long-lived token for
-Hermes MCP"). The user writes it once in a real terminal on the NAS
-(`read -rs T; printf '%s' "$T" > /tmp/ha_mcp_token`). A root-channel script then
-appends `HA_MCP_TOKEN=` to `/mnt/fast/databases/hermes/data/.env` (568, 0600) and
-deletes the temp file. After that, as 568:
+Token: HA long-lived token `hermes-nas` (inventory row "Long-lived token for Hermes
+MCP"). The user wrote it once on the NAS (`read -rs T; printf '%s' "$T" >
+/tmp/ha_mcp_token`); a root-channel script put `HA_MCP_TOKEN=` in
+`/mnt/fast/databases/hermes/data/.env` (568, 0600) and removed the temp file.
+Hermes expands `${HA_MCP_TOKEN}` from that `.env` at startup, so a token change
+needs `app.redeploy hermes-agent`.
 
-```bash
-hermes config set mcp_servers.home-assistant.url http://192.168.1.155/api/mcp
-hermes config set mcp_servers.home-assistant.headers.Authorization 'Bearer ${HA_MCP_TOKEN}'
-hermes config set mcp_servers.home-assistant.trust untrusted
-# allow-list only (exact names or fnmatch globs on the server's tool names):
-#   homeassistant__GetLiveContext, llm__GetDateTime, history__*, search__search,
-#   spook__get_states, spook__timeline, spook__why, spook__why_not,
-#   system_log__get_entries, repairs__get_issues
-hermes mcp test home-assistant
+`config.yaml` entry (written with `hermes_cli.config.load_config/save_config` inside
+the container: `hermes config set` can't write the include list):
+
+```yaml
+mcp_servers:
+  home-assistant:
+    url: http://192.168.1.155/api/mcp
+    timeout: 30
+    trust: untrusted          # anything but "full" is untrusted (fail-closed)
+    headers:
+      Authorization: Bearer ${HA_MCP_TOKEN}
+    tools:
+      include:                # exact names or fnmatch globs; include wins over exclude
+        - homeassistant__GetLiveContext
+        - llm__GetDateTime
+        - history__*          # get_history, search_statistics
+        - search__search
+        - spook__get_states
+        - spook__timeline
+        - spook__why
+        - spook__why_not
+        - system_log__get_entries
+        - repairs__get_issues
 ```
 
-No `call_action`, intents or `spook__*` writes: Hermes reads Telegram and web
-content, so prompt injection must never reach the house.
+The server offers ~271 tools; the gateway registers 15: the 11 above plus Hermes's
+generic `list_resources`, `read_resource`, `list_prompts` and `get_prompt`. Check with
+`grep "home-assistant' (HTTP): registered" $HERMES_HOME/logs/agent.log`.
+`hermes mcp test home-assistant` lists every server tool (no filter applied), so don't
+read it as the registered set.
+
+No `call_action`, intents, `config__*` or `spook__*` writes: Hermes reads Telegram and
+web content, so prompt injection must never reach the house. Adding a tool to the
+include list is a security decision; keep it read-only.
 
 The hermes-investor plugin also uses v1.0 features (hermes-investor#101): the
 track-record hook injects on the first turn only (`is_first_turn`; Hermes replays
