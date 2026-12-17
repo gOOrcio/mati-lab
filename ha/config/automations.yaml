@@ -2808,3 +2808,35 @@
             - action: KLARTA_WATER_CHANGED
               title: Water changed
   mode: queued
+- id: dreame_state_watchdog
+  alias: Dreame – reload the integration when its state is frozen mid-clean
+  description: 'The Tasshack cloud integration can stop receiving updates without
+    logging an error (2026-12-15 and 2026-12-17: stuck on "washing" for hours while
+    the robot had long finished). If the robot state (sensor.x40_ultra_state) has
+    not changed for 90 min while the vacuum is not docked/idle, reload the config
+    entry.'
+  triggers:
+  - trigger: state
+    entity_id: sensor.x40_ultra_state
+    to:
+    for: 01:30:00
+  conditions:
+  - condition: not
+    conditions:
+    - condition: state
+      entity_id: vacuum.x40_ultra
+      state:
+      - docked
+      - idle
+      - unavailable
+      - unknown
+  actions:
+  - action: logbook.log
+    data:
+      name: Dreame
+      message: state frozen on {{ states('sensor.x40_ultra_state') }} for 90 min while
+        {{ states('vacuum.x40_ultra') }} – reloading the integration
+  - action: homeassistant.reload_config_entry
+    target:
+      entity_id: vacuum.x40_ultra
+  mode: single

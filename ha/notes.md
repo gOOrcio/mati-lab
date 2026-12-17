@@ -361,16 +361,35 @@ main dashboard.
 
 **Dreame schedules moved to HA (2026-12-02)**
 - `script.dreame_clean` takes `rooms` = `all_but_master` (segments 1–9) | `master` (10) | `all`, and `mode` =
-  `custom` (CleanGenius off + customized per-room settings) | `cleangenius` (routine) | `deep`.
+  `vacuum` (CleanGenius off, customized off, `select.x40_ultra_cleaning_mode` = sweeping – mops detach) |
+  `cleangenius` (routine, vacuum + mop in one pass) | `deep` | `custom` (CleanGenius off + per-room app settings).
 - It skips when nobody is home (unless `force`) or when the robot is busy, and sets `dreame_ha_run` for the guard.
 - Segment ids come from `vacuum.x40_ultra.rooms`. The numbers on the map are the *cleaning order*, not the ids.
-- Four Scheduler entries mirror the app schedules:
-  - 03:00 Mon/Wed/Fri rooms custom
+- Scheduler entries (entity ids still say `custom`, names say vacuum):
+  - 03:00 Mon/Wed/Fri rooms **vacuum**
   - 03:00 Sun/Tue/Thu/Sat rooms CleanGenius
   - 11:00 Mon/Wed/Fri Master Bedroom CleanGenius
-  - 11:00 Tue/Thu Master Bedroom custom
-- The rooms for the two CleanGenius app entries were not visible in the app and are assumed.
-- The entries were created **off**. Turn them on after the app schedules are disabled; otherwise both fire.
+  - 11:00 Tue/Thu Master Bedroom **vacuum**
+- Gotcha: `scheduler.edit` with a new `name` deletes the switch and never recreates it (storage is saved).
+  Reload the Scheduler config entry afterwards; the old entity ids come back.
+
+**Dreame frozen cloud state + mode verification (2026-12-17)**
+- The Tasshack integration can silently stop getting updates (no log errors). 2026-12-15 and 12-17 it showed
+  "washing" for hours/a day after the robot had finished, so later runs were skipped as "busy" (Tue 11:00,
+  Wed 03:00), and the 12-17 03:00 CleanGenius request never reached the robot – it ran "Default mode" with
+  the global mode on **Mopping** (mop-only). A config-entry reload shows the real state immediately.
+- Trigger on 12-17: a manual app run on 12-16 17:05 ("Selected Room Mopping", Default mode) left the robot on
+  CleanGenius off + Mopping; HA had been frozen since ~11:06 and still showed CleanGenius routine, so the
+  03:00 select did not take and the robot mopped only.
+- `script.dreame_clean` now always runs `script.dreame_refresh` (reload the config entry, ~18 s) before the
+  busy check and again before reading the mode back (retry once). If the robot didn't take the mode it
+  skips with a passive push instead of running the wrong mode.
+- Audit 2026-12-17: variable scope verified live (a `variables` step inside `repeat` updates the top-level
+  `mode_ok`, seen by `until` and after the loop). In vacuum mode the cleaning-mode select can still be
+  unavailable right after CleanGenius goes off; the refresh + retry pass covers that. `deep` no longer
+  restores the previous CleanGenius setting (every scheduled run sets its own mode).
+- `dreame_state_watchdog`: `sensor.x40_ultra_state` unchanged 90 min while the vacuum isn't docked/idle →
+  reload the config entry.
 
 **Weather:** `weather_extreme_alert` pushes to the family for **level 3 only**, from IMGW-PIB
 (`sensor.warszawa_weather_alert`) or the Burze.dzis.net forecast warnings (frost/heat/wind/rain/storm/tornado).

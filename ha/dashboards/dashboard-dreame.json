@@ -241,7 +241,7 @@
             },
             {
               "type": "markdown",
-              "content": "**Rooms:** `all_but_master` = everything except Master Bedroom (segments 1–9), `master` = Master Bedroom (10).\n**Mode:** `custom` = per-room settings (CleanGenius off), `cleangenius` = routine, `deep` = CleanGenius deep.\nSchedules call `script.dreame_clean`, which **skips when nobody is home**.",
+              "content": "**Rooms:** `all_but_master` = everything except Master Bedroom (segments 1–9), `master` = Master Bedroom (10).\n**Mode:** `vacuum` = vacuum only (mops off), `cleangenius` = routine (vacuum + mop), `deep` = CleanGenius deep, `custom` = per-room app settings (CleanGenius off).\nSchedules call `script.dreame_clean`, which **skips when nobody is home**.",
               "grid_options": {
                 "columns": "full"
               }
