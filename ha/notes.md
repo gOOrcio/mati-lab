@@ -388,6 +388,12 @@ main dashboard.
   `mode_ok`, seen by `until` and after the loop). In vacuum mode the cleaning-mode select can still be
   unavailable right after CleanGenius goes off; the refresh + retry pass covers that. `deep` no longer
   restores the previous CleanGenius setting (every scheduled run sets its own mode).
+- 2026-12-17 08:22 the integration got updated to v2.0.4, whose `vacuum_clean_segment` raises
+  `clean_segment() got an unexpected keyword argument 'water_stain_cleaning'` (upstream #2010) → the
+  12-17 11:00 and 12-18 03:00 runs errored silently at the start command. Fixed by v2.0.5 (installed
+  2026-12-18 + core restart; test: master vacuum 6 m², "Mop pad: Not installed" = mops detached).
+  The script now has `continue_on_error` on the clean command and, if the robot isn't cleaning within
+  5 min, stops with a passive push ("didn't start").
 - `dreame_state_watchdog`: `sensor.x40_ultra_state` unchanged 90 min while the vacuum isn't docked/idle →
   reload the config entry.
 

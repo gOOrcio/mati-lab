@@ -9,7 +9,9 @@ dreame_clean:
     the clean is skipped with a push. The integration is reloaded (script.dreame_refresh)
     before the busy check and again before the mode read-back, because its cloud state
     can freeze silently and would otherwise report stale values. Skips only on a real
-    trip: nobody home for over 20 h, or Alarmo armed_vacation – unless force: true.'
+    trip: nobody home for over 20 h, or Alarmo armed_vacation – unless force: true.
+    If the robot does not start cleaning within 5 min (e.g. the clean command errors),
+    it stops with a passive push.'
   fields:
     rooms:
       name: Rooms
@@ -143,9 +145,31 @@ dreame_clean:
       entity_id: vacuum.x40_ultra
     data:
       segments: '{{ segs }}'
+    continue_on_error: true
   - wait_template: '{{ is_state(''vacuum.x40_ultra'',''cleaning'') }}'
     timeout: 00:05:00
     continue_on_timeout: true
+  - if:
+    - condition: template
+      value_template: '{{ not wait.completed }}'
+    then:
+    - action: input_boolean.turn_off
+      target:
+        entity_id: input_boolean.dreame_ha_run
+    - action: logbook.log
+      data:
+        name: Dreame
+        message: clean ({{ rooms }}, {{ mode }}) did not start within 5 min (robot
+          {{ states('vacuum.x40_ultra') }})
+    - action: notify.mobile_app_iphone_mateusz
+      data:
+        title: "\U0001F916 Dreame"
+        message: Scheduled {{ mode }} clean ({{ rooms }}) didn't start – robot is
+          {{ states('vacuum.x40_ultra') }}. Check the HA log / Dreame app.
+        data:
+          push:
+            interruption-level: passive
+    - stop: clean did not start
   - wait_template: '{{ is_state(''vacuum.x40_ultra'',''docked'') }}'
     timeout: 05:00:00
     continue_on_timeout: true
