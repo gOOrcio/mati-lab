@@ -4,6 +4,10 @@ TrueNAS Scale Custom App. Single-user accountability and learning app for the Q1
 SQLite, one container). Source, spec and deploy files: Gitea `gooral/onepct` (private, no GitHub mirror).
 Image `gitea.mati-lab.online/gooral/onepct:<sha>`, built by that repo's CI on every green push to `main`.
 
+**Installed 2026-12-20** via `midclt` (no sudo: `filesystem.mkdir`/`setperm`, `filesystem.file_receive` for the
+env file, `app.create`; see onepct `deploy/truenas/README.md`). First image
+`34ddb4df9788442bd581173d18f9d6a03ccb972f`. `/readyz` green on first start.
+
 ## Endpoints
 
 - **Through Caddy:** `https://onepct.mati-lab.online`. Pages behind Authelia 2FA (default `two_factor` policy, no
