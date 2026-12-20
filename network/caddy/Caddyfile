@@ -107,6 +107,48 @@
 		}
 	}
 
+	@onepct host onepct.mati-lab.online
+	handle @onepct {
+		# onepct (see mati-lab/nas/onepct/). Pages go through Authelia 2FA (default policy, no extra rule needed).
+		# Machine and capability paths skip forward_auth: the app does its own auth there (bearer tokens for
+		# /api and /mcp, single-use capability tokens for /q and /cal). Authelia would 302 the ntfy action
+		# buttons, Hermes, lab uploads and iOS Calendar, none of which can follow a browser login.
+		# /healthz, /readyz and /metrics answer only private ranges (Kuma probes them from the Pi).
+		@onepct_internal path /healthz /readyz /metrics
+		handle @onepct_internal {
+			@onepct_notlan not client_ip private_ranges
+			respond @onepct_notlan 403
+			reverse_proxy http://192.168.1.65:30180
+		}
+
+		@onepct_machine path /api/* /mcp /mcp/* /q/* /cal/*
+		handle @onepct_machine {
+			reverse_proxy http://192.168.1.65:30180 {
+				header_up Host {host}
+				header_up X-Forwarded-Proto https
+				# These paths skip Authelia, so a client-sent Remote-* header would arrive from the trusted
+				# proxy IP unchecked. Strip them.
+				header_up -Remote-User
+				header_up -Remote-Groups
+				header_up -Remote-Name
+				header_up -Remote-Email
+				flush_interval -1          # SSE (/api/v1/events) and MCP streaming
+			}
+		}
+
+		handle {
+			forward_auth http://authelia:9091 {
+				uri /api/authz/forward-auth
+				copy_headers Remote-User Remote-Groups Remote-Name Remote-Email
+			}
+			reverse_proxy http://192.168.1.65:30180 {
+				header_up Host {host}
+				header_up X-Forwarded-Proto https
+				flush_interval -1
+			}
+		}
+	}
+
 	@invest host invest.mati-lab.online
 	handle @invest {
 		# Investment dashboard — TrueNAS Custom App at 192.168.1.65:30032

@@ -204,6 +204,8 @@ All 50 active monitors are UP. Remaining items are tidies, not outages.
 |---|---|
 | rag-watcher | **Push** monitor — needs a cron in the container to push first. Creating the monitor alone just yields a red light |
 | promtail-nas | Same: needs an emitter before the monitor is meaningful |
+| onepct | **To add at onepct install** (nas/onepct/notes.md): HTTP `http://192.168.1.65:30180/readyz`, expect 200, 60 s, group apps. Direct NodePort: `/readyz` is LAN-only and pages are behind Authelia |
+| onepct-scheduler | **To add at onepct install**: Push, interval 600 s, group push-monitors. The app pushes every 5 min; URL → `ONEPCT_KUMA_PUSH_URL` + PM `homelab/uptime-kuma/push-onepct-scheduler` |
 
 **Deliberately not added:**
 
