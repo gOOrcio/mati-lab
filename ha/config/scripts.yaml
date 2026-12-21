@@ -3,15 +3,17 @@ dreame_clean:
   icon: mdi:robot-vacuum
   description: 'Used by the Scheduler entries on the Dreame dashboard. rooms: all_but_master
     (segments 1–9) | master (10) | all (1–10). mode: vacuum (CleanGenius off, customized
-    off, cleaning mode sweeping – mops detach) | cleangenius (routine, vacuum + mop)
-    | deep (CleanGenius deep) | custom (CleanGenius off, per-room app settings). The
-    mode is read back before starting; if the robot does not take it after a retry
-    the clean is skipped with a push. The integration is reloaded (script.dreame_refresh)
-    before the busy check and again before the mode read-back, because its cloud state
-    can freeze silently and would otherwise report stale values. Skips only on a real
-    trip: nobody home for over 20 h, or Alarmo armed_vacation – unless force: true.
-    If the robot does not start cleaning within 5 min (e.g. the clean command errors),
-    it stops with a passive push.'
+    off, cleaning mode sweeping – mops detach) | mixed (pass 1 vacuum only over the
+    rooms, pass 2 mopping only – intensive route, moist – over the wet rooms Kitchen
+    1, Bathroom 2 4, Bathroom 7 that are in the selection) | cleangenius (routine,
+    vacuum + mop) | deep (CleanGenius deep) | custom (CleanGenius off, per-room app
+    settings). Each pass''s mode is read back before starting; if the robot does not
+    take it after a retry the clean is skipped with a push. The integration is reloaded
+    (script.dreame_refresh) before the busy check and again before each mode read-back,
+    because its cloud state can freeze silently. Skips only on a real trip: nobody
+    home for over 20 h, or Alarmo armed_vacation – unless force: true. If a pass does
+    not start cleaning within 5 min (e.g. the clean command errors), it stops with
+    a passive push.'
   fields:
     rooms:
       name: Rooms
@@ -29,6 +31,7 @@ dreame_clean:
         select:
           options:
           - vacuum
+          - mixed
           - cleangenius
           - deep
           - custom
@@ -41,9 +44,15 @@ dreame_clean:
   - variables:
       segs: '{{ {''all_but_master'':[1,2,3,4,5,6,7,8,9],''master'':[10],''all'':[1,2,3,4,5,6,7,8,9,10]}[rooms
         | default(''all_but_master'')] }}'
+      wet_rooms:
+      - 1
+      - 4
+      - 7
       mode_ok: false
-      want_cg: '{{ {''vacuum'':''off'',''custom'':''off'',''cleangenius'':''routine_cleaning'',''deep'':''deep_cleaning''}[mode
-        | default(''vacuum'')] }}'
+      passes: "{% set m = mode | default('vacuum') %} {% if m == 'mixed' %}\n  {%
+        set wet = segs | select('in', wet_rooms) | list %}\n  {{ [{'m':'vacuum','segs':segs}]
+        + ([{'m':'mop','segs':wet}] if wet else []) }}\n{% else %}{{ [{'m':m,'segs':segs}]
+        }}{% endif %}"
   - if:
     - condition: template
       value_template: '{{ not (force | default(false)) and (is_state(''alarm_control_panel.alarmo'',''armed_vacation'')
@@ -74,105 +83,155 @@ dreame_clean:
     target:
       entity_id: input_boolean.dreame_ha_run
   - repeat:
+      for_each: '{{ passes }}'
       sequence:
-      - action: select.select_option
-        target:
-          entity_id: select.x40_ultra_cleangenius
-        data:
-          option: '{{ want_cg }}'
-      - wait_template: '{{ is_state(''select.x40_ultra_cleangenius'', want_cg) }}'
-        timeout: 00:00:20
-      - if:
-        - condition: template
-          value_template: '{{ mode == ''vacuum'' }}'
-        then:
-        - delay: 00:00:03
-        - action: switch.turn_off
-          target:
-            entity_id: switch.x40_ultra_customized_cleaning
-          continue_on_error: true
-        - action: select.select_option
-          target:
-            entity_id: select.x40_ultra_cleaning_mode
-          data:
-            option: sweeping
-          continue_on_error: true
-        - wait_template: '{{ is_state(''select.x40_ultra_cleaning_mode'', ''sweeping'')
-            }}'
-          timeout: 00:00:20
-      - if:
-        - condition: template
-          value_template: '{{ mode == ''custom'' }}'
-        then:
-        - delay: 00:00:03
-        - action: switch.turn_on
-          target:
-            entity_id: switch.x40_ultra_customized_cleaning
-          continue_on_error: true
-      - delay: 00:00:05
-      - action: script.dreame_refresh
       - variables:
-          mode_ok: '{{ is_state(''select.x40_ultra_cleangenius'', want_cg) and (mode
-            != ''vacuum'' or is_state(''select.x40_ultra_cleaning_mode'', ''sweeping''))
+          pm: '{{ repeat.item.m }}'
+          psegs: '{{ repeat.item.segs }}'
+          pass_no: '{{ repeat.index }}'
+          want_cg: '{{ {''vacuum'':''off'',''mop'':''off'',''custom'':''off'',''cleangenius'':''routine_cleaning'',''deep'':''deep_cleaning''}[repeat.item.m]
             }}'
-      until: '{{ mode_ok or repeat.index >= 2 }}'
-  - if:
-    - condition: template
-      value_template: '{{ not mode_ok }}'
-    then:
-    - action: input_boolean.turn_off
-      target:
-        entity_id: input_boolean.dreame_ha_run
-    - action: logbook.log
-      data:
-        name: Dreame
-        message: clean ({{ rooms }}, {{ mode }}) skipped – robot did not take the
-          mode (CleanGenius {{ states('select.x40_ultra_cleangenius') }}, mode {{
-          states('select.x40_ultra_cleaning_mode') }})
-    - action: notify.mobile_app_iphone_mateusz
-      data:
-        title: "\U0001F916 Dreame"
-        message: Scheduled {{ mode }} clean skipped – the robot didn't accept the
-          mode (CleanGenius {{ states('select.x40_ultra_cleangenius') }}, mode {{
-          states('select.x40_ultra_cleaning_mode') }}).
+          want_cm: '{{ {''vacuum'':''sweeping'',''mop'':''mopping''}.get(repeat.item.m,
+            '''') }}'
+          mode_ok: false
+      - if:
+        - condition: template
+          value_template: '{{ pass_no > 1 }}'
+        then:
+        - delay: 00:01:00
+      - repeat:
+          sequence:
+          - action: select.select_option
+            target:
+              entity_id: select.x40_ultra_cleangenius
+            data:
+              option: '{{ want_cg }}'
+          - wait_template: '{{ is_state(''select.x40_ultra_cleangenius'', want_cg)
+              }}'
+            timeout: 00:00:20
+          - if:
+            - condition: template
+              value_template: '{{ want_cm != '''' }}'
+            then:
+            - delay: 00:00:03
+            - action: switch.turn_off
+              target:
+                entity_id: switch.x40_ultra_customized_cleaning
+              continue_on_error: true
+            - action: select.select_option
+              target:
+                entity_id: select.x40_ultra_cleaning_mode
+              data:
+                option: '{{ want_cm }}'
+              continue_on_error: true
+            - wait_template: '{{ is_state(''select.x40_ultra_cleaning_mode'', want_cm)
+                }}'
+              timeout: 00:00:20
+            - delay: 00:00:03
+            - action: select.select_option
+              target:
+                entity_id: select.x40_ultra_cleaning_route
+              data:
+                option: '{{ ''intensive'' if pm == ''mop'' else ''standard'' }}'
+              continue_on_error: true
+            - if:
+              - condition: template
+                value_template: '{{ pm == ''mop'' }}'
+              then:
+              - action: select.select_option
+                target:
+                  entity_id: select.x40_ultra_mop_pad_humidity
+                data:
+                  option: moist
+                continue_on_error: true
+          - if:
+            - condition: template
+              value_template: '{{ pm == ''custom'' }}'
+            then:
+            - delay: 00:00:03
+            - action: switch.turn_on
+              target:
+                entity_id: switch.x40_ultra_customized_cleaning
+              continue_on_error: true
+          - delay: 00:00:05
+          - action: script.dreame_refresh
+          - variables:
+              mode_ok: '{{ is_state(''select.x40_ultra_cleangenius'', want_cg) and
+                (want_cm == '''' or is_state(''select.x40_ultra_cleaning_mode'', want_cm))
+                }}'
+          until: '{{ mode_ok or repeat.index >= 2 }}'
+      - if:
+        - condition: template
+          value_template: '{{ not mode_ok }}'
+        then:
+        - action: input_boolean.turn_off
+          target:
+            entity_id: input_boolean.dreame_ha_run
+        - action: logbook.log
+          data:
+            name: Dreame
+            message: clean ({{ rooms }}, {{ mode }}, pass {{ pass_no }} {{ pm }})
+              skipped – robot did not take the mode (CleanGenius {{ states('select.x40_ultra_cleangenius')
+              }}, mode {{ states('select.x40_ultra_cleaning_mode') }})
+        - action: notify.mobile_app_iphone_mateusz
+          data:
+            title: "\U0001F916 Dreame"
+            message: Scheduled {{ mode }} clean ({{ pm }} pass) skipped – the robot
+              didn't accept the mode (CleanGenius {{ states('select.x40_ultra_cleangenius')
+              }}, mode {{ states('select.x40_ultra_cleaning_mode') }}).
+            data:
+              push:
+                interruption-level: passive
+        - stop: mode not applied
+      - delay: 00:00:03
+      - action: dreame_vacuum.vacuum_clean_segment
+        target:
+          entity_id: vacuum.x40_ultra
         data:
-          push:
-            interruption-level: passive
-    - stop: mode not applied
-  - delay: 00:00:03
-  - action: dreame_vacuum.vacuum_clean_segment
-    target:
-      entity_id: vacuum.x40_ultra
-    data:
-      segments: '{{ segs }}'
-    continue_on_error: true
-  - wait_template: '{{ is_state(''vacuum.x40_ultra'',''cleaning'') }}'
-    timeout: 00:05:00
-    continue_on_timeout: true
-  - if:
-    - condition: template
-      value_template: '{{ not wait.completed }}'
-    then:
-    - action: input_boolean.turn_off
-      target:
-        entity_id: input_boolean.dreame_ha_run
-    - action: logbook.log
-      data:
-        name: Dreame
-        message: clean ({{ rooms }}, {{ mode }}) did not start within 5 min (robot
-          {{ states('vacuum.x40_ultra') }})
-    - action: notify.mobile_app_iphone_mateusz
-      data:
-        title: "\U0001F916 Dreame"
-        message: Scheduled {{ mode }} clean ({{ rooms }}) didn't start – robot is
-          {{ states('vacuum.x40_ultra') }}. Check the HA log / Dreame app.
+          segments: '{{ psegs }}'
+        continue_on_error: true
+      - wait_template: '{{ is_state(''vacuum.x40_ultra'',''cleaning'') }}'
+        timeout: 00:05:00
+        continue_on_timeout: true
+      - if:
+        - condition: template
+          value_template: '{{ not wait.completed }}'
+        then:
+        - action: input_boolean.turn_off
+          target:
+            entity_id: input_boolean.dreame_ha_run
+        - action: logbook.log
+          data:
+            name: Dreame
+            message: clean ({{ rooms }}, {{ mode }}, pass {{ pass_no }} {{ pm }})
+              did not start within 5 min (robot {{ states('vacuum.x40_ultra') }})
+        - action: notify.mobile_app_iphone_mateusz
+          data:
+            title: "\U0001F916 Dreame"
+            message: Scheduled {{ mode }} clean ({{ rooms }}, {{ pm }} pass) didn't
+              start – robot is {{ states('vacuum.x40_ultra') }}. Check the HA log
+              / Dreame app.
+            data:
+              push:
+                interruption-level: passive
+        - stop: clean did not start
+      - wait_template: '{{ is_state(''vacuum.x40_ultra'',''docked'') and is_state(''sensor.x40_ultra_task_status'',''completed'')
+          }}'
+        timeout: 05:00:00
+        continue_on_timeout: true
+      - action: logbook.log
         data:
-          push:
-            interruption-level: passive
-    - stop: clean did not start
-  - wait_template: '{{ is_state(''vacuum.x40_ultra'',''docked'') }}'
-    timeout: 05:00:00
-    continue_on_timeout: true
+          name: Dreame
+          message: pass {{ pass_no }} ({{ pm }}, rooms {{ psegs | join(',') }}) finished{{
+            '' if wait.completed else ' – timed out waiting for dock' }}
+      - if:
+        - condition: template
+          value_template: '{{ not wait.completed }}'
+        then:
+        - action: input_boolean.turn_off
+          target:
+            entity_id: input_boolean.dreame_ha_run
+        - stop: pass timed out
   - action: input_boolean.turn_off
     target:
       entity_id: input_boolean.dreame_ha_run
@@ -302,3 +361,26 @@ dreame_refresh:
     timeout: 00:02:00
   - delay: 00:00:10
   mode: queued
+dyson_auto_start:
+  alias: Dyson – automatic start (cool, Auto)
+  icon: mdi:fan-auto
+  description: Used by automations that switch the bedroom Dyson on by themselves.
+    Always starts in cool (fan only, heat off) with the Auto preset, so an automatic
+    start never resumes the last manual mode (e.g. heat to 27 °C). Night mode is on
+    between 21:00 and 09:00, off otherwise. Manual starts (app, remote, Apple Watch
+    toggle) are not affected.
+  mode: single
+  sequence:
+  - action: climate.set_hvac_mode
+    target:
+      entity_id: climate.bedroom_dyson
+    data:
+      hvac_mode: cool
+  - action: fan.set_preset_mode
+    target:
+      entity_id: fan.bedroom_dyson
+    data:
+      preset_mode: Auto
+  - action: switch.turn_{{ 'on' if now().hour >= 21 or now().hour < 9 else 'off' }}
+    target:
+      entity_id: switch.bedroom_dyson_night_mode

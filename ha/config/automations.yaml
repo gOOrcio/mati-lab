@@ -160,7 +160,8 @@
         off.
   mode: single
 - id: first_arrives_welcome
-  alias: 'Presence – first person arrives: Dyson on (day), lights if dark'
+  alias: 'Presence – first person arrives: Dyson on (day, cool + Auto), lights if
+    dark'
   triggers:
   - trigger: state
     entity_id: zone.home
@@ -175,11 +176,7 @@
       after: 09:00:00
       before: '21:00:00'
     then:
-    - action: fan.turn_on
-      target:
-        entity_id: fan.bedroom_dyson
-      data:
-        preset_mode: Auto
+    - action: script.dyson_auto_start
   - if:
     - condition: state
       entity_id: sun.sun
@@ -390,13 +387,20 @@
           title: Remind me in 1 h
   mode: single
 - id: dyson_day_air_quality
-  alias: 'Dyson – day: Auto when PM2.5 > 25 (09:00–21:00, someone home)'
+  alias: 'Dyson – day: on in cool + Auto when PM2.5 > 25 (09:00–21:00, someone home)'
+  description: Starts via script.dyson_auto_start (cool, never heat). The 09:00 trigger
+    catches PM2.5 that was already high before the window opened.
   triggers:
   - trigger: numeric_state
     entity_id: sensor.bedroom_dyson_pm_2_5
     above: 25
     for: 00:05:00
+  - trigger: time
+    at: 09:00:00
   conditions:
+  - condition: numeric_state
+    entity_id: sensor.bedroom_dyson_pm_2_5
+    above: 25
   - condition: numeric_state
     entity_id: zone.home
     above: 0
@@ -407,14 +411,7 @@
     entity_id: fan.bedroom_dyson
     state: 'off'
   actions:
-  - action: switch.turn_off
-    target:
-      entity_id: switch.bedroom_dyson_night_mode
-  - action: fan.turn_on
-    target:
-      entity_id: fan.bedroom_dyson
-    data:
-      preset_mode: Auto
+  - action: script.dyson_auto_start
   mode: single
 - id: dyson_night_mode
   alias: Dyson – 21:00 night mode on, 09:00 off

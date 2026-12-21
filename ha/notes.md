@@ -396,6 +396,21 @@ main dashboard.
   5 min, stops with a passive push ("didn't start").
 - `dreame_state_watchdog`: `sensor.x40_ultra_state` unchanged 90 min while the vacuum isn't docked/idle →
   reload the config entry.
+- **`mixed` mode (2026-12-21)** – Mon/Wed/Fri 03:00 rooms schedule (entity id still `…_custom`).
+  `dreame_clean` now runs a list of passes: pass 1 `vacuum` over all selected rooms (mops off), then,
+  after the robot is docked with `sensor.x40_ultra_task_status` = completed and a 1-min pause, pass 2
+  `mop` (cleaning mode `mopping`, route `intensive`, pad humidity `moist`) over the wet rooms in the
+  selection: Kitchen 1, Bathroom 2 4, Bathroom 7 (all tile). Room order in the robot already puts
+  Kitchen (8) → Bathroom 2 (9) → Bathroom (10) last, so bathroom dirt isn't carried into the kitchen.
+  Each pass sets and reads back its own mode; the vacuum pass resets the route to `standard`
+  (the mopping routes `intensive`/`deep` only exist in mopping mode).
+
+**Dyson automatic starts (2026-12-21):** `fan.turn_on` resumes the last mode, so an arrival on 12-18
+12:16 started it heating to 27.2 °C. Every automatic start now goes through `script.dyson_auto_start`
+(`climate.set_hvac_mode: cool` – turns it on with heat off – then preset `Auto`, night mode on
+21:00–09:00). Used by `first_arrives_welcome` and `dyson_day_air_quality`; the latter also got a
+09:00 trigger (+ PM2.5 > 25 condition) so pollution that was already high before the window opened
+isn't missed. Manual starts (app, remote, `script.watch_dyson` toggle) keep the last mode.
 
 **Weather:** `weather_extreme_alert` pushes to the family for **level 3 only**, from IMGW-PIB
 (`sensor.warszawa_weather_alert`) or the Burze.dzis.net forecast warnings (frost/heat/wind/rain/storm/tornado).
