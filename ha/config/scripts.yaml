@@ -3,17 +3,18 @@ dreame_clean:
   icon: mdi:robot-vacuum
   description: 'Used by the Scheduler entries on the Dreame dashboard. rooms: all_but_master
     (segments 1–9) | master (10) | all (1–10). mode: vacuum (CleanGenius off, customized
-    off, cleaning mode sweeping – mops detach) | mixed (pass 1 vacuum only over the
-    rooms, pass 2 mopping only – intensive route, moist – over the wet rooms Kitchen
-    1, Bathroom 2 4, Bathroom 7 that are in the selection) | cleangenius (routine,
-    vacuum + mop) | deep (CleanGenius deep) | custom (CleanGenius off, per-room app
-    settings). Each pass''s mode is read back before starting; if the robot does not
-    take it after a retry the clean is skipped with a push. The integration is reloaded
-    (script.dreame_refresh) before the busy check and again before each mode read-back,
-    because its cloud state can freeze silently. Skips only on a real trip: nobody
-    home for over 20 h, or Alarmo armed_vacation – unless force: true. If a pass does
-    not start cleaning within 5 min (e.g. the clean command errors), it stops with
-    a passive push.'
+    off, cleaning mode sweeping – mops detach) | mixed (suction quiet in both passes;
+    pass 1 vacuum only over the rooms, pass 2 vacuum + mop – standard route (intensive/deep
+    exist only in mop-only mode), moist; vacuum+mop because mop-only mode refuses
+    to cross the bathroom mats – over the wet rooms Kitchen 1, Bathroom 2 4, Bathroom
+    7 that are in the selection) | cleangenius (routine, vacuum + mop) | deep (CleanGenius
+    deep) | custom (CleanGenius off, per-room app settings). Each pass''s mode is
+    read back before starting; if the robot does not take it after a retry the clean
+    is skipped with a push. The integration is reloaded (script.dreame_refresh) before
+    the busy check and again before each mode read-back, because its cloud state can
+    freeze silently. Skips only on a real trip: nobody home for over 20 h, or Alarmo
+    armed_vacation – unless force: true. If a pass does not start cleaning within
+    5 min (e.g. the clean command errors), it stops with a passive push.'
   fields:
     rooms:
       name: Rooms
@@ -91,9 +92,10 @@ dreame_clean:
           pass_no: '{{ repeat.index }}'
           want_cg: '{{ {''vacuum'':''off'',''mop'':''off'',''custom'':''off'',''cleangenius'':''routine_cleaning'',''deep'':''deep_cleaning''}[repeat.item.m]
             }}'
-          want_cm: '{{ {''vacuum'':''sweeping'',''mop'':''mopping''}.get(repeat.item.m,
+          want_cm: '{{ {''vacuum'':''sweeping'',''mop'':''sweeping_and_mopping''}.get(repeat.item.m,
             '''') }}'
           mode_ok: false
+          want_suction: '{{ ''quiet'' if mode == ''mixed'' else ''standard'' }}'
       - if:
         - condition: template
           value_template: '{{ pass_no > 1 }}'
@@ -132,7 +134,7 @@ dreame_clean:
               target:
                 entity_id: select.x40_ultra_cleaning_route
               data:
-                option: '{{ ''intensive'' if pm == ''mop'' else ''standard'' }}'
+                option: standard
               continue_on_error: true
             - if:
               - condition: template
@@ -144,6 +146,12 @@ dreame_clean:
                 data:
                   option: moist
                 continue_on_error: true
+            - action: select.select_option
+              target:
+                entity_id: select.x40_ultra_suction_level
+              data:
+                option: '{{ want_suction }}'
+              continue_on_error: true
           - if:
             - condition: template
               value_template: '{{ pm == ''custom'' }}'

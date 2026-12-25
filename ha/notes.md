@@ -404,6 +404,11 @@ main dashboard.
   Kitchen (8) → Bathroom 2 (9) → Bathroom (10) last, so bathroom dirt isn't carried into the kitchen.
   Each pass sets and reads back its own mode; the vacuum pass resets the route to `standard`
   (the mopping routes `intensive`/`deep` only exist in mopping mode).
+- 2026-12-25: the mop-only pass was blocked by the bathroom mats ("Blocked by detected carpet" in the
+  cleaning history: 12-23 both bathrooms, 12-25 Bathroom 2), so pass 2 is now `sweeping_and_mopping`
+  (CleanGenius vacuum+mop runs cross the mats fine), route `standard` (intensive/deep are mop-only).
+  `mixed` runs both passes on suction `quiet` (lowest of quiet/standard/strong/turbo) for night noise;
+  other modes reset suction to `standard`.
 
 **Dyson automatic starts (2026-12-21):** `fan.turn_on` resumes the last mode, so an arrival on 12-18
 12:16 started it heating to 27.2 °C. Every automatic start now goes through `script.dyson_auto_start`
