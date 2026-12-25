@@ -548,7 +548,9 @@ HA now exports metrics through the built-in `prometheus:` integration (`configur
 it every 30 s (job `home-assistant`, dedicated token `prometheus-pi`) and now keeps about a year of data. Grafana
 dashboard **Home Assistant** (uid `home-assistant`) has these rows:
 - **House & presence:** hours away per day, home % per person, alarm arms and triggers.
-- **Heating:** room vs target, radiator heating % per day, outdoor temperature, Daikin kWh.
+- **Heating:** room vs target, radiator heating demand % per day, outdoor temperature, Daikin kWh.
+  The demand panel uses Better Thermostat's `climate.*_heating` action (2026-12-25). The TRVs' own
+  `hvac_action` is unreliable: the living-room left TRV reports `heating` even when closed at 5 °C.
 - **Air:** humidity, PM2.5 and Dyson indexes, Klarta/Dyson hours.
 - **Lights & devices:** light hours per day, TV hours via the TV backlight, movie-mode nights.
 - **Automations:** triggers per day, 7/30-day counts, not fired in 30 days, busiest entities.

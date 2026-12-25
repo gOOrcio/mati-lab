@@ -500,7 +500,7 @@
     },
     {
       "type": "timeseries",
-      "title": "Radiator heating time per day (% of day)",
+      "title": "Radiator heating demand per day (% of day)",
       "id": 11,
       "datasource": {
         "type": "prometheus",
@@ -518,7 +518,7 @@
             "type": "prometheus",
             "uid": "prometheus-mati-lab"
           },
-          "expr": "last_over_time((avg_over_time((homeassistant_climate_action{action=\"heating\",entity=~\"climate\\\\.(bathroom_thermostat|bedroom_thermostat|living_room_thermostat_.*)\"} * on(entity) group_left() homeassistant_entity_available)[1d:1m]) * 100)[1m:1m] offset -1d)",
+          "expr": "last_over_time((avg_over_time((homeassistant_climate_action{action=\"heating\",entity=~\"climate\\\\.(bathroom|bedroom|living_room)_heating\"} * on(entity) group_left() homeassistant_entity_available)[1d:1m]) * 100)[1m:1m] offset -1d)",
           "legendFormat": "{{friendly_name}}",
           "refId": "A",
           "range": true,
@@ -554,7 +554,7 @@
           "sort": "desc"
         }
       },
-      "description": "TRV-reported heating action, 30 s samples."
+      "description": "Share of the day Better Thermostat asked the room's radiators for heat (climate.*_heating hvac_action), 30 s samples. The TRVs' own heating flag is not used: the living-room left TRV reports 'heating' even when closed at 5 °C."
     },
     {
       "type": "timeseries",
