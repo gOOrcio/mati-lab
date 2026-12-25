@@ -730,3 +730,17 @@ water_level = 1, someone is home and the fill date is ≥ 3 calendar days ago �
 repeats every evening until reset. Topping up without the tank reading empty does not reset it
 (by design; use the button). Tested: backdated helper → push text OK; button → helper reset to
 now + logbook "water marked fresh (Water changed button)".
+
+## Zigbee router freeze (2026-12-24/25)
+- 12-24 ~11:21 the living-room router stick (Sonoff Dongle-E, Nerivec router fw 2025.6.2, IEEE
+  0x6ce4a4fffeb1b00c, on a 20 W USB charger) froze without leaving the network: occasional last_seen,
+  pings failing. Both Aqara plugs (`bedroom_plug`, `matts_office_plug`) dropped within 20 min and only
+  flickered online afterwards; ~100 delivery failures/h to thermostats + blinds
+  (ROUTE_ERROR_MANY_TO_ONE_ROUTE_FAILURE for many nodes). Better Thermostat raised "living_room_thermostat_right
+  does not take the target" (21 °C never delivered). Coordinator (Sonoff Dongle Plus V2, ember, EZSP 7.4.4,
+  ch 15) was fine; the HA 2026.12.3 update was unrelated.
+- Z2M restart alone did not help; a 10 s power-cycle of the stick and both plugs (12-25 08:44) did –
+  failures back to a few/10 min (sleepy thermostats). Suggested a ~1 m USB extension for the stick.
+  If it freezes again: consider flashing newer router fw (2026.6.x was still pre-release in Dec 2026).
+- `zigbee_router_offline`: any of the three mains routers unavailable 15 min → push (power-cycle hint);
+  "back online" push only after an outage longer than 15 min.

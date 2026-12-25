@@ -2837,3 +2837,47 @@
     target:
       entity_id: vacuum.x40_ultra
   mode: single
+- id: zigbee_router_offline
+  alias: Zigbee – mains router offline 15 min → push
+  description: The three mains-powered Zigbee routers (living-room router stick, bedroom
+    and office Aqara plugs). On 2026-12-24 the router stick froze and broke routing
+    for the plugs, thermostats and blinds; a 10 s power-cycle fixed it. Pushes once
+    per device going offline (15 min, to skip blips) and once when it is back.
+  triggers:
+  - trigger: state
+    entity_id:
+    - button.living_room_router_reset
+    - switch.bedroom_plug
+    - switch.matts_office_plug
+    to: unavailable
+    for: 00:15:00
+    id: offline
+  - trigger: state
+    entity_id:
+    - button.living_room_router_reset
+    - switch.bedroom_plug
+    - switch.matts_office_plug
+    from: unavailable
+    id: back
+  conditions:
+  - condition: template
+    value_template: '{{ trigger.id == ''offline'' or (now() - trigger.from_state.last_changed).total_seconds()
+      > 900 }}'
+  actions:
+  - action: logbook.log
+    data:
+      name: Zigbee
+      message: '{{ dev }} {{ ''offline 15 min'' if trigger.id == ''offline'' else
+        ''back online'' }}'
+  - action: notify.mobile_app_iphone_mateusz
+    data:
+      title: Zigbee
+      message: '{% if trigger.id == ''offline'' %}{{ dev }} has been offline for 15
+        min. Unplug it for 10 s and plug it back in{{ '' – the plugs may need the
+        same'' if ''router'' in dev else '' (if the router stick is offline too, start
+        with the stick)'' }}.{% else %}{{ dev }} is back online.{% endif %}'
+  mode: queued
+  variables:
+    dev: '{{ {''button.living_room_router_reset'':''Living-room router stick'',''switch.bedroom_plug'':''Bedroom
+      plug (Christmas lights)'',''switch.matts_office_plug'':''Office plug''}[trigger.entity_id]
+      }}'
