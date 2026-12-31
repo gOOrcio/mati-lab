@@ -396,6 +396,9 @@ main dashboard.
   5 min, stops with a passive push ("didn't start").
 - `dreame_state_watchdog`: `sensor.x40_ultra_state` unchanged 90 min while the vacuum isn't docked/idle →
   reload the config entry.
+- `dreame_stuck` (2026-12-31): vacuum `paused`/`error` for 15 min → push. On 12-28 the clean stopped at 04:04
+  (`wet_mop_pad` while washing the mops) and sat paused all day unnoticed. The watchdog reload flips paused →
+  unavailable → paused, so it pushes once per `script.dreame_clean` start (or after 12 h).
 - **`mixed` mode (2026-12-21)** – Mon/Wed/Fri 03:00 rooms schedule (entity id still `…_custom`).
   `dreame_clean` now runs a list of passes: pass 1 `vacuum` over all selected rooms (mops off), then,
   after the robot is docked with `sensor.x40_ultra_task_status` = completed and a 1-min pause, pass 2

@@ -2881,3 +2881,38 @@
     dev: '{{ {''button.living_room_router_reset'':''Living-room router stick'',''switch.bedroom_plug'':''Bedroom
       plug (Christmas lights)'',''switch.matts_office_plug'':''Office plug''}[trigger.entity_id]
       }}'
+- id: dreame_stuck
+  alias: Dreame – stuck mid-clean (paused or error 15 min) → push
+  description: 'On 2026-12-28 the clean before the return stopped at 04:04 (wet_mop_pad
+    while washing the mops) and sat paused all day with no push. Fires when the vacuum
+    has been paused or in error for 15 min. The 90-min watchdog reload flips paused
+    → unavailable → paused, so at most one push per clean: again only if script.dreame_clean
+    has been started since the last push, or after 12 h.'
+  triggers:
+  - trigger: template
+    value_template: '{{ states(''vacuum.x40_ultra'') in [''paused'',''error''] }}'
+    for: 00:15:00
+  conditions:
+  - condition: template
+    value_template: '{% set last = this.attributes.last_triggered %} {% set run =
+      state_attr(''script.dreame_clean'',''last_triggered'') %} {{ last is none or
+      now() - last > timedelta(hours=12) or (run is not none and run > last) }}'
+  actions:
+  - action: logbook.log
+    data:
+      name: Dreame
+      message: stuck for 15 min ({{ states('sensor.x40_ultra_state') }}, error {{
+        states('sensor.x40_ultra_error') }}) – push sent
+  - action: notify.mobile_app_iphone_mateusz
+    data:
+      title: "\U0001F916 Dreame is stuck"
+      message: 'The clean stopped 15 min ago: {{ states(''sensor.x40_ultra_state'')
+        | replace(''_'','' '') }}{% set e = states(''sensor.x40_ultra_error'') %}{{
+        '''' if e in [''no_error'',''unknown'',''unavailable''] else '' ('' ~ e |
+        replace(''_'','' '') ~ '')'' }}. Check the robot, the station''s water tanks
+        and the mop-washing tray, then resume it in the Dreame app.'
+      data:
+        tag: dreame-stuck
+        push:
+          interruption-level: active
+  mode: single
