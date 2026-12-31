@@ -399,6 +399,10 @@ main dashboard.
 - `dreame_stuck` (2026-12-31): vacuum `paused`/`error` for 15 min → push. On 12-28 the clean stopped at 04:04
   (`wet_mop_pad` while washing the mops) and sat paused all day unnoticed. The watchdog reload flips paused →
   unavailable → paused, so it pushes once per `script.dreame_clean` start (or after 12 h).
+- `dreame_away_guard` loop (2026-12-31 05:16): after a finished clean the robot washes its mops at the dock for
+  ~3 min and the vacuum entity says `cleaning`. `dreame_ha_run` was already off, so the guard sent
+  return_to_base + a push every few seconds. It now needs `cleaning` for 10 s and a task status that is not
+  `completed`; its pushes share a tag, so repeats replace each other.
 - **`mixed` mode (2026-12-21)** – Mon/Wed/Fri 03:00 rooms schedule (entity id still `…_custom`).
   `dreame_clean` now runs a list of passes: pass 1 `vacuum` over all selected rooms (mops off), then,
   after the robot is docked with `sensor.x40_ultra_task_status` = completed and a 1-min pause, pass 2

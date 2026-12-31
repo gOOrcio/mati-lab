@@ -2161,11 +2161,15 @@
   alias: Dreame – don't clean while away on a trip (blocks app starts)
   description: If the robot starts while nobody has been home for over 20 h or Alarmo
     is armed_vacation, and HA didn't start it (input_boolean.dreame_ha_run off), send
-    it back to the dock. Starts while you are just out are allowed.
+    it back to the dock. Starts while you are just out are allowed. The robot also
+    reports 'cleaning' while it washes its mops at the dock after a finished clean;
+    the task status is then already 'completed', so that is ignored (10 s delay because
+    the task status updates just after the vacuum state).
   triggers:
   - trigger: state
     entity_id: vacuum.x40_ultra
     to: cleaning
+    for: 00:00:10
   conditions:
   - condition: template
     value_template: '{{ is_state(''alarm_control_panel.alarmo'',''armed_vacation'')
@@ -2173,6 +2177,9 @@
   - condition: state
     entity_id: input_boolean.dreame_ha_run
     state: 'off'
+  - condition: template
+    value_template: '{{ states(''sensor.x40_ultra_task_status'') not in [''completed'',''unavailable'',''unknown'']
+      }}'
   actions:
   - action: vacuum.return_to_base
     target:
@@ -2184,6 +2191,7 @@
       data:
         push:
           interruption-level: passive
+        tag: dreame-away-guard
   mode: single
 - id: dreame_clean_before_return
   alias: Dreame – full-house deep clean the night before you return
