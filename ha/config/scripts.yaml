@@ -6,15 +6,16 @@ dreame_clean:
     off, cleaning mode sweeping – mops detach) | mixed (suction quiet in both passes;
     pass 1 vacuum only over the rooms, pass 2 vacuum + mop – standard route (intensive/deep
     exist only in mop-only mode), moist; vacuum+mop because mop-only mode refuses
-    to cross the bathroom mats – over the wet rooms Kitchen 1, Bathroom 2 4, Bathroom
-    7 that are in the selection) | cleangenius (routine, vacuum + mop) | deep (CleanGenius
-    deep) | custom (CleanGenius off, per-room app settings). Each pass''s mode is
-    read back before starting; if the robot does not take it after a retry the clean
-    is skipped with a push. The integration is reloaded (script.dreame_refresh) before
-    the busy check and again before each mode read-back, because its cloud state can
-    freeze silently. Skips only on a real trip: nobody home for over 20 h, or Alarmo
-    armed_vacation – unless force: true. If a pass does not start cleaning within
-    5 min (e.g. the clean command errors), it stops with a passive push.'
+    to cross the bathroom mats – over the wet rooms Kitchen 1, Bathroom 2 4, Hallway
+    3 5 (entrance), Bathroom 7 that are in the selection) | cleangenius (routine,
+    vacuum + mop) | deep (CleanGenius deep) | custom (CleanGenius off, per-room app
+    settings). Each pass''s mode is read back before starting; if the robot does not
+    take it after a retry the clean is skipped with a push. The integration is reloaded
+    (script.dreame_refresh) before the busy check and again before each mode read-back,
+    because its cloud state can freeze silently. Skips only on a real trip: nobody
+    home for over 20 h, or Alarmo armed_vacation – unless force: true. If a pass does
+    not start cleaning within 5 min (e.g. the clean command errors), it stops with
+    a passive push.'
   fields:
     rooms:
       name: Rooms
@@ -48,6 +49,7 @@ dreame_clean:
       wet_rooms:
       - 1
       - 4
+      - 5
       - 7
       mode_ok: false
       passes: "{% set m = mode | default('vacuum') %} {% if m == 'mixed' %}\n  {%

@@ -409,6 +409,9 @@ main dashboard.
   (CleanGenius vacuum+mop runs cross the mats fine), route `standard` (intensive/deep are mop-only).
   `mixed` runs both passes on suction `quiet` (lowest of quiet/standard/strong/turbo) for night noise;
   other modes reset suction to `standard`.
+- 2026-12-30: Hallway 3 (segment 5, entrance, wood floor) added to pass 2 → `wet_rooms` = 1, 4, 5, 7.
+  In the robot's saved room order it is 4th, so it should be mopped before the kitchen and bathrooms.
+  The 12-30 run (first with vacuum+mop in pass 2) mopped 10 m² with no blocked rooms.
 
 **Dyson automatic starts (2026-12-21):** `fan.turn_on` resumes the last mode, so an arrival on 12-18
 12:16 started it heating to 27.2 °C. Every automatic start now goes through `script.dyson_auto_start`
